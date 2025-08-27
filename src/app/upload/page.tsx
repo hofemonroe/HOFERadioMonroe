@@ -14,6 +14,8 @@ import { uploadSong, type SongMetadata } from '@/services/music-service';
 import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
 
+const ADMIN_EMAIL = "admin@hofe.radio";
+
 function UploadDashboard() {
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState('');
@@ -25,11 +27,13 @@ function UploadDashboard() {
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading && !user) {
-      router.push('/login');
+    if (!loading) {
+      if (!user || user.email !== ADMIN_EMAIL) {
+        toast({ variant: 'destructive', title: 'Unauthorized', description: 'You do not have permission to access this page.' });
+        router.push('/');
+      }
     }
-  }, [user, loading, router]);
-
+  }, [user, loading, router, toast]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
@@ -86,7 +90,7 @@ function UploadDashboard() {
     }
   };
   
-  if (loading || !user) {
+  if (loading || !user || user.email !== ADMIN_EMAIL) {
     return (
         <div className="flex justify-center items-center min-h-screen">
             <Loader2 className="h-8 w-8 animate-spin" />
@@ -99,7 +103,7 @@ function UploadDashboard() {
         <CardHeader>
             <CardTitle className="flex items-center gap-2">
                 <Upload className="w-6 h-6" />
-                Upload Music
+                Admin Dashboard
             </CardTitle>
             <CardDescription>
                 Add a new song to the HOFE Radio library. The song will be available for random streaming.

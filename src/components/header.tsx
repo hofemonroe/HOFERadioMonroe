@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { Menu, UserCircle, LogOut, UploadCloud } from "lucide-react";
+import { Menu, UserCircle, LogOut, UploadCloud, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "./logo";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
@@ -10,6 +10,8 @@ import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { useAuth } from "@/hooks/use-auth";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+
+const ADMIN_EMAIL = "admin@hofe.radio";
 
 export default function Header() {
   const { user, signOut } = useAuth();
@@ -43,7 +45,9 @@ export default function Header() {
               <>
                 <DropdownMenuSeparator />
                 <Link href="/profile" className="transition-colors hover:text-foreground">Profile</Link>
-                <Link href="/upload" className="transition-colors hover:text-foreground">Upload Music</Link>
+                {user.email === ADMIN_EMAIL && (
+                  <Link href="/upload" className="transition-colors hover:text-foreground">Admin Upload</Link>
+                )}
                 <button onClick={handleLogout} className="text-left transition-colors hover:text-foreground">Logout</button>
               </>
           )}
@@ -95,12 +99,14 @@ export default function Header() {
               <span>Profile</span>
             </Link>
           </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link href="/upload">
-                <UploadCloud className="mr-2 h-4 w-4" />
-                <span>Upload Music</span>
-            </Link>
-          </DropdownMenuItem>
+          {user.email === ADMIN_EMAIL && (
+            <DropdownMenuItem asChild>
+              <Link href="/upload">
+                  <ShieldCheck className="mr-2 h-4 w-4" />
+                  <span>Admin Upload</span>
+              </Link>
+            </DropdownMenuItem>
+          )}
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={handleLogout}>
             <LogOut className="mr-2 h-4 w-4" />
