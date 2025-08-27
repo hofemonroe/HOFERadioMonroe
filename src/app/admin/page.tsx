@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
 import { uploadSong, type SongMetadata } from '@/services/music-service';
 import AdminLogin from '@/components/admin-login';
@@ -17,6 +18,7 @@ function AdminDashboard() {
   const [title, setTitle] = useState('');
   const [artist, setArtist] = useState('');
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const { toast } = useToast();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -37,9 +39,12 @@ function AdminDashboard() {
     }
 
     setIsUploading(true);
+    setUploadProgress(0);
     try {
       const metadata: Omit<SongMetadata, 'url' | 'id'> = { title, artist };
-      await uploadSong(file, metadata);
+      await uploadSong(file, metadata, (progress) => {
+        setUploadProgress(progress);
+      });
       toast({
         title: 'Upload Successful',
         description: `"${title}" by ${artist} has been uploaded.`,
@@ -61,6 +66,7 @@ function AdminDashboard() {
       });
     } finally {
       setIsUploading(false);
+      setUploadProgress(0);
     }
   };
 
@@ -107,6 +113,13 @@ function AdminDashboard() {
                         disabled={isUploading}
                     />
                 </div>
+                {isUploading && (
+                    <div className="space-y-2">
+                        <Label>Upload Progress</Label>
+                        <Progress value={uploadProgress} />
+                        <p className="text-sm text-muted-foreground text-center">{Math.round(uploadProgress)}%</p>
+                    </div>
+                )}
                 <Button type="submit" className="w-full" disabled={isUploading}>
                     {isUploading ? (
                         <>
