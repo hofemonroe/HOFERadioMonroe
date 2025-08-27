@@ -8,16 +8,16 @@ import { useRouter } from 'next/navigation';
 
 interface AuthContextType {
   user: User | null;
-  auth: Auth; // No longer nullable
   loading: boolean;
   signOut: () => void;
+  getAuth: () => Auth;
 }
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
-  auth: auth, // Directly use the imported auth instance
   loading: true,
   signOut: () => {},
+  getAuth: () => auth, // Provide a function to get auth
 });
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
@@ -44,7 +44,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, auth, loading, signOut }}>
+    <AuthContext.Provider value={{ user, loading, signOut, getAuth: () => auth }}>
       {children}
     </AuthContext.Provider>
   );
