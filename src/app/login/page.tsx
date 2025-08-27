@@ -12,13 +12,14 @@ import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail } from 'fir
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Header from '@/components/header';
+import { app } from '@/lib/firebase'; // Import the initialized app
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
-  const auth = getAuth();
+  const auth = getAuth(app); // Get auth instance from the app
   const router = useRouter();
 
   const handleLogin = async (e: React.FormEvent) => {

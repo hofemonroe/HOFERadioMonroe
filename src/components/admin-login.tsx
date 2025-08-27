@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Lock, LogIn, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getAuth, signInWithEmailAndPassword } from 'firebase/auth';
+import { app } from '@/lib/firebase'; // Import the initialized app
 
 interface AdminLoginProps {
   onLoginSuccess: () => void;
@@ -19,7 +20,7 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
-  const auth = getAuth();
+  const auth = getAuth(app); // Get auth instance from the app
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
