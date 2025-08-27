@@ -16,7 +16,6 @@ export const firebaseConfig = {
   messagingSenderId: "368034340365",
 };
 
-// Singleton pattern to initialize and get Firebase services, client-side only.
 let app: FirebaseApp;
 let auth: Auth;
 let db: Firestore;
@@ -33,6 +32,4 @@ if (typeof window !== 'undefined') {
     storage = getStorage(app);
 }
 
-// Export getters that ensure services are available.
-// In a server component, these would be undefined, preventing server-side execution.
 export { app, auth, db, storage };

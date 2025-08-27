@@ -1,10 +1,8 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Upload, Music, Loader2 } from 'lucide-react';
-import { useAuth } from '@/hooks/use-auth';
-import { useRouter } from 'next/navigation';
 import Header from '@/components/header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -146,25 +144,6 @@ function UploadDashboard() {
 
 
 export default function UploadPage() {
-    const { user, loading } = useAuth();
-    const router = useRouter();
-
-    useEffect(() => {
-        if (!loading && !user) {
-            router.push('/login');
-        } else if (!loading && user && user.email !== 'admin@hofe.radio') {
-            router.push('/');
-        }
-    }, [user, loading, router]);
-    
-    if (loading || !user || user.email !== 'admin@hofe.radio') {
-        return (
-            <div className="flex h-screen items-center justify-center">
-                <Loader2 className="w-16 h-16 animate-spin" />
-            </div>
-        );
-    }
-
     return (
         <div className="flex flex-col min-h-screen bg-background font-sans antialiased">
             <Header />
