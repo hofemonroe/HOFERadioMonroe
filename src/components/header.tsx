@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -84,7 +85,7 @@ export default function Header() {
             <Link href="/" className="transition-colors hover:text-foreground">Home</Link>
             <a href="#" className="transition-colors hover:text-foreground">Browse</a>
             <a href="#" className="transition-colors hover:text-foreground">For Clients</a>
-            {isAdmin && <Link href="/admin" className="transition-colors hover:text-foreground">Admin</Link>}
+            <Link href="/admin" className="transition-colors hover:text-foreground">Admin</Link>
           </nav>
           
           {renderUserMenu()}
@@ -109,7 +110,7 @@ export default function Header() {
                 <Link href="/" className="transition-colors hover:text-foreground">Home</Link>
                 <a href="#" className="transition-colors hover:text-foreground">Browse</a>
                 <a href="#" className="transition-colors hover:text-foreground">For Clients</a>
-                {isAdmin && <Link href="/admin" className="transition-colors hover:text-foreground">Admin</Link>}
+                <Link href="/admin" className="transition-colors hover:text-foreground">Admin</Link>
               </nav>
             </SheetContent>
           </Sheet>

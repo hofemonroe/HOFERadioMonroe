@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Upload, Music, Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -12,9 +12,9 @@ import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
 import { uploadSong, type SongMetadata } from '@/services/music-service';
 import Header from '@/components/header';
-import { useAuth } from '@/hooks/use-auth';
-import { useRouter } from 'next/navigation';
 import AdminLogin from '@/components/admin-login';
+import { getAuth } from 'firebase/auth';
+import { app } from '@/lib/firebase';
 
 function AdminDashboard() {
   const [file, setFile] = useState<File | null>(null);
@@ -106,8 +106,7 @@ function AdminDashboard() {
                     />
                 </div>
                 <div className="space-y-2">
-                    <Label htmlFor="artist">Artist Name</Label>
-                    <Input
+                    <Label htmlFor="artist">Artist Name</Label>                    <Input
                         id="artist"
                         placeholder="e.g., DJ Electron"
                         value={artist}
@@ -116,8 +115,7 @@ function AdminDashboard() {
                     />
                 </div>
                 <div className="space-y-2">
-                    <Label htmlFor="audio-file">Audio File</Label>
-                    <Input
+                    <Label htmlFor="audio-file">Audio File</Label>                    <Input
                         id="audio-file"
                         type="file"
                         accept="audio/*"
@@ -153,35 +151,33 @@ function AdminDashboard() {
 
 
 export default function AdminPage() {
-    const { user, loading, auth } = useAuth();
-    const router = useRouter();
+    const [password, setPassword] = useState('');
+    const [isLoggedIn, setIsLoggedIn] = useState(false);
+    const { toast } = useToast();
 
-    useEffect(() => {
-        if (!loading && !user) {
-            router.push('/login');
+    const handleLogin = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (password === 'admin') {
+            setIsLoggedIn(true);
+        } else {
+            toast({
+                variant: 'destructive',
+                title: 'Incorrect Password',
+                description: 'Please try again.',
+            });
+            setPassword('');
         }
-    }, [user, loading, router]);
-    
-    if (loading) {
-      return (
-        <div className="flex flex-col min-h-screen bg-background font-sans antialiased">
-          <Header />
-          <main className="flex-1 p-4 md:p-8 flex items-center justify-center">
-            <Loader2 className="w-8 h-8 animate-spin" />
-          </main>
-        </div>
-      );
     }
     
-    if (user?.email !== 'admin@hofe.radio') {
-      return (
-        <div className="flex flex-col min-h-screen bg-background font-sans antialiased">
-            <Header />
-            <main className="flex-1 p-4 md:p-8 flex items-center justify-center">
-                <AdminLogin auth={auth} onLoginSuccess={() => router.refresh()}/>
-            </main>
-        </div>
-      )
+    if (!isLoggedIn) {
+        return (
+            <div className="flex flex-col min-h-screen bg-background font-sans antialiased">
+                <Header />
+                <main className="flex-1 p-4 md:p-8 flex items-center justify-center">
+                    <AdminLogin onLogin={handleLogin} password={password} setPassword={setPassword}/>
+                </main>
+            </div>
+        )
     }
 
 
