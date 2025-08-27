@@ -12,9 +12,10 @@ export default function Header() {
         <Logo />
         <div className="flex items-center gap-4">
           <nav className="hidden md:flex items-center gap-4 text-sm font-medium text-muted-foreground">
-            <a href="#" className="transition-colors hover:text-foreground">Home</a>
+            <a href="/" className="transition-colors hover:text-foreground">Home</a>
             <a href="#" className="transition-colors hover:text-foreground">Browse</a>
             <a href="#" className="transition-colors hover:text-foreground">For Clients</a>
+            <a href="/admin" className="transition-colors hover:text-foreground">Admin</a>
           </nav>
           <Avatar>
             <AvatarImage src="https://picsum.photos/100/100" data-ai-hint="profile picture" alt="User Avatar" />
@@ -37,9 +38,10 @@ export default function Header() {
                 </SheetDescription>
               </SheetHeader>
               <nav className="flex flex-col gap-4 text-lg font-medium mt-8">
-                <a href="#" className="transition-colors hover:text-foreground">Home</a>
+                <a href="/" className="transition-colors hover:text-foreground">Home</a>
                 <a href="#" className="transition-colors hover:text-foreground">Browse</a>
                 <a href="#" className="transition-colors hover:text-foreground">For Clients</a>
+                <a href="/admin" className="transition-colors hover:text-foreground">Admin</a>
               </nav>
             </SheetContent>
           </Sheet>
