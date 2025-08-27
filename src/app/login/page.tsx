@@ -6,9 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { LogIn, Loader2, UserPlus } from 'lucide-react';
+import { LogIn, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { getAuth, signInWithEmailAndPassword } from 'firebase/auth';
+import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Header from '@/components/header';
@@ -40,6 +40,36 @@ export default function LoginPage() {
         description: error.message || 'Please check your credentials and try again.',
       });
       setIsLoading(false);
+    }
+  };
+  
+  const handlePasswordReset = async () => {
+    if (!email) {
+      toast({
+        variant: 'destructive',
+        title: 'Email required',
+        description: 'Please enter your email address to reset your password.',
+      });
+      return;
+    }
+    setIsLoading(true);
+    try {
+      await sendPasswordResetEmail(auth, email, {
+          // Point to your live site, or keep it localhost for development
+          url: window.location.origin + '/login',
+      });
+      toast({
+        title: 'Password Reset Email Sent',
+        description: 'Check your inbox for a link to reset your password.',
+      });
+    } catch (error: any) {
+        toast({
+            variant: 'destructive',
+            title: 'Error Sending Email',
+            description: error.message || 'Could not send password reset email. Please try again.',
+        });
+    } finally {
+        setIsLoading(false);
     }
   };
 
@@ -90,6 +120,11 @@ export default function LoginPage() {
                          'Login'
                         )}
                     </Button>
+                     <div className="text-center text-sm">
+                        <button type="button" onClick={handlePasswordReset} className="underline underline-offset-4 hover:text-primary text-muted-foreground" disabled={isLoading}>
+                            Forgot password?
+                        </button>
+                    </div>
                      <p className="px-8 text-center text-sm text-muted-foreground">
                         <Link
                             href="/signup"

@@ -7,13 +7,15 @@ import { getStorage } from "firebase/storage";
 // https://firebase.google.com/docs/web/setup#available-libraries
 
 // Your web app's Firebase configuration
+// This is a public configuration and is safe to be exposed on the client-side.
+// Security is enforced by Firebase Security Rules.
 const firebaseConfig = {
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  projectId: "hofe-radio",
+  appId: "1:368034340365:web:425b8eddf6f338f72dbf44",
+  storageBucket: "hofe-radio.firebasestorage.app",
+  apiKey: "AIzaSyBR4eny2QpO3d_bCkRaUUeh4ay9zU7oqLs",
+  authDomain: "hofe-radio.firebaseapp.com",
+  messagingSenderId: "368034340365",
 };
 
 // Initialize Firebase
