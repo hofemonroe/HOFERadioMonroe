@@ -21,12 +21,12 @@ export default function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
-  const { authInstance } = useAuth();
+  const { auth } = useAuth();
   const router = useRouter();
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!authInstance) {
+    if (!auth) {
         toast({ variant: 'destructive', title: 'Authentication service not available.'});
         return;
     }
@@ -41,7 +41,7 @@ export default function SignupPage() {
     setIsLoading(true);
 
     try {
-      await createUserWithEmailAndPassword(authInstance, email, password);
+      await createUserWithEmailAndPassword(auth, email, password);
       toast({
         title: 'Account Created',
         description: 'You have been successfully signed up.',
@@ -116,7 +116,7 @@ export default function SignupPage() {
                         required
                     />
                 </div>
-                <Button type="submit" className="w-full" disabled={isLoading || !authInstance}>
+                <Button type="submit" className="w-full" disabled={isLoading || !auth}>
                     {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Create Account'}
                 </Button>
                 <p className="px-8 text-center text-sm text-muted-foreground">

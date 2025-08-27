@@ -5,7 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Logo } from "./logo";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
-import { Menu, LogOut, User, Upload } from "lucide-react";
+import { Menu, LogOut, User, Upload, Shield } from "lucide-react";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { useAuth } from "@/hooks/use-auth";
 import Link from "next/link";
@@ -30,11 +30,18 @@ export default function Header() {
 
     if (!user) {
       return (
-        <Link href="/login" passHref>
-          <Button variant="outline">
-            Login
-          </Button>
-        </Link>
+          <div className="flex items-center gap-2">
+            <Link href="/admin/login" passHref>
+                <Button variant="ghost" size="sm">
+                    Admin
+                </Button>
+            </Link>
+            <Link href="/login" passHref>
+              <Button variant="outline">
+                Login
+              </Button>
+            </Link>
+          </div>
       );
     }
     
@@ -93,7 +100,11 @@ export default function Header() {
             <Link href="/" className="transition-colors hover:text-foreground">Home</Link>
             <a href="#" className="transition-colors hover:text-foreground">Browse</a>
             <a href="#" className="transition-colors hover:text-foreground">For Clients</a>
-            {isAdmin && <Link href="/upload" className="transition-colors hover:text-foreground">Admin Upload</Link>}
+            {isAdmin && 
+                <Link href="/upload" className="transition-colors hover:text-foreground font-semibold text-primary flex items-center gap-1">
+                    <Shield className="w-4 h-4"/> Admin Upload
+                </Link>
+            }
           </nav>
           
           {renderUserMenu()}
@@ -118,7 +129,16 @@ export default function Header() {
                 <Link href="/" className="transition-colors hover:text-foreground">Home</Link>
                 <a href="#" className="transition-colors hover:text-foreground">Browse</a>
                 <a href="#" className="transition-colors hover:text-foreground">For Clients</a>
-                {isAdmin && <Link href="/upload" className="transition-colors hover:text-foreground">Admin Upload</Link>}
+                {isAdmin && 
+                    <Link href="/upload" className="transition-colors hover:text-foreground text-primary">
+                        Admin Upload
+                    </Link>
+                }
+                 {!user && (
+                    <Link href="/admin/login" className="transition-colors hover:text-foreground text-primary">
+                        Admin Login
+                    </Link>
+                )}
               </nav>
             </SheetContent>
           </Sheet>
@@ -127,3 +147,5 @@ export default function Header() {
     </header>
   );
 }
+
+    
