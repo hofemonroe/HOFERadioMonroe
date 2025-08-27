@@ -19,16 +19,15 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
-  const { getAuth } = useAuth();
+  const { authInstance } = useAuth();
   const router = useRouter();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    const auth = getAuth();
 
     try {
-      await signInWithEmailAndPassword(auth, email, password);
+      await signInWithEmailAndPassword(authInstance, email, password);
       toast({
         title: 'Login Successful',
         description: 'Welcome back!',
@@ -55,9 +54,8 @@ export default function LoginPage() {
       return;
     }
     setIsLoading(true);
-    const auth = getAuth();
     try {
-      await sendPasswordResetEmail(auth, email, {
+      await sendPasswordResetEmail(authInstance, email, {
           url: typeof window !== 'undefined' ? window.location.origin + '/login' : '',
       });
       toast({

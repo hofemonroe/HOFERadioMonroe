@@ -10,14 +10,17 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   signOut: () => void;
-  getAuth: () => Auth;
+  authInstance: Auth;
 }
+
+// Fallback auth instance for server-side rendering or when auth is not ready.
+const fallbackAuth = {} as Auth;
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
   loading: true,
   signOut: () => {},
-  getAuth: () => auth, // Provide a function to get auth
+  authInstance: fallbackAuth,
 });
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
@@ -26,11 +29,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const router = useRouter();
   
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setUser(user);
+    // onAuthStateChanged returns an unsubscribe function
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
       setLoading(false);
     });
 
+    // Cleanup subscription on unmount
     return () => unsubscribe();
   }, []);
 
@@ -43,11 +48,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  const value = { user, loading, signOut, authInstance: auth };
+
   return (
-    <AuthContext.Provider value={{ user, loading, signOut, getAuth: () => auth }}>
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );
 };
 
-export const useAuth = () => useContext(AuthContext);
+export const useAuth = () => {
+    const context = useContext(AuthContext);
+    if (context === undefined) {
+        throw new Error('useAuth must be used within an AuthProvider');
+    }
+    return context;
+};

@@ -21,7 +21,7 @@ export default function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
-  const { getAuth } = useAuth();
+  const { authInstance } = useAuth();
   const router = useRouter();
 
   const handleSignup = async (e: React.FormEvent) => {
@@ -35,10 +35,9 @@ export default function SignupPage() {
       return;
     }
     setIsLoading(true);
-    const auth = getAuth();
 
     try {
-      await createUserWithEmailAndPassword(auth, email, password);
+      await createUserWithEmailAndPassword(authInstance, email, password);
       toast({
         title: 'Account Created',
         description: 'You have been successfully signed up.',
