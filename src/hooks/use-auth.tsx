@@ -3,35 +3,30 @@
 
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { onAuthStateChanged, signOut as firebaseSignOut, User, Auth } from 'firebase/auth';
-import { getClientAuth } from '@/lib/firebase';
+import { auth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
 
 interface AuthContextType {
   user: User | null;
-  auth: Auth | null;
+  auth: Auth; // No longer nullable
   loading: boolean;
   signOut: () => void;
 }
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
-  auth: null,
+  auth: auth, // Directly use the imported auth instance
   loading: true,
   signOut: () => {},
 });
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [auth, setAuth] = useState<Auth | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   
   useEffect(() => {
-    // getAuth() must be called on the client-side
-    const authInstance = getClientAuth();
-    setAuth(authInstance);
-
-    const unsubscribe = onAuthStateChanged(authInstance, (user) => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
       setUser(user);
       setLoading(false);
     });
@@ -40,7 +35,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const signOut = async () => {
-    if (!auth) return;
     try {
       await firebaseSignOut(auth);
       router.push('/');

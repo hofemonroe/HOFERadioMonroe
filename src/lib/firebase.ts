@@ -17,13 +17,15 @@ export const firebaseConfig = {
 };
 
 // Initialize Firebase
-const getFirebaseApp = () => {
-    return !getApps().length ? initializeApp(firebaseConfig) : getApp();
+let app: FirebaseApp;
+if (!getApps().length) {
+  app = initializeApp(firebaseConfig);
+} else {
+  app = getApp();
 }
 
-const getClientAuth = (): Auth => getAuth(getFirebaseApp());
-const getClientFirestore = (): Firestore => getFirestore(getFirebaseApp());
-const getClientStorage = (): FirebaseStorage => getStorage(getFirebaseApp());
+const auth = getAuth(app);
+const db = getFirestore(app);
+const storage = getStorage(app);
 
-
-export { getClientAuth, getClientFirestore, getClientStorage };
+export { app, auth, db, storage };
