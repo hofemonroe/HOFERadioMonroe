@@ -8,22 +8,25 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Lock, LogIn, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { getAuth, signInWithEmailAndPassword } from 'firebase/auth';
-import { app } from '@/lib/firebase'; // Import the initialized app
+import { signInWithEmailAndPassword, Auth } from 'firebase/auth';
 
 interface AdminLoginProps {
   onLoginSuccess: () => void;
+  auth: Auth | null;
 }
 
-export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
+export default function AdminLogin({ onLoginSuccess, auth }: AdminLoginProps) {
   const [email, setEmail] = useState('admin@hofe.radio');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
-  const auth = getAuth(app); // Get auth instance from the app
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!auth) {
+        toast({ variant: 'destructive', title: 'Auth service not available. Please try again later.'});
+        return;
+    }
     setIsLoading(true);
 
     try {
@@ -78,7 +81,7 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
               required
             />
           </div>
-          <Button type="submit" className="w-full" disabled={isLoading}>
+          <Button type="submit" className="w-full" disabled={isLoading || !auth}>
             {isLoading ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (

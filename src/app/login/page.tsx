@@ -8,22 +8,26 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { LogIn, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth';
+import { signInWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Header from '@/components/header';
-import { app } from '@/lib/firebase'; // Import the initialized app
+import { useAuth } from '@/hooks/use-auth';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
-  const auth = getAuth(app); // Get auth instance from the app
+  const { auth } = useAuth();
   const router = useRouter();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!auth) {
+        toast({ variant: 'destructive', title: 'Auth service not available. Please try again later.'});
+        return;
+    }
     setIsLoading(true);
 
     try {
@@ -32,7 +36,7 @@ export default function LoginPage() {
         title: 'Login Successful',
         description: 'Welcome back!',
       });
-      router.push('/'); // Redirect to home on successful login
+      router.push('/');
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -44,6 +48,10 @@ export default function LoginPage() {
   };
   
   const handlePasswordReset = async () => {
+    if (!auth) {
+        toast({ variant: 'destructive', title: 'Auth service not available. Please try again later.'});
+        return;
+    }
     if (!email) {
       toast({
         variant: 'destructive',
@@ -55,7 +63,6 @@ export default function LoginPage() {
     setIsLoading(true);
     try {
       await sendPasswordResetEmail(auth, email, {
-          // Point to your live site, or keep it localhost for development
           url: window.location.origin + '/login',
       });
       toast({
@@ -113,7 +120,7 @@ export default function LoginPage() {
                         required
                         />
                     </div>
-                    <Button type="submit" className="w-full" disabled={isLoading}>
+                    <Button type="submit" className="w-full" disabled={isLoading || !auth}>
                         {isLoading ? (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                         ) : (
@@ -121,7 +128,7 @@ export default function LoginPage() {
                         )}
                     </Button>
                      <div className="text-center text-sm">
-                        <button type="button" onClick={handlePasswordReset} className="underline underline-offset-4 hover:text-primary text-muted-foreground" disabled={isLoading}>
+                        <button type="button" onClick={handlePasswordReset} className="underline underline-offset-4 hover:text-primary text-muted-foreground" disabled={isLoading || !auth}>
                             Forgot password?
                         </button>
                     </div>

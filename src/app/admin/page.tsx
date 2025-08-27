@@ -153,7 +153,7 @@ function AdminDashboard() {
 
 
 export default function AdminPage() {
-    const { user, loading } = useAuth();
+    const { user, loading, auth } = useAuth();
     const router = useRouter();
 
     useEffect(() => {
@@ -178,7 +178,7 @@ export default function AdminPage() {
         <div className="flex flex-col min-h-screen bg-background font-sans antialiased">
             <Header />
             <main className="flex-1 p-4 md:p-8 flex items-center justify-center">
-                <AdminLogin onLoginSuccess={() => router.refresh()}/>
+                <AdminLogin auth={auth} onLoginSuccess={() => router.refresh()}/>
             </main>
         </div>
       )
