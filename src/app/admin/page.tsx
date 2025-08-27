@@ -12,6 +12,8 @@ import { useToast } from '@/hooks/use-toast';
 import { uploadSong, type SongMetadata } from '@/services/music-service';
 import AdminLogin from '@/components/admin-login';
 import Header from '@/components/header';
+import { useAuth } from '@/hooks/use-auth';
+import { useRouter } from 'next/navigation';
 
 function AdminDashboard() {
   const [file, setFile] = useState<File | null>(null);
@@ -142,24 +144,33 @@ function AdminDashboard() {
 
 export default function AdminPage() {
     const [isAuthenticated, setIsAuthenticated] = useState(false);
+    const { user, loading } = useAuth();
+    const router = useRouter();
 
     useEffect(() => {
-        const authStatus = sessionStorage.getItem('hofe-radio-admin-auth');
-        if (authStatus === 'true') {
-            setIsAuthenticated(true);
+        if (!loading && user?.email !== 'admin@hofe.radio') {
+            router.push('/login');
         }
-    }, []);
+    }, [user, loading, router]);
+    
+    // Fallback for non-admin users or loading state
+    if (loading || user?.email !== 'admin@hofe.radio') {
+      return (
+        <div className="flex flex-col min-h-screen bg-background font-sans antialiased">
+          <Header />
+          <main className="flex-1 p-4 md:p-8 flex items-center justify-center">
+            <Loader2 className="w-8 h-8 animate-spin" />
+          </main>
+        </div>
+      );
+    }
 
-    const handleLoginSuccess = () => {
-        sessionStorage.setItem('hofe-radio-admin-auth', 'true');
-        setIsAuthenticated(true);
-    };
 
     return (
         <div className="flex flex-col min-h-screen bg-background font-sans antialiased">
             <Header />
             <main className="flex-1 p-4 md:p-8 flex items-center justify-center">
-                {isAuthenticated ? <AdminDashboard /> : <AdminLogin onLoginSuccess={handleLoginSuccess} />}
+                <AdminDashboard />
             </main>
         </div>
     );

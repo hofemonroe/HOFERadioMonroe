@@ -1,5 +1,5 @@
 import { db, storage } from '@/lib/firebase';
-import { collection, addDoc, getDocs } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, getDoc, setDoc, deleteDoc, query, where, limit } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 
 export interface SongMetadata {
@@ -7,9 +7,14 @@ export interface SongMetadata {
   title: string;
   artist: string;
   url: string;
+  isFavorite?: boolean;
 }
 
 const SONGS_COLLECTION = 'songs';
+const USERS_COLLECTION = 'users';
+const FAVORITES_SUBCOLLECTION = 'favorites';
+const FAVORITES_LIMIT = 8;
+
 
 /**
  * Uploads a song to Firebase Storage and saves its metadata to Firestore.
@@ -70,14 +75,70 @@ export async function uploadSong(
  * Fetches all songs from the Firestore database.
  * @returns A promise that resolves to an array of song metadata.
  */
-export async function getSongs(): Promise<SongMetadata[]> {
+export async function getSongs(userId?: string): Promise<SongMetadata[]> {
   const songsCollection = collection(db, SONGS_COLLECTION);
   const songSnapshot = await getDocs(songsCollection);
   
   const songs: SongMetadata[] = [];
-  songSnapshot.forEach((doc) => {
+  for (const doc of songSnapshot.docs) {
     songs.push({ id: doc.id, ...doc.data() } as SongMetadata);
-  });
+  }
+
+  if (userId) {
+    const favoriteSongs = await getFavoriteSongs(userId);
+    const favoriteSongIds = new Set(favoriteSongs.map(s => s.id));
+    return songs.map(song => ({
+        ...song,
+        isFavorite: favoriteSongIds.has(song.id),
+    }));
+  }
 
   return songs;
+}
+
+/**
+ * Toggles a song's favorite status for a user.
+ * @param userId The ID of the user.
+ * @param songId The ID of the song.
+ */
+export async function toggleFavoriteSong(userId: string, songId: string) {
+    const favoritesCollectionRef = collection(db, USERS_COLLECTION, userId, FAVORITES_SUBCOLLECTION);
+    const favoriteDocRef = doc(favoritesCollectionRef, songId);
+    const docSnap = await getDoc(favoriteDocRef);
+
+    if (docSnap.exists()) {
+        // Song is already a favorite, so remove it
+        await deleteDoc(favoriteDocRef);
+    } else {
+        // Song is not a favorite, so add it, but check the limit first
+        const favoritesSnapshot = await getDocs(favoritesCollectionRef);
+        if (favoritesSnapshot.size >= FAVORITES_LIMIT) {
+            throw new Error(`You can only have up to ${FAVORITES_LIMIT} favorite songs.`);
+        }
+        
+        const songDocRef = doc(db, SONGS_COLLECTION, songId);
+        const songSnap = await getDoc(songDocRef);
+        if (songSnap.exists()) {
+            await setDoc(favoriteDocRef, songSnap.data());
+        } else {
+            throw new Error("Song not found");
+        }
+    }
+}
+
+/**
+ * Fetches all favorite songs for a user.
+ * @param userId The ID of the user.
+ * @returns A promise that resolves to an array of the user's favorite songs.
+ */
+export async function getFavoriteSongs(userId: string): Promise<SongMetadata[]> {
+    const favoritesCollection = collection(db, USERS_COLLECTION, userId, FAVORITES_SUBCOLLECTION);
+    const favoriteSnapshot = await getDocs(favoritesCollection);
+
+    const songs: SongMetadata[] = [];
+    favoriteSnapshot.forEach((doc) => {
+        songs.push({ id: doc.id, ...doc.data(), isFavorite: true } as SongMetadata);
+    });
+
+    return songs;
 }

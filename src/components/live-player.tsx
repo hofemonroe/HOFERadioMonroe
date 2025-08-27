@@ -5,9 +5,12 @@ import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { Play, Pause, SkipBack, SkipForward, Radio, Volume2, Mic2, Loader2, AlertCircle } from "lucide-react";
-import { getSongs, SongMetadata } from "@/services/music-service";
+import { Play, Pause, SkipBack, SkipForward, Radio, Volume2, Heart, Loader2, AlertCircle } from "lucide-react";
+import { getSongs, SongMetadata, toggleFavoriteSong } from "@/services/music-service";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
+import { cn } from "@/lib/utils";
+import Link from "next/link";
 
 type PlayerStatus = "loading" | "ready" | "playing" | "paused" | "error";
 
@@ -16,14 +19,16 @@ export default function LivePlayer() {
   const [currentSong, setCurrentSong] = useState<SongMetadata | null>(null);
   const [status, setStatus] = useState<PlayerStatus>("loading");
   const [progress, setProgress] = useState(0);
+  const [isFavorite, setIsFavorite] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const { toast } = useToast();
+  const { user, loading: userLoading } = useAuth();
 
   useEffect(() => {
     const fetchSongs = async () => {
       try {
-        const fetchedSongs = await getSongs();
+        const fetchedSongs = await getSongs(user?.uid);
         if (fetchedSongs.length === 0) {
           setStatus("error");
           toast({
@@ -48,7 +53,7 @@ export default function LivePlayer() {
       }
     };
     fetchSongs();
-  }, [toast]);
+  }, [toast, user]);
 
   useEffect(() => {
     if (currentSong && audioRef.current) {
@@ -57,6 +62,7 @@ export default function LivePlayer() {
       if (status === 'playing') {
         audioRef.current.play().catch(e => console.error("Audio play failed", e));
       }
+      setIsFavorite(currentSong.isFavorite ?? false);
     }
   }, [currentSong, status]);
   
@@ -109,6 +115,33 @@ export default function LivePlayer() {
     }
   };
 
+  const handleFavoriteToggle = async () => {
+    if (!user || !currentSong) {
+        toast({
+            variant: 'destructive',
+            title: 'Please log in',
+            description: 'You need to be logged in to favorite songs.',
+        });
+        return;
+    }
+    try {
+        await toggleFavoriteSong(user.uid, currentSong.id);
+        const newIsFavorite = !isFavorite;
+        setIsFavorite(newIsFavorite);
+        toast({
+            title: newIsFavorite ? 'Added to favorites' : 'Removed from favorites',
+            description: `"${currentSong.title}" by ${currentSong.artist}`,
+        })
+    } catch(error) {
+        const errorMessage = error instanceof Error ? error.message : "Could not update your favorites. Please try again.";
+        toast({
+            variant: 'destructive',
+            title: 'Something went wrong',
+            description: errorMessage,
+        });
+    }
+  };
+
   const formatTime = (seconds: number) => {
     const floored = Math.floor(seconds);
     const min = Math.floor(floored / 60);
@@ -129,9 +162,14 @@ export default function LivePlayer() {
     return (
         <>
             <div>
-              <div className="flex items-center gap-2 text-sm text-primary font-semibold">
-                <Radio className="w-4 h-4" />
-                <span>LIVE BROADCAST</span>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm text-primary font-semibold">
+                    <Radio className="w-4 h-4" />
+                    <span>LIVE BROADCAST</span>
+                </div>
+                <Button variant="ghost" size="icon" onClick={handleFavoriteToggle} disabled={!user}>
+                    <Heart className={cn("w-5 h-5", isFavorite && "fill-red-500 text-red-500")} />
+                </Button>
               </div>
               <h2 className="text-3xl md:text-4xl font-bold text-foreground mt-2">{currentSong?.title || "Unknown Title"}</h2>
               <p className="text-lg text-muted-foreground">by {currentSong?.artist || "Unknown Artist"}</p>
@@ -149,11 +187,7 @@ export default function LivePlayer() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between">
-              <Button variant="ghost" size="icon">
-                <Mic2 className="w-5 h-5" />
-              </Button>
-              <div className="flex items-center gap-2">
+            <div className="flex items-center justify-center gap-2">
                 <Button variant="ghost" size="icon" onClick={playNextSong}>
                   <SkipBack className="w-6 h-6" />
                 </Button>
@@ -168,10 +202,6 @@ export default function LivePlayer() {
                 <Button variant="ghost" size="icon" onClick={playNextSong}>
                   <SkipForward className="w-6 h-6" />
                 </Button>
-              </div>
-              <Button variant="ghost" size="icon">
-                <Volume2 className="w-5 h-5" />
-              </Button>
             </div>
         </>
     )

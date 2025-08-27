@@ -7,42 +7,38 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Lock, LogIn } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { getAuth, signInWithEmailAndPassword } from 'firebase/auth';
 
 interface AdminLoginProps {
   onLoginSuccess: () => void;
 }
 
-// NOTE: This is a simple, non-production-ready password.
-// For a real application, use a secure authentication system like Firebase Auth.
-const ADMIN_PASSWORD = "admin";
-
 export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
+  const [email, setEmail] = useState('admin@hofe.radio');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
+  const auth = getAuth();
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
-    // Simulate a network request
-    setTimeout(() => {
-      if (password === ADMIN_PASSWORD) {
-        toast({
-          title: 'Login Successful',
-          description: 'Welcome to the Admin Dashboard.',
-        });
-        onLoginSuccess();
-      } else {
-        toast({
-          variant: 'destructive',
-          title: 'Login Failed',
-          description: 'Incorrect password. Please try again.',
-        });
-        setPassword('');
-      }
+    try {
+        if(email !== 'admin@hofe.radio') {
+            throw new Error("Only the admin can login here.");
+        }
+      await signInWithEmailAndPassword(auth, email, password);
+      onLoginSuccess();
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Login Failed',
+        description: error.message || 'Incorrect password. Please try again.',
+      });
+      setPassword('');
       setIsLoading(false);
-    }, 500);
+    }
   };
 
   return (
@@ -53,7 +49,7 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
           Admin Access
         </CardTitle>
         <CardDescription>
-          Please enter the password to access the admin dashboard.
+          Please enter the admin password to access the dashboard.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -71,7 +67,7 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
           </div>
           <Button type="submit" className="w-full" disabled={isLoading}>
             {isLoading ? (
-              <LogIn className="mr-2 h-4 w-4 animate-spin" />
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (
               <LogIn className="mr-2 h-4 w-4" />
             )}
