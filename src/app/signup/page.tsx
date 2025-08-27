@@ -26,6 +26,10 @@ export default function SignupPage() {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!authInstance) {
+        toast({ variant: 'destructive', title: 'Authentication service not available.'});
+        return;
+    }
     if (password !== confirmPassword) {
       toast({
         variant: 'destructive',
@@ -112,7 +116,7 @@ export default function SignupPage() {
                         required
                     />
                 </div>
-                <Button type="submit" className="w-full" disabled={isLoading}>
+                <Button type="submit" className="w-full" disabled={isLoading || !authInstance}>
                     {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Create Account'}
                 </Button>
                 <p className="px-8 text-center text-sm text-muted-foreground">

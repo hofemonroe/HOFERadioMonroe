@@ -22,21 +22,17 @@ let auth: Auth;
 let db: Firestore;
 let storage: FirebaseStorage;
 
-function initializeFirebase() {
-    if (typeof window !== 'undefined') {
-        if (!getApps().length) {
-            app = initializeApp(firebaseConfig);
-        } else {
-            app = getApp();
-        }
-        auth = getAuth(app);
-        db = getFirestore(app);
-        storage = getStorage(app);
+if (typeof window !== 'undefined') {
+    if (!getApps().length) {
+        app = initializeApp(firebaseConfig);
+    } else {
+        app = getApp();
     }
+    auth = getAuth(app);
+    db = getFirestore(app);
+    storage = getStorage(app);
 }
 
-// Call initialization
-initializeFirebase();
-
-// Export getters that ensure services are available, but only call them on the client.
-export { auth, db, storage };
+// Export getters that ensure services are available.
+// In a server component, these would be undefined, preventing server-side execution.
+export { app, auth, db, storage };

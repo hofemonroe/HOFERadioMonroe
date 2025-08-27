@@ -5,22 +5,20 @@ import React, { createContext, useContext, useEffect, useState, ReactNode } from
 import { onAuthStateChanged, signOut as firebaseSignOut, User, Auth } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
+import { Loader2 } from 'lucide-react';
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
   signOut: () => void;
-  authInstance: Auth;
+  authInstance: Auth | null;
 }
-
-// Fallback auth instance for server-side rendering or when auth is not ready.
-const fallbackAuth = {} as Auth;
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
   loading: true,
   signOut: () => {},
-  authInstance: fallbackAuth,
+  authInstance: null,
 });
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
@@ -29,28 +27,37 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const router = useRouter();
   
   useEffect(() => {
-    // onAuthStateChanged returns an unsubscribe function
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
+    // auth is only available on the client, so we wait for it.
+    if (auth) {
+      const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+        setUser(currentUser);
+        setLoading(false);
+      });
+      return () => unsubscribe();
+    } else {
+      // If auth is not available (e.g. server-side), we stop loading
+      // and assume no user is logged in.
       setLoading(false);
-    });
-
-    // Cleanup subscription on unmount
-    return () => unsubscribe();
+    }
   }, []);
 
   const signOut = async () => {
-    try {
-      await firebaseSignOut(auth);
-      router.push('/');
-    } catch (error) {
-      console.error("Error signing out: ", error);
+    if (auth) {
+      try {
+        await firebaseSignOut(auth);
+        router.push('/');
+      } catch (error) {
+        console.error("Error signing out: ", error);
+      }
     }
   };
 
-  // Ensure auth is initialized on the client before rendering children
   if (loading) {
-    return null; // or a loading spinner
+    return (
+        <div className="flex h-screen items-center justify-center">
+            <Loader2 className="w-16 h-16 animate-spin" />
+        </div>
+    );
   }
 
   const value = { user, loading, signOut, authInstance: auth };
@@ -66,6 +73,10 @@ export const useAuth = () => {
     const context = useContext(AuthContext);
     if (context === undefined) {
         throw new Error('useAuth must be used within an AuthProvider');
+    }
+    if (!context.authInstance) {
+        // This might happen temporarily during SSR or if Firebase fails to load.
+        // Components should handle this possibility.
     }
     return context;
 };
