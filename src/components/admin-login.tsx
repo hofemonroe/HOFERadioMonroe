@@ -9,7 +9,6 @@ import { Label } from '@/components/ui/label';
 import { Lock, LogIn, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getAuth, signInWithEmailAndPassword } from 'firebase/auth';
-import { app } from '@/lib/firebase';
 
 interface AdminLoginProps {
   onLoginSuccess: () => void;
@@ -20,7 +19,7 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
-  const auth = getAuth(app);
+  const auth = getAuth();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,6 +56,16 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
       <CardContent>
         <form onSubmit={handleLogin} className="space-y-4">
           <div className="space-y-2">
+            <Label htmlFor="email">Email</Label>
+             <Input
+              id="email"
+              type="email"
+              value={email}
+              readOnly
+              className="bg-muted"
+            />
+          </div>
+          <div className="space-y-2">
             <Label htmlFor="password">Password</Label>
             <Input
               id="password"
@@ -65,6 +74,7 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               disabled={isLoading}
+              required
             />
           </div>
           <Button type="submit" className="w-full" disabled={isLoading}>

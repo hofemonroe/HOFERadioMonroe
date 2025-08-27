@@ -1,8 +1,9 @@
+
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { getAuth, onAuthStateChanged, signOut as firebaseSignOut, User } from 'firebase/auth';
-import { app } from '@/lib/firebase';
+import { app } from '@/lib/firebase'; // We still need the initialized app
 import { useRouter } from 'next/navigation';
 
 interface AuthContextType {
@@ -20,8 +21,10 @@ const AuthContext = createContext<AuthContextType>({
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const auth = getAuth(app);
   const router = useRouter();
+  
+  // The initialized app is passed to getAuth() to get the Auth instance
+  const auth = getAuth(app); 
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {

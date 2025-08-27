@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -13,6 +14,7 @@ import { uploadSong, type SongMetadata } from '@/services/music-service';
 import Header from '@/components/header';
 import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
+import AdminLogin from '@/components/admin-login';
 
 function AdminDashboard() {
   const [file, setFile] = useState<File | null>(null);
@@ -52,11 +54,9 @@ function AdminDashboard() {
     setIsUploading(true);
     setUploadProgress(0);
     
-    // Create local copies of the state for the upload function
     const fileToUpload = file;
     const metadata: Omit<SongMetadata, 'url' | 'id'> = { title, artist };
 
-    // Reset the form immediately for a better UX
     resetForm();
 
     try {
@@ -75,7 +75,6 @@ function AdminDashboard() {
         description: `Could not upload the song. ${errorMessage}`,
       });
     } finally {
-      // Keep the progress bar at 100 for a moment, then hide it.
       setTimeout(() => {
           setIsUploading(false);
           setUploadProgress(0);
@@ -137,7 +136,7 @@ function AdminDashboard() {
                     {isUploading ? (
                         <>
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            Uploading... (You can queue another)
+                            Uploading...
                         </>
                     ) : (
                         <>
@@ -158,13 +157,12 @@ export default function AdminPage() {
     const router = useRouter();
 
     useEffect(() => {
-        if (!loading && user?.email !== 'admin@hofe.radio') {
+        if (!loading && !user) {
             router.push('/login');
         }
     }, [user, loading, router]);
     
-    // Fallback for non-admin users or loading state
-    if (loading || user?.email !== 'admin@hofe.radio') {
+    if (loading) {
       return (
         <div className="flex flex-col min-h-screen bg-background font-sans antialiased">
           <Header />
@@ -173,6 +171,17 @@ export default function AdminPage() {
           </main>
         </div>
       );
+    }
+    
+    if (user?.email !== 'admin@hofe.radio') {
+      return (
+        <div className="flex flex-col min-h-screen bg-background font-sans antialiased">
+            <Header />
+            <main className="flex-1 p-4 md:p-8 flex items-center justify-center">
+                <AdminLogin onLoginSuccess={() => router.refresh()}/>
+            </main>
+        </div>
+      )
     }
 
 
