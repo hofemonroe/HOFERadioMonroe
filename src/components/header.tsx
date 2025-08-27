@@ -5,7 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Logo } from "./logo";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
-import { Menu, LogOut, User } from "lucide-react";
+import { Menu, LogOut, User, Upload } from "lucide-react";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { useAuth } from "@/hooks/use-auth";
 import Link from "next/link";
@@ -66,6 +66,14 @@ export default function Header() {
               <span>Profile</span>
             </Link>
           </DropdownMenuItem>
+           {isAdmin && (
+            <DropdownMenuItem asChild>
+              <Link href="/upload">
+                <Upload className="mr-2 h-4 w-4" />
+                <span>Upload Music</span>
+              </Link>
+            </DropdownMenuItem>
+          )}
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={signOut}>
             <LogOut className="mr-2 h-4 w-4" />
@@ -85,7 +93,7 @@ export default function Header() {
             <Link href="/" className="transition-colors hover:text-foreground">Home</Link>
             <a href="#" className="transition-colors hover:text-foreground">Browse</a>
             <a href="#" className="transition-colors hover:text-foreground">For Clients</a>
-            <Link href="/admin" className="transition-colors hover:text-foreground">Admin</Link>
+            {isAdmin && <Link href="/upload" className="transition-colors hover:text-foreground">Admin Upload</Link>}
           </nav>
           
           {renderUserMenu()}
@@ -110,7 +118,7 @@ export default function Header() {
                 <Link href="/" className="transition-colors hover:text-foreground">Home</Link>
                 <a href="#" className="transition-colors hover:text-foreground">Browse</a>
                 <a href="#" className="transition-colors hover:text-foreground">For Clients</a>
-                <Link href="/admin" className="transition-colors hover:text-foreground">Admin</Link>
+                {isAdmin && <Link href="/upload" className="transition-colors hover:text-foreground">Admin Upload</Link>}
               </nav>
             </SheetContent>
           </Sheet>

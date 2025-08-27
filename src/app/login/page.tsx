@@ -43,7 +43,8 @@ export default function LoginPage() {
         title: 'Login Failed',
         description: error.message || 'Please check your credentials and try again.',
       });
-      setIsLoading(false);
+    } finally {
+        setIsLoading(false);
     }
   };
   
@@ -63,7 +64,7 @@ export default function LoginPage() {
     setIsLoading(true);
     try {
       await sendPasswordResetEmail(auth, email, {
-          url: window.location.origin + '/login',
+          url: typeof window !== 'undefined' ? window.location.origin + '/login' : '',
       });
       toast({
         title: 'Password Reset Email Sent',

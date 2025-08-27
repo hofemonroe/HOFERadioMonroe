@@ -1,9 +1,11 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Upload, Music, Loader2 } from 'lucide-react';
-
+import { useAuth } from '@/hooks/use-auth';
+import { useRouter } from 'next/navigation';
+import Header from '@/components/header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -11,12 +13,8 @@ import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
 import { uploadSong, type SongMetadata } from '@/services/music-service';
-import Header from '@/components/header';
-import AdminLogin from '@/components/admin-login';
-import { getAuth } from 'firebase/auth';
-import { app } from '@/lib/firebase';
 
-function AdminDashboard() {
+function UploadDashboard() {
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState('');
   const [artist, setArtist] = useState('');
@@ -57,8 +55,6 @@ function AdminDashboard() {
     const fileToUpload = file;
     const metadata: Omit<SongMetadata, 'url' | 'id'> = { title, artist };
 
-    resetForm();
-
     try {
       await uploadSong(fileToUpload, metadata, (progress) => {
         setUploadProgress(progress);
@@ -75,10 +71,9 @@ function AdminDashboard() {
         description: `Could not upload the song. ${errorMessage}`,
       });
     } finally {
-      setTimeout(() => {
-          setIsUploading(false);
-          setUploadProgress(0);
-      }, 2000);
+      setIsUploading(false);
+      setUploadProgress(0);
+      resetForm();
     }
   };
 
@@ -150,42 +145,31 @@ function AdminDashboard() {
 }
 
 
-export default function AdminPage() {
-    const [password, setPassword] = useState('');
-    const [isLoggedIn, setIsLoggedIn] = useState(false);
-    const { toast } = useToast();
+export default function UploadPage() {
+    const { user, loading } = useAuth();
+    const router = useRouter();
 
-    const handleLogin = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (password === 'admin') {
-            setIsLoggedIn(true);
-        } else {
-            toast({
-                variant: 'destructive',
-                title: 'Incorrect Password',
-                description: 'Please try again.',
-            });
-            setPassword('');
+    useEffect(() => {
+        if (!loading && !user) {
+            router.push('/login');
+        } else if (!loading && user && user.email !== 'admin@hofe.radio') {
+            router.push('/');
         }
-    }
+    }, [user, loading, router]);
     
-    if (!isLoggedIn) {
+    if (loading || !user || user.email !== 'admin@hofe.radio') {
         return (
-            <div className="flex flex-col min-h-screen bg-background font-sans antialiased">
-                <Header />
-                <main className="flex-1 p-4 md:p-8 flex items-center justify-center">
-                    <AdminLogin onLogin={handleLogin} password={password} setPassword={setPassword}/>
-                </main>
+            <div className="flex h-screen items-center justify-center">
+                <Loader2 className="w-16 h-16 animate-spin" />
             </div>
-        )
+        );
     }
-
 
     return (
         <div className="flex flex-col min-h-screen bg-background font-sans antialiased">
             <Header />
             <main className="flex-1 p-4 md:p-8 flex items-center justify-center">
-                <AdminDashboard />
+                <UploadDashboard />
             </main>
         </div>
     );

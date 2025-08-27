@@ -59,7 +59,8 @@ export default function SignupPage() {
         title: 'Signup Failed',
         description: error.message || 'An error occurred. Please try again.',
       });
-      setIsLoading(false);
+    } finally {
+        setIsLoading(false);
     }
   };
 
