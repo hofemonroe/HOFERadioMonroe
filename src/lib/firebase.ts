@@ -8,7 +8,7 @@ import { getStorage, FirebaseStorage } from "firebase/storage";
 // Your web app's Firebase configuration
 // This is a public configuration and is safe to be exposed on the client-side.
 // Security is enforced by Firebase Security Rules.
-const firebaseConfig = {
+export const firebaseConfig = {
   projectId: "hofe-radio",
   appId: "1:368034340365:web:425b8eddf6f338f72dbf44",
   storageBucket: "hofe-radio.firebasestorage.app",
@@ -17,17 +17,16 @@ const firebaseConfig = {
   messagingSenderId: "368034340365",
 };
 
-// Initialize Firebase for SSR
-const getClientApp = (): FirebaseApp => {
-    if (getApps().length) {
-        return getApp();
-    }
-    return initializeApp(firebaseConfig);
+// Initialize Firebase for client-side
+let app: FirebaseApp;
+if (typeof window !== 'undefined') {
+    app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 }
 
-const getClientAuth = (): Auth => getAuth(getClientApp());
-const getClientFirestore = (): Firestore => getFirestore(getClientApp());
-const getClientStorage = (): FirebaseStorage => getStorage(getClientApp());
+// It's safe to use these functions on the client side now.
+const getClientAuth = (): Auth => getAuth(app);
+const getClientFirestore = (): Firestore => getFirestore(app);
+const getClientStorage = (): FirebaseStorage => getStorage(app);
 
 
-export { getClientApp, getClientAuth, getClientFirestore, getClientStorage, firebaseConfig };
+export { getClientAuth, getClientFirestore, getClientStorage };
