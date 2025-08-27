@@ -16,25 +16,27 @@ export const firebaseConfig = {
   messagingSenderId: "368034340365",
 };
 
-// Initialize Firebase for client-side and ensure it's a singleton
-const getFirebaseApp = (): FirebaseApp => {
-    if (!getApps().length) {
-        return initializeApp(firebaseConfig);
-    }
-    return getApp();
-}
-
+// Singleton pattern to initialize and get Firebase services, client-side only.
+let app: FirebaseApp;
 let auth: Auth;
 let db: Firestore;
 let storage: FirebaseStorage;
 
-// This check ensures firebase is only initialized on the client
-if (typeof window !== 'undefined') {
-    const app = getFirebaseApp();
-    auth = getAuth(app);
-    db = getFirestore(app);
-    storage = getStorage(app);
+function initializeFirebase() {
+    if (typeof window !== 'undefined') {
+        if (!getApps().length) {
+            app = initializeApp(firebaseConfig);
+        } else {
+            app = getApp();
+        }
+        auth = getAuth(app);
+        db = getFirestore(app);
+        storage = getStorage(app);
+    }
 }
 
-// Export the initialized services
+// Call initialization
+initializeFirebase();
+
+// Export getters that ensure services are available, but only call them on the client.
 export { auth, db, storage };

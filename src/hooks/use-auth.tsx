@@ -48,6 +48,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
+  // Ensure auth is initialized on the client before rendering children
+  if (loading) {
+    return null; // or a loading spinner
+  }
+
   const value = { user, loading, signOut, authInstance: auth };
 
   return (
