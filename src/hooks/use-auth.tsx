@@ -2,8 +2,8 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { getAuth, onAuthStateChanged, signOut as firebaseSignOut, User, Auth } from 'firebase/auth';
-import { app } from '@/lib/firebase';
+import { onAuthStateChanged, signOut as firebaseSignOut, User, Auth } from 'firebase/auth';
+import { getClientAuth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
 
 interface AuthContextType {
@@ -28,7 +28,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   
   useEffect(() => {
     // getAuth() must be called on the client-side
-    const authInstance = getAuth(app);
+    const authInstance = getClientAuth();
     setAuth(authInstance);
 
     const unsubscribe = onAuthStateChanged(authInstance, (user) => {

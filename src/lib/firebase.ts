@@ -1,9 +1,9 @@
 
 // Import the functions you need from the SDKs you need
 import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
-import { getStorage } from "firebase/storage";
+import { getAuth, Auth } from "firebase/auth";
+import { getFirestore, Firestore } from "firebase/firestore";
+import { getStorage, FirebaseStorage } from "firebase/storage";
 
 // Your web app's Firebase configuration
 // This is a public configuration and is safe to be exposed on the client-side.
@@ -18,10 +18,16 @@ const firebaseConfig = {
 };
 
 // Initialize Firebase for SSR
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-const db = getFirestore(app);
-const storage = getStorage(app);
-const auth = getAuth(app);
+const getClientApp = (): FirebaseApp => {
+    if (getApps().length) {
+        return getApp();
+    }
+    return initializeApp(firebaseConfig);
+}
+
+const getClientAuth = (): Auth => getAuth(getClientApp());
+const getClientFirestore = (): Firestore => getFirestore(getClientApp());
+const getClientStorage = (): FirebaseStorage => getStorage(getClientApp());
 
 
-export { app, db, storage, auth, firebaseConfig };
+export { getClientApp, getClientAuth, getClientFirestore, getClientStorage, firebaseConfig };

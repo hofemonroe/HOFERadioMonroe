@@ -1,4 +1,4 @@
-import { db, storage } from '@/lib/firebase';
+import { getClientFirestore, getClientStorage } from '@/lib/firebase';
 import { collection, addDoc, getDocs, doc, getDoc, setDoc, deleteDoc, query, where, limit } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 
@@ -32,6 +32,9 @@ export async function uploadSong(
     if (!file) {
       return reject(new Error('No file provided for upload.'));
     }
+
+    const db = getClientFirestore();
+    const storage = getClientStorage();
 
     // 1. Upload file to Firebase Storage
     const storageRef = ref(storage, `${SONGS_COLLECTION}/${file.name}_${Date.now()}`);
@@ -76,6 +79,7 @@ export async function uploadSong(
  * @returns A promise that resolves to an array of song metadata.
  */
 export async function getSongs(userId?: string): Promise<SongMetadata[]> {
+  const db = getClientFirestore();
   const songsCollection = collection(db, SONGS_COLLECTION);
   const songSnapshot = await getDocs(songsCollection);
   
@@ -102,6 +106,7 @@ export async function getSongs(userId?: string): Promise<SongMetadata[]> {
  * @param songId The ID of the song.
  */
 export async function toggleFavoriteSong(userId: string, songId: string) {
+    const db = getClientFirestore();
     const favoritesCollectionRef = collection(db, USERS_COLLECTION, userId, FAVORITES_SUBCOLLECTION);
     const favoriteDocRef = doc(favoritesCollectionRef, songId);
     const docSnap = await getDoc(favoriteDocRef);
@@ -132,6 +137,7 @@ export async function toggleFavoriteSong(userId: string, songId: string) {
  * @returns A promise that resolves to an array of the user's favorite songs.
  */
 export async function getFavoriteSongs(userId: string): Promise<SongMetadata[]> {
+    const db = getClientFirestore();
     const favoritesCollection = collection(db, USERS_COLLECTION, userId, FAVORITES_SUBCOLLECTION);
     const favoriteSnapshot = await getDocs(favoritesCollection);
 
