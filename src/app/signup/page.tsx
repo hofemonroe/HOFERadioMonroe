@@ -12,7 +12,7 @@ import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Header from '@/components/header';
-import { useAuth }_ from '@/hooks/use-auth';
+import { useAuth } from '@/hooks/use-auth';
 import { sendWelcomeEmail } from '@/ai/flows/send-welcome-email';
 
 export default function SignupPage() {
