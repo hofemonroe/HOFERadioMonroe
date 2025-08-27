@@ -7,8 +7,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Play, Pause, SkipBack, SkipForward, Radio, Heart, Loader2, AlertCircle } from "lucide-react";
-import { getSongs, SongMetadata } from "@/services/music-service";
+import { getSongs, SongMetadata, toggleFavoriteSong, isSongFavorite } from "@/services/music-service";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 
 type PlayerStatus = "loading" | "ready" | "playing" | "paused" | "error";
@@ -18,39 +19,59 @@ export default function LivePlayer() {
   const [currentSong, setCurrentSong] = useState<SongMetadata | null>(null);
   const [status, setStatus] = useState<PlayerStatus>("loading");
   const [progress, setProgress] = useState(0);
+  const [isFavorited, setIsFavorited] = useState(false);
+  const [isFavoriteLoading, setIsFavoriteLoading] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const { toast } = useToast();
+  const { user } = useAuth();
 
-  useEffect(() => {
-    const fetchSongs = async () => {
-      try {
-        const fetchedSongs = await getSongs();
-        if (fetchedSongs.length === 0) {
-          setStatus("error");
-          toast({
-            variant: "destructive",
-            title: "No songs in library",
-            description: "Please upload songs on the upload page.",
-          });
-          return;
-        }
-        setSongs(fetchedSongs);
-        const randomSong = fetchedSongs[Math.floor(Math.random() * fetchedSongs.length)];
-        setCurrentSong(randomSong);
-        setStatus("ready");
-      } catch (error) {
-        console.error("Failed to fetch songs:", error);
+  const fetchSongs = async () => {
+    try {
+      const fetchedSongs = await getSongs();
+      if (fetchedSongs.length === 0) {
         setStatus("error");
         toast({
-            variant: "destructive",
-            title: "Failed to load music",
-            description: "Could not fetch the song library.",
+          variant: "destructive",
+          title: "No songs in library",
+          description: "Please upload songs on the upload page.",
         });
+        return;
       }
-    };
+      setSongs(fetchedSongs);
+      const randomSong = fetchedSongs[Math.floor(Math.random() * fetchedSongs.length)];
+      setCurrentSong(randomSong);
+      setStatus("ready");
+    } catch (error) {
+      console.error("Failed to fetch songs:", error);
+      setStatus("error");
+      toast({
+          variant: "destructive",
+          title: "Failed to load music",
+          description: "Could not fetch the song library.",
+      });
+    }
+  };
+
+  useEffect(() => {
     fetchSongs();
   }, [toast]);
+  
+  // Check favorite status when song or user changes
+  useEffect(() => {
+    const checkFavorite = async () => {
+      if (user && currentSong) {
+        setIsFavoriteLoading(true);
+        const favStatus = await isSongFavorite(user.uid, currentSong.id);
+        setIsFavorited(favStatus);
+        setIsFavoriteLoading(false);
+      } else {
+        setIsFavorited(false);
+      }
+    };
+    checkFavorite();
+  }, [currentSong, user]);
+
 
   useEffect(() => {
     if (currentSong && audioRef.current) {
@@ -60,14 +81,22 @@ export default function LivePlayer() {
         audioRef.current.play().catch(e => console.error("Audio play failed", e));
       }
     }
-  }, [currentSong, status]);
+  }, [currentSong]);
   
   const playNextSong = () => {
     if (songs.length > 0) {
-      const randomIndex = Math.floor(Math.random() * songs.length);
-      setCurrentSong(songs[randomIndex]);
-      // Keep playing
-      setTimeout(() => setStatus('playing'), 100);
+      let nextSong;
+      do {
+        const randomIndex = Math.floor(Math.random() * songs.length);
+        nextSong = songs[randomIndex];
+      } while (songs.length > 1 && nextSong.id === currentSong?.id)
+      
+      setCurrentSong(nextSong);
+      
+      // Keep playing if it was playing before
+      if (status === 'playing') {
+        setTimeout(() => setStatus('playing'), 100);
+      }
     }
   };
 
@@ -91,7 +120,7 @@ export default function LivePlayer() {
       audioElement?.removeEventListener("timeupdate", updateProgress);
       audioElement?.removeEventListener("ended", handleSongEnd);
     };
-  }, [songs]);
+  }, [songs, currentSong?.id]);
 
   const togglePlayPause = () => {
     if (!audioRef.current) return;
@@ -110,6 +139,25 @@ export default function LivePlayer() {
       setStatus("playing");
     }
   };
+  
+  const handleFavoriteClick = async () => {
+    if (!user || !currentSong) {
+        toast({ variant: 'destructive', title: 'Please log in', description: 'You must be logged in to favorite songs.'});
+        return;
+    }
+    setIsFavoriteLoading(true);
+    try {
+        const newFavoriteStatus = await toggleFavoriteSong(user.uid, currentSong.id);
+        setIsFavorited(newFavoriteStatus);
+        toast({
+            title: newFavoriteStatus ? "Added to favorites" : "Removed from favorites",
+        });
+    } catch (e) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Could not update favorites.'});
+    } finally {
+        setIsFavoriteLoading(false);
+    }
+  }
 
   const formatTime = (seconds: number) => {
     const floored = Math.floor(seconds);
@@ -136,6 +184,9 @@ export default function LivePlayer() {
                     <Radio className="w-4 h-4" />
                     <span>LIVE BROADCAST</span>
                 </div>
+                <Button variant="ghost" size="icon" onClick={handleFavoriteClick} disabled={isFavoriteLoading || !user}>
+                    {isFavoriteLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Heart className={cn("w-5 h-5", isFavorited ? "fill-red-500 text-red-500" : "text-muted-foreground")} />}
+                </Button>
               </div>
               <h2 className="text-3xl md:text-4xl font-bold text-foreground mt-2">{currentSong?.title || "Unknown Title"}</h2>
               <p className="text-lg text-muted-foreground">by {currentSong?.artist || "Unknown Artist"}</p>
@@ -176,15 +227,16 @@ export default function LivePlayer() {
   return (
     <Card className="w-full overflow-hidden border-2 border-primary/20 shadow-lg shadow-primary/10">
       <CardContent className="p-4 md:p-6">
-        <audio ref={audioRef} />
+        <audio ref={audioRef} crossOrigin="anonymous" />
         <div className="flex flex-col md:flex-row gap-6">
           <Image
-            src="https://picsum.photos/300/300"
+            src={`https://picsum.photos/seed/${currentSong?.id || '1'}/300/300`}
             data-ai-hint="abstract album"
             alt="Album Art"
             width={200}
             height={200}
             className="rounded-lg aspect-square object-cover self-center md:self-start"
+            key={currentSong?.id}
           />
           <div className="flex flex-col flex-1 justify-between gap-4 min-h-[200px]">
             {renderPlayerState()}

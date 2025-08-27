@@ -1,6 +1,6 @@
 
 import { db, storage } from '@/lib/firebase';
-import { collection, addDoc, getDocs, doc, getDoc, setDoc, deleteDoc, query, where, limit } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, getDoc, setDoc, deleteDoc, query, where } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 
 export interface SongMetadata {
@@ -11,6 +11,7 @@ export interface SongMetadata {
 }
 
 const SONGS_COLLECTION = 'songs';
+const FAVORITES_COLLECTION = 'favorites';
 
 /**
  * Uploads a song to Firebase Storage and saves its metadata to Firestore.
@@ -29,34 +30,26 @@ export async function uploadSong(
       return reject(new Error('No file provided for upload.'));
     }
 
-    // 1. Upload file to Firebase Storage
     const storageRef = ref(storage, `${SONGS_COLLECTION}/${file.name}_${Date.now()}`);
     const uploadTask = uploadBytesResumable(storageRef, file);
 
     uploadTask.on('state_changed',
       (snapshot) => {
-        // Observe state change events such as progress, pause, and resume
         const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
         onProgress(progress);
       },
       (error) => {
-        // Handle unsuccessful uploads
         console.error("Upload failed:", error);
         reject(error);
       },
       async () => {
-        // Handle successful uploads on complete
         try {
-          // 2. Get the download URL
           const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-
-          // 3. Save song metadata to Firestore
           await addDoc(collection(db, SONGS_COLLECTION), {
             ...metadata,
             url: downloadURL,
             fileName: uploadTask.snapshot.ref.name,
           });
-
           resolve(downloadURL);
         } catch (error) {
           console.error("Failed to get download URL or save metadata:", error);
@@ -82,3 +75,58 @@ export async function getSongs(): Promise<SongMetadata[]> {
 
   return songs;
 }
+
+/**
+ * Adds or removes a song from a user's favorites.
+ * @param userId The ID of the user.
+ * @param songId The ID of the song.
+ */
+export async function toggleFavoriteSong(userId: string, songId: string): Promise<boolean> {
+  const favoriteDocRef = doc(db, USERS_COLLECTION, userId, FAVORITES_COLLECTION, songId);
+  const docSnap = await getDoc(favoriteDocRef);
+
+  if (docSnap.exists()) {
+    await deleteDoc(favoriteDocRef);
+    return false; // Song was removed
+  } else {
+    const songDocRef = doc(db, SONGS_COLLECTION, songId);
+    const songSnap = await getDoc(songDocRef);
+    if (!songSnap.exists()) {
+      throw new Error("Song does not exist!");
+    }
+    await setDoc(favoriteDocRef, songSnap.data());
+    return true; // Song was added
+  }
+}
+
+/**
+ * Checks if a song is in a user's favorites.
+ * @param userId The ID of the user.
+ * @param songId The ID of the song.
+ * @returns A promise that resolves to true if the song is a favorite, false otherwise.
+ */
+export async function isSongFavorite(userId: string, songId: string): Promise<boolean> {
+    if (!userId || !songId) return false;
+    const favoriteDocRef = doc(db, USERS_COLLECTION, userId, FAVORITES_COLLECTION, songId);
+    const docSnap = await getDoc(favoriteDocRef);
+    return docSnap.exists();
+}
+
+
+/**
+ * Fetches all favorite songs for a user.
+ * @param userId The ID of the user.
+ * @returns A promise that resolves to an array of the user's favorite songs.
+ */
+export async function getFavoriteSongs(userId: string): Promise<SongMetadata[]> {
+    const favoritesCollectionRef = collection(db, USERS_COLLECTION, userId, FAVORITES_COLLECTION);
+    const querySnapshot = await getDocs(favoritesCollectionRef);
+    return querySnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+    } as SongMetadata));
+}
+
+// It's good practice to have a top-level collection for users
+// to store user-specific data that isn't directly related to auth.
+const USERS_COLLECTION = 'users';
