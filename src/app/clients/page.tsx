@@ -1,0 +1,109 @@
+
+"use client";
+
+import Header from '@/components/header';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Check } from 'lucide-react';
+import Link from 'next/link';
+
+const tiers = [
+    {
+        name: 'Basic Ad Slot',
+        price: '$150',
+        priceDescription: '/month',
+        features: [
+            '30-second ad spot',
+            '5 plays per day',
+            'Reach our core listener base',
+            'Monthly performance report',
+        ],
+        cta: 'Choose Basic',
+    },
+    {
+        name: 'Premium Sponsorship',
+        price: '$500',
+        priceDescription: '/month',
+        features: [
+            '60-second ad spot or show sponsorship mention',
+            '15 plays per day',
+            'Targeted audience segments',
+            'Real-time analytics dashboard',
+            'Featured on our website',
+        ],
+        cta: 'Go Premium',
+        featured: true,
+    },
+    {
+        name: 'Enterprise Partnership',
+        price: 'Custom',
+        priceDescription: '',
+        features: [
+            'Custom campaign creation',
+            'Dedicated account manager',
+            'API Integration options',
+            'On-air interviews and features',
+            'Full-funnel attribution',
+        ],
+        cta: 'Contact Sales',
+    },
+];
+
+export default function ClientsPage() {
+    return (
+        <div className="flex flex-col min-h-screen bg-background">
+            <Header />
+            <main className="flex-1">
+                <section className="text-center py-16 md:py-24 px-4 bg-secondary">
+                    <h1 className="text-4xl md:text-5xl font-bold text-primary">Grow Your Brand with HOFE Radio</h1>
+                    <p className="mt-4 max-w-2xl mx-auto text-lg text-muted-foreground">
+                        Connect with thousands of engaged listeners. We offer powerful advertising solutions for businesses of all sizes.
+                    </p>
+                    <Button asChild size="lg" className="mt-8">
+                        <Link href="#pricing">View Packages</Link>
+                    </Button>
+                </section>
+
+                <section id="pricing" className="container mx-auto py-16 md:py-24 px-4">
+                    <h2 className="text-3xl md:text-4xl font-bold text-center mb-12">Our Packages</h2>
+                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                        {tiers.map((tier) => (
+                            <Card key={tier.name} className={`flex flex-col ${tier.featured ? 'border-primary shadow-primary/20 shadow-lg' : ''}`}>
+                                <CardHeader>
+                                    <CardTitle>{tier.name}</CardTitle>
+                                    <CardDescription>
+                                        <span className="text-4xl font-bold">{tier.price}</span>
+                                        <span className="text-muted-foreground">{tier.priceDescription}</span>
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent className="flex-1">
+                                    <ul className="space-y-3">
+                                        {tier.features.map((feature) => (
+                                            <li key={feature} className="flex items-center gap-2">
+                                                <Check className="w-5 h-5 text-green-500" />
+                                                <span className="text-muted-foreground">{feature}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </CardContent>
+                                <CardFooter>
+                                    <Button className="w-full" variant={tier.featured ? 'default' : 'outline'}>{tier.cta}</Button>
+                                </CardFooter>
+                            </Card>
+                        ))}
+                    </div>
+                </section>
+
+                 <section className="text-center py-16 md:py-24 px-4 border-t">
+                    <h2 className="text-3xl font-bold">Ready to Get Started?</h2>
+                    <p className="mt-4 max-w-xl mx-auto text-muted-foreground">
+                        Have questions about a custom package? Our sales team is here to help you build the perfect campaign.
+                    </p>
+                     <Button variant="secondary" size="lg" className="mt-8">
+                        Contact Our Team
+                    </Button>
+                </section>
+            </main>
+        </div>
+    );
+}

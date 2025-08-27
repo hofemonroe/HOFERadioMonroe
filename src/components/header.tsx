@@ -40,7 +40,7 @@ export default function Header() {
         <nav className="flex flex-col gap-4 text-lg font-medium mt-8">
           <Link href="/" className="transition-colors hover:text-foreground">Home</Link>
           <Link href="#" className="transition-colors hover:text-foreground text-muted-foreground">Browse</Link>
-          <Link href="#" className="transition-colors hover:text-foreground text-muted-foreground">For Clients</Link>
+          <Link href="/clients" className="transition-colors hover:text-foreground">For Clients</Link>
           {user && (
               <>
                 <DropdownMenuSeparator />
@@ -126,7 +126,7 @@ export default function Header() {
           <nav className="hidden md:flex items-center gap-4 text-sm font-medium text-muted-foreground">
             <Link href="/" className="transition-colors hover:text-foreground text-primary">Home</Link>
             <Link href="#" className="transition-colors hover:text-foreground">Browse</Link>
-            <Link href="#" className="transition-colors hover:text-foreground">For Clients</Link>
+            <Link href="/clients" className="transition-colors hover:text-foreground">For Clients</Link>
           </nav>
           
           <div className="hidden md:flex">
