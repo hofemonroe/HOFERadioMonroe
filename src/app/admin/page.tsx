@@ -10,7 +10,6 @@ import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
 import { uploadSong, type SongMetadata } from '@/services/music-service';
-import AdminLogin from '@/components/admin-login';
 import Header from '@/components/header';
 import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
@@ -28,6 +27,16 @@ function AdminDashboard() {
       setFile(e.target.files[0]);
     }
   };
+  
+  const resetForm = () => {
+      setFile(null);
+      setTitle('');
+      setArtist('');
+      const fileInput = document.getElementById('audio-file') as HTMLInputElement;
+      if (fileInput) {
+        fileInput.value = '';
+      }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,23 +51,22 @@ function AdminDashboard() {
 
     setIsUploading(true);
     setUploadProgress(0);
+    
+    // Create local copies of the state for the upload function
+    const fileToUpload = file;
+    const metadata: Omit<SongMetadata, 'url' | 'id'> = { title, artist };
+
+    // Reset the form immediately for a better UX
+    resetForm();
+
     try {
-      const metadata: Omit<SongMetadata, 'url' | 'id'> = { title, artist };
-      await uploadSong(file, metadata, (progress) => {
+      await uploadSong(fileToUpload, metadata, (progress) => {
         setUploadProgress(progress);
       });
       toast({
         title: 'Upload Successful',
-        description: `"${title}" by ${artist} has been uploaded.`,
+        description: `"${metadata.title}" by ${metadata.artist} has been uploaded.`,
       });
-      // Reset form
-      setFile(null);
-      setTitle('');
-      setArtist('');
-      const fileInput = document.getElementById('audio-file') as HTMLInputElement;
-      if (fileInput) {
-        fileInput.value = '';
-      }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
       toast({
@@ -67,8 +75,11 @@ function AdminDashboard() {
         description: `Could not upload the song. ${errorMessage}`,
       });
     } finally {
-      setIsUploading(false);
-      setUploadProgress(0);
+      // Keep the progress bar at 100 for a moment, then hide it.
+      setTimeout(() => {
+          setIsUploading(false);
+          setUploadProgress(0);
+      }, 2000);
     }
   };
 
@@ -126,7 +137,7 @@ function AdminDashboard() {
                     {isUploading ? (
                         <>
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            Uploading...
+                            Uploading... (You can queue another)
                         </>
                     ) : (
                         <>
@@ -143,7 +154,6 @@ function AdminDashboard() {
 
 
 export default function AdminPage() {
-    const [isAuthenticated, setIsAuthenticated] = useState(false);
     const { user, loading } = useAuth();
     const router = useRouter();
 
