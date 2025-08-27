@@ -1,4 +1,3 @@
-
 // Import the functions you need from the SDKs you need
 import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
 import { getAuth, Auth } from "firebase/auth";
@@ -17,16 +16,14 @@ export const firebaseConfig = {
   messagingSenderId: "368034340365",
 };
 
-// Initialize Firebase for client-side
-let app: FirebaseApp;
-if (typeof window !== 'undefined') {
-    app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
+// Initialize Firebase
+const getFirebaseApp = () => {
+    return !getApps().length ? initializeApp(firebaseConfig) : getApp();
 }
 
-// It's safe to use these functions on the client side now.
-const getClientAuth = (): Auth => getAuth(app);
-const getClientFirestore = (): Firestore => getFirestore(app);
-const getClientStorage = (): FirebaseStorage => getStorage(app);
+const getClientAuth = (): Auth => getAuth(getFirebaseApp());
+const getClientFirestore = (): Firestore => getFirestore(getFirebaseApp());
+const getClientStorage = (): FirebaseStorage => getStorage(getFirebaseApp());
 
 
 export { getClientAuth, getClientFirestore, getClientStorage };
