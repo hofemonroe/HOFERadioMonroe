@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { Radio, Heart, Loader2, AlertCircle, User, PlayCircle, Volume2, VolumeX, SkipForward, Music } from "lucide-react";
+import { Radio, Heart, Loader2, AlertCircle, User, PlayCircle, Volume2, VolumeX, SkipForward, Music, Play, BarChart2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
@@ -85,8 +85,8 @@ export default function LivePlayer() {
                       <Radio className={cn("w-4 h-4", isPlaying && !isMuted && "animate-pulse")} />
                       <span>Live Broadcasting</span>
                   </div>
-                  <div className="flex items-center">
-                    <p className="text-sm text-muted-foreground hidden md:block mr-4">Like to add to your favorites playlist</p>
+                   <div className="flex items-center gap-2">
+                    <p className="text-sm text-muted-foreground hidden md:block">Like to add to your favorites playlist</p>
                     <Button variant="ghost" size="icon" onClick={onFavoriteClick} disabled={isFavoriteLoading || !user}>
                         {isFavoriteLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Heart className={cn("w-5 h-5", isFavorited ? "fill-red-500 text-red-500" : "text-muted-foreground")} />}
                     </Button>
@@ -99,6 +99,16 @@ export default function LivePlayer() {
                       <AvatarFallback><User className="w-4 h-4"/></AvatarFallback>
                   </Avatar>
                   <p className="text-lg text-muted-foreground">by {currentSong.artist}</p>
+                </div>
+                 <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
+                    <div className="flex items-center gap-1.5">
+                        <Heart className="w-4 h-4 text-red-500/80"/>
+                        <span>{currentSong.likeCount || 0} Likes</span>
+                    </div>
+                     <div className="flex items-center gap-1.5">
+                        <BarChart2 className="w-4 h-4 text-primary/80"/>
+                        <span>{currentSong.streamCount || 0} Streams</span>
+                    </div>
                 </div>
               </div>
               
