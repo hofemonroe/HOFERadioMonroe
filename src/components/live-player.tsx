@@ -125,7 +125,7 @@ export default function LivePlayer() {
                 </div>
               </div>
 
-               <div className="flex items-center justify-center gap-4">
+               <div className="flex items-center justify-between gap-4">
                   <Button variant="ghost" size="icon" onClick={toggleMute} disabled={isLoading || !!error}>
                     {isMuted ? <VolumeX className="w-6 h-6" /> : <Volume2 className="w-6 h-6" />}
                   </Button>
@@ -141,7 +141,7 @@ export default function LivePlayer() {
          {upNextSongs.length > 0 && (
             <div className="mt-6 border-t pt-4">
                 <h3 className="text-xs font-semibold tracking-widest text-muted-foreground uppercase text-left mb-4">Up Next</h3>
-                <div className="space-y-3">
+                <div className="space-y-3 text-left">
                     {upNextSongs.map((song, index) => (
                         <div key={song.id} className="flex items-center justify-start gap-4">
                              <Avatar className="h-10 w-10">
