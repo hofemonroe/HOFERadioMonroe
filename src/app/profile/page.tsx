@@ -15,8 +15,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { ImageCropper } from '@/components/image-cropper';
 
 export default function ProfilePage() {
   const { user, loading: authLoading, setUser } = useAuth();
@@ -25,9 +23,6 @@ export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
   
   const [displayName, setDisplayName] = useState('');
-  
-  // For image cropper
-  const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [stagedAvatarFile, setStagedAvatarFile] = useState<File | null>(null);
   const [stagedAvatarUrl, setStagedAvatarUrl] = useState<string | null>(null);
   
@@ -77,19 +72,9 @@ export default function ProfilePage() {
   const handleAvatarFileSelect = (e: ChangeEvent<HTMLInputElement>) => {
     if(e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      const reader = new FileReader();
-      reader.onload = () => {
-        setSelectedImage(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-      e.target.value = ''; // Clear the input
+      setStagedAvatarFile(file);
+      setStagedAvatarUrl(URL.createObjectURL(file));
     }
-  }
-
-  const handleCropComplete = (file: File) => {
-    setStagedAvatarFile(file);
-    setStagedAvatarUrl(URL.createObjectURL(file));
-    setSelectedImage(null); // Close the cropper dialog
   }
 
   const handleProfileSave = async () => {
@@ -231,20 +216,6 @@ export default function ProfilePage() {
           </Card>
         </main>
       </div>
-      <Dialog open={!!selectedImage} onOpenChange={(isOpen) => !isOpen && setSelectedImage(null)}>
-        <DialogContent className="max-w-md">
-            <DialogHeader>
-                <DialogTitle>Crop Your Avatar</DialogTitle>
-            </DialogHeader>
-            {selectedImage && (
-                <ImageCropper 
-                    imageSrc={selectedImage} 
-                    onCropComplete={handleCropComplete} 
-                    onCancel={() => setSelectedImage(null)} 
-                />
-            )}
-        </DialogContent>
-      </Dialog>
     </>
   );
 }
