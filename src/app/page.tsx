@@ -8,27 +8,34 @@ import Header from "@/components/header";
 import Image from "next/image";
 
 const AthleteOfTheWeek = () => (
-    <Card>
+    <Card className="relative overflow-hidden">
+        <div className="absolute top-0 right-0 -mr-16 mt-6">
+            <div className="transform rotate-45 bg-primary/90 text-center text-primary-foreground font-semibold py-1 px-16 text-xs uppercase tracking-wider">
+                Athlete of the Week
+            </div>
+        </div>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
             <Award className="w-6 h-6 text-primary"/>
-            Athlete of the Week
+            Highlight
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col items-center text-center">
+      <CardContent className="flex flex-col items-center text-center p-6">
         <Image
             src="https://picsum.photos/seed/athlete/300/300"
             alt="Jamarcus Washington, Athlete of the Week"
             data-ai-hint="football player portrait"
-            width={120}
-            height={120}
-            className="rounded-full border-4 border-primary/50 aspect-square object-cover mb-4"
+            width={144}
+            height={144}
+            className="rounded-full border-4 border-primary/50 aspect-square object-cover mb-4 shadow-lg"
         />
-        <h3 className="text-xl font-bold">Jamarcus Washington</h3>
-        <p className="text-md text-primary font-semibold">Neville High School</p>
-        <p className="text-sm text-muted-foreground mt-2">
-            QB | 18/25, 280 YDS, 3 TDs, 1 RUSH TD
-        </p>
+        <h3 className="text-2xl font-bold">Jamarcus Washington</h3>
+        <p className="text-lg text-primary font-semibold">Neville High School</p>
+        <div className="mt-4 w-full bg-gradient-to-r from-background via-muted/50 to-background p-3 rounded-lg">
+            <p className="text-md text-foreground font-medium">
+                QB | 18/25, 280 YDS, 3 TDs, 1 RUSH TD
+            </p>
+        </div>
       </CardContent>
     </Card>
 );
