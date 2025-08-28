@@ -1,54 +1,41 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
+
+    // Helper function to check for admin role
     function isAdmin() {
-      return request.auth != null && request.auth.token.email == "admin@hofe.radio";
+      return request.auth.token.email == 'admin@hofe.radio';
     }
 
-    // -- LIVE PLAYER STATE --
-    // Anyone can read the current state to sync their player.
-    // Anyone can trigger an update (i.e., advance the song).
-    // The `advanceToNextSong` transaction logic prevents race conditions.
-    match /playerState/live {
-      allow read, write: if true;
-    }
-
-    // -- PUBLICLY READABLE DATA --
+    // --- PUBLIC-READ, ADMIN-WRITE COLLECTIONS ---
+    
     match /songs/{songId} {
       allow read: if true;
-      allow create, delete, update: if isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || 
+                      (request.auth != null && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount', 'streamCount']));
     }
-    
+
     match /events/{eventId} {
       allow read: if true;
-      allow create, update, delete: if isAdmin();
+      allow write: if isAdmin();
     }
     
     match /athleteOfTheWeek/{docId} {
         allow read: if true;
-        allow create, update, delete: if isAdmin();
+        allow write: if isAdmin();
     }
 
-    // -- USER-SPECIFIC DATA --
-    
-    // Users can read/write to their own data (e.g. profile, favorites)
+    // --- USER-SPECIFIC DATA ---
+
     match /users/{userId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if request.auth.uid == userId;
     }
-
-    // -- INCREMENTING COUNTS --
-    // Allow any user to increment stream/like counts, but not set them directly.
-    // This is more secure than allowing a general write on the song document.
-    match /songs/{songId} {
-        allow update: if request.auth != null && 
-                         'likeCount' in request.resource.data &&
-                         request.resource.data.likeCount == resource.data.likeCount + 1 ||
-                         request.resource.data.likeCount == resource.data.likeCount - 1;
-        allow update: if 'streamCount' in request.resource.data &&
-                         request.resource.data.streamCount == resource.data.streamCount + 1;
+    
+    // Catch-all to deny any other access
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
