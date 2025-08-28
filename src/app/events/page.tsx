@@ -151,9 +151,7 @@ function EventList() {
                         </p>
                     </CardContent>
                     <CardFooter>
-                         <Button asChild className="w-full" variant="outline">
-                            <Link href="https://www.eventbrite.com/" target="_blank" rel="noopener noreferrer">Get Tickets</Link>
-                        </Button>
+                         <Button className="w-full" variant="outline" disabled>Ticketing Coming Soon</Button>
                     </CardFooter>
                 </Card>
             ))}
@@ -192,8 +190,8 @@ export default function EventsPage() {
                                         {tier.name}
                                     </CardTitle>
                                     <CardDescription>
-                                        <span className="text-3xl font-bold">{tier.price}</span>
-                                        {tier.priceDescription && <span className="text-sm text-muted-foreground">{tier.priceDescription}</span>}
+                                        <span className="text-2xl font-semibold">{tier.price}</span>
+                                        {tier.priceDescription && <span className="text-xs text-muted-foreground">{tier.priceDescription}</span>}
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent className="flex-1">
