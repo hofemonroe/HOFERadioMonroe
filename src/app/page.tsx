@@ -20,21 +20,23 @@ const AthleteOfTheWeek = () => (
             Highlight
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col items-center text-center p-6">
+      <CardContent className="grid md:grid-cols-2 gap-4 items-center">
         <Image
             src="https://picsum.photos/seed/athlete/300/300"
             alt="Jamarcus Washington, Athlete of the Week"
             data-ai-hint="football player portrait"
-            width={144}
-            height={144}
-            className="rounded-full border-4 border-primary/50 aspect-square object-cover object-top mb-4 shadow-lg"
+            width={300}
+            height={300}
+            className="rounded-lg border-2 border-primary/50 aspect-square object-cover object-top shadow-lg w-full"
         />
-        <h3 className="text-2xl font-bold">Jamarcus Washington</h3>
-        <p className="text-lg text-primary font-semibold">Neville High School</p>
-        <div className="mt-4 w-full bg-gradient-to-r from-background via-muted/50 to-background p-3 rounded-lg">
-            <p className="text-md text-foreground font-medium">
-                QB | 18/25, 280 YDS, 3 TDs, 1 RUSH TD
-            </p>
+        <div className="flex flex-col text-left">
+            <h3 className="text-2xl font-bold">Jamarcus Washington</h3>
+            <p className="text-lg text-primary font-semibold">Neville High School</p>
+            <div className="mt-4 w-full bg-gradient-to-r from-background via-muted/50 to-background p-3 rounded-lg border">
+                <p className="text-md text-foreground font-medium">
+                    QB | 18/25, 280 YDS, 3 TDs, 1 RUSH TD
+                </p>
+            </div>
         </div>
       </CardContent>
     </Card>
