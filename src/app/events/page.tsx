@@ -22,7 +22,6 @@ const adTiers = [
         features: [
             'Event listed on our page',
             'A single mention during the week of the event',
-            'Included in our weekly "What\'s Happening" newsletter',
         ],
         cta: 'Purchase Slot',
         mailto: 'mailto:hoferadio@gmail.com?subject=Ad%20Slot%20Inquiry:%20Community%20Shout-Out'
@@ -35,7 +34,6 @@ const adTiers = [
         features: [
             'Business name & link on our Community Partners section',
             'Multiple mentions throughout the week',
-            'Logo feature in our newsletter',
         ],
         cta: 'Promote Your Business',
         mailto: 'mailto:hoferadio@gmail.com?subject=Ad%20Slot%20Inquiry:%20Small%20Business%20Spotlight'
@@ -243,4 +241,3 @@ export default function EventsPage() {
         </div>
     );
 }
-
