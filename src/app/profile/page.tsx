@@ -110,9 +110,10 @@ export default function ProfilePage() {
         displayName: displayName,
         photoFile: stagedAvatarFile
       });
-      // This is the key: update the user context with the return value
-      // which has the new, correct photoURL.
+      
+      // CRITICAL: Update the auth context with the fresh user object from the service.
       setUser(updatedUser); 
+      
       toast({ title: "Profile Updated", description: "Your changes have been saved." });
       setIsEditing(false);
     } catch(error) {
@@ -162,6 +163,7 @@ export default function ProfilePage() {
                   <div className="md:col-span-1 flex flex-col items-center gap-4">
                        <div className="relative group">
                           <Avatar className="h-32 w-32">
+                              {/* Using a key forces React to re-mount the component when the URL changes, solving caching issues. */}
                               <AvatarImage src={getAvatarSrc() || undefined} alt={user.displayName || "User"} key={getAvatarSrc()} />
                               <AvatarFallback>
                                   <UserCircle className="h-20 w-20" />
