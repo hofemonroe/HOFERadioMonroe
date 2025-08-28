@@ -99,7 +99,7 @@ export default function ProfilePage() {
     if (!user) return;
     
     // Check if there are actual changes
-    if (displayName === user.displayName && !stagedAvatarFile) {
+    if (displayName === (user.displayName || '') && !stagedAvatarFile) {
         setIsEditing(false);
         return;
     }
@@ -120,6 +120,8 @@ export default function ProfilePage() {
       toast({ variant: 'destructive', title: "Update Failed", description: "Could not save your profile." });
     } finally {
       setIsSaving(false);
+      setStagedAvatarFile(null);
+      setStagedAvatarUrl(null);
     }
   };
 

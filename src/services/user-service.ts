@@ -15,7 +15,7 @@ interface ProfileUpdatePayload {
  * @returns The updated user object.
  */
 export async function updateUserProfile(user: User, payload: ProfileUpdatePayload): Promise<User> {
-    if (!user) {
+    if (!user || !auth.currentUser) {
         throw new Error("User must be logged in to update their profile.");
     }
     
@@ -28,19 +28,27 @@ export async function updateUserProfile(user: User, payload: ProfileUpdatePayloa
         photoURL = await getDownloadURL(snapshot.ref);
     }
     
-    // Update the profile in Firebase Auth
-    await updateProfile(user, {
-        displayName: payload.displayName,
-        photoURL: photoURL,
-    });
+    // Create the update object, making sure not to pass undefined values
+    const profileDataToUpdate: { displayName?: string; photoURL?: string | null } = {};
+    if (payload.displayName !== user.displayName) {
+        profileDataToUpdate.displayName = payload.displayName;
+    }
+    if (photoURL !== user.photoURL) {
+        profileDataToUpdate.photoURL = photoURL;
+    }
+
+    // Only call updateProfile if there's something to update
+    if (Object.keys(profileDataToUpdate).length > 0) {
+        await updateProfile(auth.currentUser, profileDataToUpdate);
+    }
     
-    // The user object in the auth state needs to be manually updated
-    // after a profile change. We can return a representation of this,
-    // but the `useAuth` hook will get the canonical update on the next reload.
-    if (auth.currentUser) {
-        // This is the most reliable way to get the updated user object
-        await auth.currentUser.reload();
-        return auth.currentUser;
+    // After updating, we must reload the user object to get the latest state
+    await auth.currentUser.reload();
+
+    // The reloaded user is the source of truth
+    const updatedUser = auth.currentUser;
+    if (updatedUser) {
+        return updatedUser;
     }
 
     throw new Error("Could not retrieve updated user profile.");
