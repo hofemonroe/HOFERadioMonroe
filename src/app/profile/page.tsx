@@ -55,6 +55,14 @@ export default function ProfilePage() {
       fetchFavorites();
     }
   }, [user]);
+
+  // This effect will run when the user in the auth context changes.
+  // This is a more reliable way to clear the avatar file after the update is complete.
+  useEffect(() => {
+      if (avatarFile && user?.photoURL && user.photoURL !== URL.createObjectURL(avatarFile)) {
+          setAvatarFile(null);
+      }
+  }, [user?.photoURL, avatarFile]);
   
   const handleAvatarChange = (e: ChangeEvent<HTMLInputElement>) => {
     if(e.target.files && e.target.files[0]) {
@@ -84,10 +92,11 @@ export default function ProfilePage() {
         displayName: displayName,
         photoFile: avatarFile
       });
-      setUser(updatedUser); // Update the user in the auth context
+      // By setting the user in the context, the useEffect above will trigger
+      // when the photoURL has been updated, clearing the local file state.
+      setUser(updatedUser); 
       toast({ title: "Profile Updated", description: "Your changes have been saved." });
       setIsEditing(false);
-      setAvatarFile(null); // Clear the temporary file state
     } catch(error) {
       console.error("Failed to update profile", error);
       toast({ variant: 'destructive', title: "Update Failed", description: "Could not save your profile." });
