@@ -88,7 +88,7 @@ export async function uploadSongWithArtistImage(
  * @returns A promise that resolves to an array of song metadata.
  */
 export async function getSongs(): Promise<SongMetadata[]> {
-  const songsCollection = collection(db, SONGS_COLLECTION);
+  const songsCollection = collection(db, SONGS_COLlection);
   const songSnapshot = await getDocs(songsCollection);
   
   const songs: SongMetadata[] = [];
