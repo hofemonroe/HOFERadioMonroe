@@ -5,18 +5,61 @@ import { useState, useEffect } from 'react';
 import Header from '@/components/header';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Calendar, Clock, MapPin, Loader2, AlertTriangle } from 'lucide-react';
+import { Calendar, Clock, MapPin, Loader2, AlertTriangle, Megaphone, Star, Zap } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { getEvents, type Event } from '@/services/event-service';
 import { format } from 'date-fns';
 
-export default function EventsPage() {
+const adTiers = [
+    {
+        name: 'Community Shout-Out',
+        price: '$25',
+        priceDescription: '/per event',
+        icon: Megaphone,
+        features: [
+            'Event listed on our page',
+            'A single on-air mention during the week of the event',
+            'Included in our weekly "What\'s Happening" newsletter',
+        ],
+        cta: 'Purchase Slot',
+    },
+    {
+        name: 'Featured Event',
+        price: '$75',
+        priceDescription: '/per event',
+        icon: Star,
+        features: [
+            'Everything in the Community Shout-Out package',
+            'Event pinned to the top of the events page',
+            'Daily on-air mentions the week of the event',
+            'Social media post promoting your event',
+        ],
+        cta: 'Feature Your Event',
+        featured: true,
+    },
+    {
+        name: 'Homepage Takeover',
+        price: '$250',
+        priceDescription: '/per week',
+        icon: Zap,
+        features: [
+            'Everything in the Featured Event package',
+            'Your event featured on our homepage',
+            'Custom promotional campaign creation',
+            'Live broadcast from your event (optional add-on)',
+        ],
+        cta: 'Contact Us',
+    },
+];
+
+
+function EventList() {
     const [events, setEvents] = useState<Event[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => {
+     useEffect(() => {
         const fetchEvents = async () => {
             try {
                 setLoading(true);
@@ -35,76 +78,76 @@ export default function EventsPage() {
         fetchEvents();
     }, []);
 
-    const renderContent = () => {
-        if (loading) {
-            return (
-                <div className="flex justify-center items-center py-20">
-                    <Loader2 className="h-12 w-12 animate-spin text-primary" />
-                </div>
-            );
-        }
-
-        if (error) {
-            return (
-                 <div className="flex flex-col items-center justify-center py-20 text-destructive">
-                    <AlertTriangle className="w-12 h-12 mb-4" />
-                    <p className="text-lg">{error}</p>
-                </div>
-            );
-        }
-
-        if (events.length === 0) {
-            return (
-                <div className="text-center py-20">
-                    <h2 className="text-2xl font-semibold">No Upcoming Events</h2>
-                    <p className="text-muted-foreground mt-2">Check back soon for new announcements!</p>
-                </div>
-            );
-        }
-
+    if (loading) {
         return (
-            <div className="grid md:grid-cols-2 lg:grid-cols-2 gap-8 max-w-4xl mx-auto">
-                {events.map((event) => (
-                    <Card key={event.id} className="overflow-hidden flex flex-col">
-                        <Image 
-                            src={event.imageUrl} 
-                            alt={event.title}
-                            width={600} 
-                            height={400} 
-                            className="w-full h-48 object-cover" 
-                        />
-                        <CardHeader>
-                            <CardTitle>{event.title}</CardTitle>
-                            <CardDescription className="pt-2 space-y-2">
-                                <div className="flex items-center gap-2 text-sm">
-                                    <Calendar className="w-4 h-4" />
-                                    <span>{format(event.date.toDate(), 'EEEE, MMMM d, yyyy')}</span>
-                                </div>
-                                <div className="flex items-center gap-2 text-sm">
-                                    <Clock className="w-4 h-4" />
-                                    <span>{event.time}</span>
-                                </div>
-                                <div className="flex items-center gap-2 text-sm">
-                                    <MapPin className="w-4 h-4" />
-                                    <span>{event.location}</span>
-                                </div>
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="flex-1">
-                            <p className="text-sm text-muted-foreground">{event.description}</p>
-                        </CardContent>
-                        <CardFooter>
-                             <Button asChild className="w-full" variant="outline">
-                                <Link href="#">Get Tickets</Link>
-                            </Button>
-                        </CardFooter>
-                    </Card>
-                ))}
+            <div className="flex justify-center items-center py-20">
+                <Loader2 className="h-12 w-12 animate-spin text-primary" />
             </div>
         );
     }
 
+    if (error) {
+        return (
+             <div className="flex flex-col items-center justify-center py-20 text-destructive">
+                <AlertTriangle className="w-12 h-12 mb-4" />
+                <p className="text-lg">{error}</p>
+            </div>
+        );
+    }
 
+    if (events.length === 0) {
+        return (
+            <div className="text-center py-20">
+                <h2 className="text-2xl font-semibold">No Upcoming Events</h2>
+                <p className="text-muted-foreground mt-2">Check back soon for new announcements!</p>
+            </div>
+        );
+    }
+    
+    return (
+        <div className="grid md:grid-cols-2 lg:grid-cols-2 gap-8 max-w-4xl mx-auto">
+            {events.map((event) => (
+                <Card key={event.id} className="overflow-hidden flex flex-col">
+                    <Image 
+                        src={event.imageUrl} 
+                        alt={event.title}
+                        width={600} 
+                        height={400} 
+                        className="w-full h-48 object-cover" 
+                    />
+                    <CardHeader>
+                        <CardTitle>{event.title}</CardTitle>
+                        <CardDescription className="pt-2 space-y-2">
+                            <div className="flex items-center gap-2 text-sm">
+                                <Calendar className="w-4 h-4" />
+                                <span>{format(event.date.toDate(), 'EEEE, MMMM d, yyyy')}</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-sm">
+                                <Clock className="w-4 h-4" />
+                                <span>{event.time}</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-sm">
+                                <MapPin className="w-4 h-4" />
+                                <span>{event.location}</span>
+                            </div>
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex-1">
+                        <p className="text-sm text-muted-foreground">{event.description}</p>
+                    </CardContent>
+                    <CardFooter>
+                         <Button asChild className="w-full" variant="outline">
+                            <Link href="#">Get Tickets</Link>
+                        </Button>
+                    </CardFooter>
+                </Card>
+            ))}
+        </div>
+    );
+}
+
+
+export default function EventsPage() {
     return (
         <div className="flex flex-col min-h-screen bg-background">
             <Header />
@@ -117,10 +160,45 @@ export default function EventsPage() {
                 </section>
 
                 <section className="container mx-auto py-12 md:py-20 px-4">
-                    {renderContent()}
+                    <EventList />
+                </section>
+                
+                <section id="packages" className="container mx-auto py-12 md:py-20 px-4 border-t">
+                    <div className="text-center mb-10">
+                        <h2 className="text-3xl font-bold">Advertise With Us</h2>
+                        <p className="text-muted-foreground mt-2 max-w-xl mx-auto">Promote your event to the entire HOFE Radio community with our exclusive ad packages.</p>
+                    </div>
+                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-5xl mx-auto">
+                        {adTiers.map((tier) => (
+                            <Card key={tier.name} className={`flex flex-col ${tier.featured ? 'border-primary shadow-primary/20 shadow-md' : 'shadow-sm'}`}>
+                                <CardHeader>
+                                    <CardTitle className="text-xl flex items-center gap-2">
+                                        <tier.icon className="w-6 h-6" />
+                                        {tier.name}
+                                    </CardTitle>
+                                    <CardDescription>
+                                        <span className="text-3xl font-bold">{tier.price}</span>
+                                        {tier.priceDescription && <span className="text-sm text-muted-foreground">{tier.priceDescription}</span>}
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent className="flex-1">
+                                    <ul className="space-y-3">
+                                        {tier.features.map((feature) => (
+                                            <li key={feature} className="flex items-start gap-3 text-sm">
+                                                <Zap className="w-4 h-4 mt-1 text-primary flex-shrink-0" />
+                                                <span className="text-muted-foreground">{feature}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </CardContent>
+                                <CardFooter>
+                                    <Button className="w-full" size="lg" variant={tier.featured ? 'default' : 'outline'}>{tier.cta}</Button>
+                                </CardFooter>
+                            </Card>
+                        ))}
+                    </div>
                 </section>
             </main>
         </div>
     );
 }
-
