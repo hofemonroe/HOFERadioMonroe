@@ -58,47 +58,36 @@ export function ImageCropper({ imageSrc, onCropComplete, onCancel }: ImageCroppe
       throw new Error('Crop canvas does not exist');
     }
 
-    const scaleX = image.naturalWidth / image.width;
-    const scaleY = image.naturalHeight / image.height;
-
-    const offscreen = new OffscreenCanvas(
-      crop.width * scaleX,
-      crop.height * scaleY
-    );
-    const ctx = offscreen.getContext("2d");
+    const ctx = canvas.getContext('2d');
     if (!ctx) {
-      throw new Error("No 2d context");
+        throw new Error('No 2d context');
     }
 
+    const scaleX = image.naturalWidth / image.width;
+    const scaleY = image.naturalHeight / image.height;
+    
+    canvas.width = crop.width * scaleX * scale;
+    canvas.height = crop.height * scaleY * scale;
+
+    ctx.save();
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate((rotation * Math.PI) / 180);
+    ctx.scale(scale, scale);
+    ctx.translate(-canvas.width / 2, -canvas.height / 2);
     ctx.drawImage(
-      image,
-      crop.x * scaleX,
-      crop.y * scaleY,
-      crop.width * scaleX,
-      crop.height * scaleY,
-      0,
-      0,
-      offscreen.width,
-      offscreen.height
+        image,
+        crop.x * scaleX,
+        crop.y * scaleY,
+        crop.width * scaleX,
+        crop.height * scaleY,
+        0,
+        0,
+        crop.width * scaleX,
+        crop.height * scaleY
     );
+    ctx.restore();
 
-    // Now draw the cropped and scaled image onto the final canvas with transformations
-    const finalCanvas = canvasRef.current;
-    if (!finalCanvas) throw new Error("Final canvas does not exist");
-    
-    finalCanvas.width = offscreen.width;
-    finalCanvas.height = offscreen.height;
-    
-    const finalCtx = finalCanvas.getContext("2d");
-    if (!finalCtx) throw new Error("No final 2d context");
-
-    finalCtx.translate(finalCanvas.width / 2, finalCanvas.height / 2);
-    finalCtx.rotate(rotation * Math.PI / 180);
-    finalCtx.scale(scale, scale);
-    finalCtx.translate(-finalCanvas.width / 2, -finalCanvas.height / 2);
-    finalCtx.drawImage(offscreen, 0, 0);
-
-    const file = await canvasToFile(finalCanvas, 'new-avatar.png');
+    const file = await canvasToFile(canvas, 'new-avatar.png');
     if (file) {
       onCropComplete(file);
     }
