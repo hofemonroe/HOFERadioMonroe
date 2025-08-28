@@ -9,32 +9,34 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { MessageCircle, Send } from "lucide-react";
 import { useState, type FC } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { format } from "date-fns";
 
 
 type Message = {
   user: string;
   avatar: string;
   text: string;
+  timestamp: Date;
   isBroadcaster?: boolean;
 };
 
 const chatRooms = {
-    southside: { name: 'Southside Monroe', messages: [{ user: "User1", avatar: "https://picsum.photos/id/301/50/50", text: "Replying from the Southside!" }] },
-    eastside: { name: 'Eastside Monroe', messages: [{ user: "User2", avatar: "https://picsum.photos/id/302/50/50", text: "Eastside in the house." }] },
-    westmonroe: { name: 'West Monroe', messages: [{ user: "User3", avatar: "https://picsum.photos/id/303/50/50", text: "Go Rebels!" }] },
-    northmonroe: { name: 'North Monroe', messages: [{ user: "User4", avatar: "https://picsum.photos/id/304/50/50", text: "Chilling in North Monroe." }] },
-    parties: { name: 'Parties', messages: [{ user: "PartyGoer", avatar: "https://picsum.photos/id/313/50/50", text: "Where's the party at?" }] },
-    clubs: { name: 'Clubs', messages: [{ user: "Clubber", avatar: "https://picsum.photos/id/314/50/50", text: "In the club!" }] },
-    wossman: { name: 'Wossman', messages: [{ user: "User6", avatar: "https://picsum.photos/id/306/50/50", text: "Wildcat nation!" }] },
-    carroll: { name: 'Carroll', messages: [{ user: "User7", avatar: "https://picsum.photos/id/307/50/50", text: "Go Bulldogs!" }] },
-    westouachita: { name: 'West Ouachita', messages: [{ user: "User5", avatar: "https://picsum.photos/id/305/50/50", text: "Listening from West Ouachita." }] },
-    richwood: { name: 'Richwood', messages: [{ user: "User8", avatar: "https://picsum.photos/id/308/50/50", text: "Rams in the chat." }] },
-    neville: { name: 'Neville', messages: [{ user: "User9", avatar: "https://picsum.photos/id/309/50/50", text: "Tiger pride!" }] },
-    ouachita: { name: 'Ouachita', messages: [{ user: "User10", avatar: "https://picsum.photos/id/310/50/50", text: "Let's go Lions!" }] },
-    sterlington: { name: 'Sterlington', messages: [{ user: "User11", avatar: "https://picsum.photos/id/311/50/50", text: "Panther pride checking in!" }] },
-    ocs: { name: 'OCS', messages: [{ user: "EagleFan", avatar: "https://picsum.photos/id/312/50/50", text: "Go Eagles!" }] },
-    rayville: { name: 'Rayville', messages: [{ user: "HornetFan", avatar: "https://picsum.photos/id/315/50/50", text: "Go Hornets!" }] },
-    bastrop: { name: 'Bastrop', messages: [{ user: "RamFan", avatar: "https://picsum.photos/id/316/50/50", text: "Go Rams!" }] },
+    southside: { name: 'Southside Monroe', messages: [{ user: "User1", avatar: "https://picsum.photos/id/301/50/50", text: "Replying from the Southside!", timestamp: new Date(Date.now() - 5 * 60000) }] },
+    eastside: { name: 'Eastside Monroe', messages: [{ user: "User2", avatar: "https://picsum.photos/id/302/50/50", text: "Eastside in the house.", timestamp: new Date(Date.now() - 4 * 60000) }] },
+    westmonroe: { name: 'West Monroe', messages: [{ user: "User3", avatar: "https://picsum.photos/id/303/50/50", text: "Go Rebels!", timestamp: new Date(Date.now() - 3 * 60000) }] },
+    northmonroe: { name: 'North Monroe', messages: [{ user: "User4", avatar: "https://picsum.photos/id/304/50/50", text: "Chilling in North Monroe.", timestamp: new Date(Date.now() - 2 * 60000) }] },
+    parties: { name: 'Parties', messages: [{ user: "PartyGoer", avatar: "https://picsum.photos/id/313/50/50", text: "Where's the party at?", timestamp: new Date(Date.now() - 1 * 60000) }] },
+    clubs: { name: 'Clubs', messages: [{ user: "Clubber", avatar: "https://picsum.photos/id/314/50/50", text: "In the club!", timestamp: new Date() }] },
+    wossman: { name: 'Wossman', messages: [{ user: "User6", avatar: "https://picsum.photos/id/306/50/50", text: "Wildcat nation!", timestamp: new Date() }] },
+    carroll: { name: 'Carroll', messages: [{ user: "User7", avatar: "https://picsum.photos/id/307/50/50", text: "Go Bulldogs!", timestamp: new Date() }] },
+    westouachita: { name: 'West Ouachita', messages: [{ user: "User5", avatar: "https://picsum.photos/id/305/50/50", text: "Listening from West Ouachita.", timestamp: new Date() }] },
+    richwood: { name: 'Richwood', messages: [{ user: "User8", avatar: "https://picsum.photos/id/308/50/50", text: "Rams in the chat.", timestamp: new Date() }] },
+    neville: { name: 'Neville', messages: [{ user: "User9", avatar: "https://picsum.photos/id/309/50/50", text: "Tiger pride!", timestamp: new Date() }] },
+    ouachita: { name: 'Ouachita', messages: [{ user: "User10", avatar: "https://picsum.photos/id/310/50/50", text: "Let's go Lions!", timestamp: new Date() }] },
+    sterlington: { name: 'Sterlington', messages: [{ user: "User11", avatar: "https://picsum.photos/id/311/50/50", text: "Panther pride checking in!", timestamp: new Date() }] },
+    ocs: { name: 'OCS', messages: [{ user: "EagleFan", avatar: "https://picsum.photos/id/312/50/50", text: "Go Eagles!", timestamp: new Date() }] },
+    rayville: { name: 'Rayville', messages: [{ user: "HornetFan", avatar: "https://picsum.photos/id/315/50/50", text: "Go Hornets!", timestamp: new Date() }] },
+    bastrop: { name: 'Bastrop', messages: [{ user: "RamFan", avatar: "https://picsum.photos/id/316/50/50", text: "Go Rams!", timestamp: new Date() }] },
 };
 
 const ChatRoom: FC<{ initialMessages: Message[] }> = ({ initialMessages }) => {
@@ -49,6 +51,7 @@ const ChatRoom: FC<{ initialMessages: Message[] }> = ({ initialMessages }) => {
             user: "You",
             avatar: "https://picsum.photos/id/42/50/50",
             text: newMessage,
+            timestamp: new Date(),
         };
         setMessages([...messages, myMessage]);
         setNewMessage("");
@@ -64,10 +67,15 @@ const ChatRoom: FC<{ initialMessages: Message[] }> = ({ initialMessages }) => {
                             <AvatarImage src={msg.avatar} data-ai-hint="profile picture"/>
                             <AvatarFallback>{msg.user.charAt(0)}</AvatarFallback>
                         </Avatar>
-                        <div>
-                            <p className={`text-sm font-semibold ${msg.isBroadcaster ? 'text-primary' : 'text-foreground'}`}>
-                                {msg.user}
-                            </p>
+                        <div className="flex-1">
+                            <div className="flex items-center gap-2">
+                                <p className={`text-sm font-semibold ${msg.isBroadcaster ? 'text-primary' : 'text-foreground'}`}>
+                                    {msg.user}
+                                </p>
+                                <span className="text-xs text-muted-foreground">
+                                    {format(msg.timestamp, 'p')}
+                                </span>
+                            </div>
                             <p className="text-sm text-muted-foreground">{msg.text}</p>
                         </div>
                     </div>
