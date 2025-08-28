@@ -12,6 +12,7 @@ import { getEvents, type Event } from '@/services/event-service';
 import { format } from 'date-fns';
 import { LinkifiedText } from '@/components/linkified-text';
 
+/*
 const adTiers = [
     {
         name: 'Community Shout-Out',
@@ -65,6 +66,7 @@ const adTiers = [
         cta: 'Contact Us',
     },
 ];
+*/
 
 
 function EventList() {
@@ -194,6 +196,7 @@ export default function EventsPage() {
                     <EventList />
                 </section>
                 
+                {/*
                 <section id="packages" className="container mx-auto py-12 md:py-20 px-4 border-t">
                     <div className="text-center mb-10">
                         <h2 className="text-3xl font-bold">Advertise With Us</h2>
@@ -229,7 +232,9 @@ export default function EventsPage() {
                         ))}
                     </div>
                 </section>
+                */}
             </main>
         </div>
     );
 }
+
