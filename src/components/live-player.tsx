@@ -55,7 +55,7 @@ export default function LivePlayer() {
 
   useEffect(() => {
     fetchSongs();
-  }, [toast]);
+  }, []);
   
   // Check favorite status when song or user changes
   useEffect(() => {
@@ -81,7 +81,7 @@ export default function LivePlayer() {
         audioRef.current.play().catch(e => console.error("Audio play failed", e));
       }
     }
-  }, [currentSong]);
+  }, [currentSong, status]);
   
   const playNextSong = () => {
     if (songs.length > 0) {
@@ -95,32 +95,35 @@ export default function LivePlayer() {
       
       // Keep playing if it was playing before
       if (status === 'playing') {
-        setTimeout(() => setStatus('playing'), 100);
+        // We set it to ready, and the useEffect for [currentSong, status] will handle playing
+        setStatus('ready');
+        setTimeout(() => setStatus('playing'), 50); // A small delay to allow the new source to load
       }
     }
   };
 
   useEffect(() => {
     const audioElement = audioRef.current;
+    
+    if (!audioElement) return;
+
     const updateProgress = () => {
-      if (audioElement) {
-        const value = (audioElement.currentTime / audioElement.duration) * 100;
-        setProgress(isNaN(value) ? 0 : value);
-      }
+      const value = (audioElement.currentTime / audioElement.duration) * 100;
+      setProgress(isNaN(value) ? 0 : value);
     };
 
     const handleSongEnd = () => {
         playNextSong();
     };
 
-    audioElement?.addEventListener("timeupdate", updateProgress);
-    audioElement?.addEventListener("ended", handleSongEnd);
+    audioElement.addEventListener("timeupdate", updateProgress);
+    audioElement.addEventListener("ended", handleSongEnd);
 
     return () => {
-      audioElement?.removeEventListener("timeupdate", updateProgress);
-      audioElement?.removeEventListener("ended", handleSongEnd);
+      audioElement.removeEventListener("timeupdate", updateProgress);
+      audioElement.removeEventListener("ended", handleSongEnd);
     };
-  }, [songs, currentSong?.id]);
+  }, [songs, currentSong?.id]); // Re-attach listeners if song changes
 
   const togglePlayPause = () => {
     if (!audioRef.current) return;
@@ -160,6 +163,7 @@ export default function LivePlayer() {
   }
 
   const formatTime = (seconds: number) => {
+    if (isNaN(seconds)) return '0:00';
     const floored = Math.floor(seconds);
     const min = Math.floor(floored / 60);
     const sec = floored % 60;
@@ -205,7 +209,7 @@ export default function LivePlayer() {
             </div>
 
             <div className="flex items-center justify-center gap-2">
-                <Button variant="ghost" size="icon" onClick={playNextSong}>
+                <Button variant="ghost" size="icon" onClick={playNextSong} disabled={songs.length <= 1}>
                   <SkipBack className="w-6 h-6" />
                 </Button>
                 <Button 
@@ -216,7 +220,7 @@ export default function LivePlayer() {
                 >
                   {status === 'playing' ? <Pause className="w-8 h-8 fill-primary-foreground" /> : <Play className="w-8 h-8 fill-primary-foreground ml-1" />}
                 </Button>
-                <Button variant="ghost" size="icon" onClick={playNextSong}>
+                <Button variant="ghost" size="icon" onClick={playNextSong} disabled={songs.length <= 1}>
                   <SkipForward className="w-6 h-6" />
                 </Button>
             </div>
@@ -227,7 +231,7 @@ export default function LivePlayer() {
   return (
     <Card className="w-full overflow-hidden border-2 border-primary/20 shadow-lg shadow-primary/10">
       <CardContent className="p-4 md:p-6">
-        <audio ref={audioRef} crossOrigin="anonymous" />
+        {currentSong && <audio ref={audioRef} crossOrigin="anonymous" />}
         <div className="flex flex-col md:flex-row gap-6">
           <Image
             src={`https://picsum.photos/seed/${currentSong?.id || '1'}/300/300`}
