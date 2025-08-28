@@ -53,17 +53,20 @@ export default function ClientsPage() {
             <Header />
             <main className="flex-1">
                 <section className="text-center py-12 md:py-20 px-4 bg-secondary/50">
-                    <h1 className="text-3xl md:text-4xl font-bold text-primary">Get Your Music Heard</h1>
+                    <h1 className="text-3xl md:text-4xl font-bold text-primary">Exclusive Promotion for HOFE Studio Artists</h1>
                     <p className="mt-3 max-w-xl mx-auto text-md text-muted-foreground">
-                        HOFE Radio is dedicated to supporting local and emerging artists. Let's get your sound out to the community.
+                        Recorded your latest project at HOFE Radio Studios? As a valued studio artist, you get exclusive access to our radio promotion packages.
                     </p>
                     <Button asChild size="lg" className="mt-6">
-                        <Link href="#packages">See Submission Packages</Link>
+                        <Link href="#packages">View Exclusive Packages</Link>
                     </Button>
                 </section>
 
                 <section id="packages" className="container mx-auto py-12 md:py-20 px-4">
-                    <h2 className="text-2xl md:text-3xl font-bold text-center mb-8">Our Artist Packages</h2>
+                    <div className="text-center mb-8">
+                        <h2 className="text-2xl md:text-3xl font-bold">Our Artist Packages</h2>
+                        <p className="text-muted-foreground mt-2">These promotional opportunities are available only to artists who record at HOFE Radio studios.</p>
+                    </div>
                     <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
                         {tiers.map((tier) => (
                             <Card key={tier.name} className={`flex flex-col ${tier.featured ? 'border-primary shadow-primary/20 shadow-md' : 'shadow-sm'}`}>
@@ -98,12 +101,12 @@ export default function ClientsPage() {
                 </section>
 
                  <section className="text-center py-12 md:py-20 px-4 border-t">
-                    <h2 className="text-3xl font-bold">Ready to Share Your Sound?</h2>
+                    <h2 className="text-3xl font-bold">Ready to Record & Get Heard?</h2>
                     <p className="mt-4 max-w-xl mx-auto text-muted-foreground">
-                        Have a project that doesn't fit a package? We want to hear it. Let's collaborate.
+                        Don't have a project recorded with us yet? Let's get you in the studio to create your next hit.
                     </p>
                      <Button variant="secondary" size="lg" className="mt-8">
-                        Contact Our Team
+                        Contact Our Studio Team
                     </Button>
                 </section>
             </main>
