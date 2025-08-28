@@ -38,11 +38,27 @@ const singleSongTier = {
     cta: 'Submit Your Track',
 };
 
-const nonStudioTier = {
+const nonStudioMultiTrack = {
+    name: 'Multi-Track Submission',
+    price: '$200',
+    priceDescription: 'submission & mixing fee',
+    renewal: '$100/month renewal',
+    icon: Headphones,
+     features: [
+        'Submit up to 3 tracks for professional mixing & mastering',
+        'Your songs submitted into our radio rotation',
+        'Guaranteed radio play for one month',
+        'Requires renewal to stay in rotation',
+    ],
+    cta: 'Contact Our Engineers',
+    featured: true,
+};
+
+const nonStudioSingleTrack = {
     name: 'Single Track Submission',
-    price: '$75',
-    priceDescription: 'submission fee',
-    renewal: '$50/month renewal',
+    price: '$100',
+    priceDescription: 'submission & mixing fee',
+    renewal: '$100/month renewal',
     icon: Headphones,
     features: [
         'One track professionally mixed & mastered for radio quality',
@@ -137,23 +153,24 @@ export default function ClientsPage() {
                         To ensure broadcast quality, all tracks submitted for rotation must be professionally mixed and mastered by our studio engineers. 
                         This is a required first step before your music can be considered for airplay.
                     </p>
-                     <div className="flex justify-center mt-8">
-                        <Card className="max-w-sm w-full flex flex-col shadow-sm">
+                     <div className="grid md:grid-cols-2 gap-10 max-w-4xl mx-auto mt-8">
+                        {/* 3 Song Non-Studio Package */}
+                        <Card className="flex flex-col border-primary shadow-primary/20 shadow-lg">
                             <CardHeader className="p-6">
                                 <CardTitle className="text-xl flex items-center gap-2">
-                                     <nonStudioTier.icon className="w-5 h-5" />
-                                    {nonStudioTier.name}
+                                     <nonStudioMultiTrack.icon className="w-5 h-5" />
+                                    {nonStudioMultiTrack.name}
                                 </CardTitle>
                                 <CardDescription>
-                                    <span className="text-3xl font-bold">{nonStudioTier.price}</span>
-                                    <span className="text-sm text-muted-foreground"> {nonStudioTier.priceDescription}</span>
+                                    <span className="text-3xl font-bold">{nonStudioMultiTrack.price}</span>
+                                    <span className="text-sm text-muted-foreground"> {nonStudioMultiTrack.priceDescription}</span>
                                     <br/>
-                                     <span className="font-semibold">{nonStudioTier.renewal}</span>
+                                     <span className="font-semibold">{nonStudioMultiTrack.renewal}</span>
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="flex-1 p-6 pt-0">
                                 <ul className="space-y-3">
-                                    {nonStudioTier.features.map((feature) => (
+                                    {nonStudioMultiTrack.features.map((feature) => (
                                         <li key={feature} className="flex items-start gap-3 text-sm">
                                             <Check className="w-4 h-4 text-green-500 flex-shrink-0 mt-1" />
                                             <span className="text-muted-foreground">{feature}</span>
@@ -162,7 +179,36 @@ export default function ClientsPage() {
                                 </ul>
                             </CardContent>
                             <CardFooter className="p-6">
-                                <Button className="w-full" variant="secondary">{nonStudioTier.cta}</Button>
+                                <Button className="w-full" size="lg">{nonStudioMultiTrack.cta}</Button>
+                            </CardFooter>
+                        </Card>
+
+                        {/* 1 Song Non-Studio Package */}
+                        <Card className="flex flex-col shadow-sm">
+                            <CardHeader className="p-6">
+                                <CardTitle className="text-xl flex items-center gap-2">
+                                     <nonStudioSingleTrack.icon className="w-5 h-5" />
+                                    {nonStudioSingleTrack.name}
+                                </CardTitle>
+                                <CardDescription>
+                                    <span className="text-3xl font-bold">{nonStudioSingleTrack.price}</span>
+                                    <span className="text-sm text-muted-foreground"> {nonStudioSingleTrack.priceDescription}</span>
+                                    <br/>
+                                     <span className="font-semibold">{nonStudioSingleTrack.renewal}</span>
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="flex-1 p-6 pt-0">
+                                <ul className="space-y-3">
+                                    {nonStudioSingleTrack.features.map((feature) => (
+                                        <li key={feature} className="flex items-start gap-3 text-sm">
+                                            <Check className="w-4 h-4 text-green-500 flex-shrink-0 mt-1" />
+                                            <span className="text-muted-foreground">{feature}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </CardContent>
+                            <CardFooter className="p-6">
+                                <Button className="w-full" variant="outline">{nonStudioSingleTrack.cta}</Button>
                             </CardFooter>
                         </Card>
                      </div>
@@ -172,3 +218,4 @@ export default function ClientsPage() {
         </div>
     );
 }
+
