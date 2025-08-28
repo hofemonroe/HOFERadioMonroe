@@ -40,17 +40,15 @@ export default function LoginPage() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    if (!auth) {
-        toast({ variant: 'destructive', title: 'Error', description: 'Authentication service is not available.' });
-        setIsLoading(false);
-        return;
-    }
     try {
+        if (!auth) {
+            throw new Error('Authentication service is not available.');
+        }
       await signInWithEmailAndPassword(auth, email, password);
       router.push('/');
     } catch (error) {
       console.error(error);
-      const firebaseError = error as { code?: string };
+      const firebaseError = error as { code?: string, message?: string };
       let errorMessage = 'An unexpected error occurred.';
       switch (firebaseError.code) {
         case 'auth/user-not-found':
@@ -62,7 +60,7 @@ export default function LoginPage() {
             errorMessage = 'Please enter a valid email address.';
             break;
         default:
-          errorMessage = 'Login failed. Please try again later.';
+          errorMessage = firebaseError.message || 'Login failed. Please try again later.';
       }
       toast({
         variant: 'destructive',
@@ -172,5 +170,3 @@ export default function LoginPage() {
     </div>
   );
 }
-
-    
