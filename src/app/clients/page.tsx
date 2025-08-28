@@ -60,6 +60,9 @@ export default function ClientsPage() {
                     <p className="mt-3 max-w-xl mx-auto text-md text-muted-foreground">
                         Recorded your latest project at HOFE Radio Studios? As a valued studio artist, you get exclusive access to our radio promotion packages.
                     </p>
+                    <p className="mt-3 max-w-xl mx-auto text-sm font-semibold text-primary/80">
+                        Please note: Each artist must renew their package monthly to stay in rotation.
+                    </p>
                     <Button asChild size="lg" className="mt-6">
                         <Link href="#packages">View Exclusive Packages</Link>
                     </Button>
