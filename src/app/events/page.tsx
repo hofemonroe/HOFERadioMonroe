@@ -1,57 +1,110 @@
 
 "use client";
 
+import { useState, useEffect } from 'react';
 import Header from '@/components/header';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Calendar, Clock, MapPin } from 'lucide-react';
+import { Calendar, Clock, MapPin, Loader2, AlertTriangle } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-
-const events = [
-    {
-        title: 'Southside Monroe Community Block Party',
-        date: 'Saturday, September 14, 2024',
-        time: '2:00 PM - 8:00 PM',
-        location: 'Monroe Community Park',
-        description: 'Join us for a day of music, food, and fun for the whole family! Featuring live performances and a set from HOFE Radio DJs.',
-        imageUrl: 'https://picsum.photos/seed/party/600/400',
-        imageHint: 'community festival',
-        link: '#',
-    },
-    {
-        title: 'Neville High School Homecoming Tailgate',
-        date: 'Friday, October 11, 2024',
-        time: '4:00 PM - 7:00 PM',
-        location: 'Neville High School Parking Lot',
-        description: 'Get ready for the big game! HOFE Radio will be broadcasting live with giveaways and the hottest tracks.',
-        imageUrl: 'https://picsum.photos/seed/football/600/400',
-        imageHint: 'football tailgate',
-        link: '#',
-    },
-    {
-        title: 'Live DJ Set at Club Vibe',
-        date: 'Saturday, September 21, 2024',
-        time: '10:00 PM - 2:00 AM',
-        location: 'Club Vibe, Downtown',
-        description: 'Experience the best in hip-hop and house music with a special guest DJ set. 21+ event.',
-        imageUrl: 'https://picsum.photos/seed/dj/600/400',
-        imageHint: 'dj music',
-        link: '#',
-    },
-     {
-        title: 'Ouachita Parish Fair',
-        date: 'Wednesday, October 2, 2024',
-        time: 'All Day',
-        location: 'West Monroe Fairgrounds',
-        description: 'Rides, games, food, and live entertainment. Fun for all ages! Look for the HOFE Radio tent near the main stage.',
-        imageUrl: 'https://picsum.photos/seed/fair/600/400',
-        imageHint: 'carnival ride',
-        link: '#',
-    },
-];
+import { getEvents, type Event } from '@/services/event-service';
+import { format } from 'date-fns';
 
 export default function EventsPage() {
+    const [events, setEvents] = useState<Event[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        const fetchEvents = async () => {
+            try {
+                setLoading(true);
+                const fetchedEvents = await getEvents();
+                // Sort by date, upcoming first
+                fetchedEvents.sort((a, b) => a.date.toMillis() - b.date.toMillis());
+                setEvents(fetchedEvents);
+            } catch (err) {
+                console.error("Failed to fetch events:", err);
+                setError("Could not load events. Please try again later.");
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchEvents();
+    }, []);
+
+    const renderContent = () => {
+        if (loading) {
+            return (
+                <div className="flex justify-center items-center py-20">
+                    <Loader2 className="h-12 w-12 animate-spin text-primary" />
+                </div>
+            );
+        }
+
+        if (error) {
+            return (
+                 <div className="flex flex-col items-center justify-center py-20 text-destructive">
+                    <AlertTriangle className="w-12 h-12 mb-4" />
+                    <p className="text-lg">{error}</p>
+                </div>
+            );
+        }
+
+        if (events.length === 0) {
+            return (
+                <div className="text-center py-20">
+                    <h2 className="text-2xl font-semibold">No Upcoming Events</h2>
+                    <p className="text-muted-foreground mt-2">Check back soon for new announcements!</p>
+                </div>
+            );
+        }
+
+        return (
+            <div className="grid md:grid-cols-2 lg:grid-cols-2 gap-8 max-w-4xl mx-auto">
+                {events.map((event) => (
+                    <Card key={event.id} className="overflow-hidden flex flex-col">
+                        <Image 
+                            src={event.imageUrl} 
+                            alt={event.title}
+                            width={600} 
+                            height={400} 
+                            className="w-full h-48 object-cover" 
+                        />
+                        <CardHeader>
+                            <CardTitle>{event.title}</CardTitle>
+                            <CardDescription className="pt-2 space-y-2">
+                                <div className="flex items-center gap-2 text-sm">
+                                    <Calendar className="w-4 h-4" />
+                                    <span>{format(event.date.toDate(), 'EEEE, MMMM d, yyyy')}</span>
+                                </div>
+                                <div className="flex items-center gap-2 text-sm">
+                                    <Clock className="w-4 h-4" />
+                                    <span>{event.time}</span>
+                                </div>
+                                <div className="flex items-center gap-2 text-sm">
+                                    <MapPin className="w-4 h-4" />
+                                    <span>{event.location}</span>
+                                </div>
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="flex-1">
+                            <p className="text-sm text-muted-foreground">{event.description}</p>
+                        </CardContent>
+                        <CardFooter>
+                             <Button asChild className="w-full" variant="outline">
+                                <Link href="#">Get Tickets</Link>
+                            </Button>
+                        </CardFooter>
+                    </Card>
+                ))}
+            </div>
+        );
+    }
+
+
     return (
         <div className="flex flex-col min-h-screen bg-background">
             <Header />
@@ -64,47 +117,10 @@ export default function EventsPage() {
                 </section>
 
                 <section className="container mx-auto py-12 md:py-20 px-4">
-                    <div className="grid md:grid-cols-2 lg:grid-cols-2 gap-8 max-w-4xl mx-auto">
-                        {events.map((event) => (
-                            <Card key={event.title} className="overflow-hidden flex flex-col">
-                                <Image 
-                                    src={event.imageUrl} 
-                                    alt={event.title}
-                                    data-ai-hint={event.imageHint}
-                                    width={600} 
-                                    height={400} 
-                                    className="w-full h-48 object-cover" 
-                                />
-                                <CardHeader>
-                                    <CardTitle>{event.title}</CardTitle>
-                                    <CardDescription className="pt-2 space-y-2">
-                                        <div className="flex items-center gap-2 text-sm">
-                                            <Calendar className="w-4 h-4" />
-                                            <span>{event.date}</span>
-                                        </div>
-                                        <div className="flex items-center gap-2 text-sm">
-                                            <Clock className="w-4 h-4" />
-                                            <span>{event.time}</span>
-                                        </div>
-                                        <div className="flex items-center gap-2 text-sm">
-                                            <MapPin className="w-4 h-4" />
-                                            <span>{event.location}</span>
-                                        </div>
-                                    </CardDescription>
-                                </CardHeader>
-                                <CardContent className="flex-1">
-                                    <p className="text-sm text-muted-foreground">{event.description}</p>
-                                </CardContent>
-                                <CardFooter>
-                                    <Button asChild className="w-full">
-                                        <Link href={event.link}>More Info</Link>
-                                    </Button>
-                                </CardFooter>
-                            </Card>
-                        ))}
-                    </div>
+                    {renderContent()}
                 </section>
             </main>
         </div>
     );
 }
+

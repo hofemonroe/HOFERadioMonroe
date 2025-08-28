@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { Menu, UserCircle, LogOut, ShieldCheck } from "lucide-react";
+import { Menu, UserCircle, LogOut, ShieldCheck, CalendarCog } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "./logo";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
@@ -43,7 +43,10 @@ export default function Header() {
                 <Link href="/events" className="transition-colors hover:text-foreground">Events</Link>
                 <Link href="/clients" className="transition-colors hover:text-foreground">Studio Artist</Link>
                 {user && user.email === ADMIN_EMAIL && (
-                    <Link href="/upload" className="transition-colors hover:text-foreground">Admin Upload</Link>
+                    <>
+                        <Link href="/upload" className="transition-colors hover:text-foreground">Admin Upload</Link>
+                        <Link href="/admin/events" className="transition-colors hover:text-foreground">Manage Events</Link>
+                    </>
                 )}
             </nav>
             <div className="mt-auto pb-4">
@@ -110,12 +113,20 @@ export default function Header() {
             </Link>
           </DropdownMenuItem>
           {user.email === ADMIN_EMAIL && (
-            <DropdownMenuItem asChild>
-              <Link href="/upload">
-                  <ShieldCheck className="mr-2 h-4 w-4" />
-                  <span>Admin Upload</span>
-              </Link>
-            </DropdownMenuItem>
+            <>
+              <DropdownMenuItem asChild>
+                <Link href="/upload">
+                    <ShieldCheck className="mr-2 h-4 w-4" />
+                    <span>Song Upload</span>
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/admin/events">
+                    <CalendarCog className="mr-2 h-4 w-4" />
+                    <span>Manage Events</span>
+                </Link>
+              </DropdownMenuItem>
+            </>
           )}
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={handleLogout}>
