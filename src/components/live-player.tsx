@@ -139,9 +139,9 @@ export default function LivePlayer() {
     return (
       <div className="flex flex-col md:flex-row gap-6">
           <Image
-            src={`https://picsum.photos/seed/${currentSong.id}/300/300`}
+            src={currentSong.artistImageUrl || `https://picsum.photos/seed/${currentSong.id}/300/300`}
             data-ai-hint="abstract album"
-            alt="Album Art"
+            alt={currentSong.artist}
             width={200}
             height={200}
             className="rounded-lg aspect-square object-cover self-center md:self-start"
