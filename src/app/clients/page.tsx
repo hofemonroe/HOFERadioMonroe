@@ -27,7 +27,7 @@ const studioTiers = [
             'Maximum exposure for your music',
             'Monthly renewal required to stay in rotation',
         ],
-        cta: 'Get Started',
+        cta: 'Submit Tracks',
         featured: true,
         tierId: 'studio_multi_track',
         trackCount: 3,
