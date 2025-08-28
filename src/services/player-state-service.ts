@@ -1,14 +1,14 @@
 
 import { db } from '@/lib/firebase';
-import { doc, onSnapshot, getDoc, setDoc, Timestamp } from "firebase/firestore";
+import { doc, onSnapshot, getDoc, setDoc, Timestamp, runTransaction, Transaction } from "firebase/firestore";
 import { SongMetadata, getRandomSong } from './music-service';
 
 const PLAYER_STATE_COLLECTION = 'playerState';
-
+const QUEUE_SIZE = 3;
 
 export interface LivePlayerState {
     currentSongId: string | null;
-    currentSong: SongMetadata | null; // This will be hydrated client-side
+    upNextQueue: string[]; // Array of song IDs
     startedAt: Timestamp;
 }
 
@@ -28,23 +28,7 @@ export function onPlayerStateChange(
     
     const unsubscribe = onSnapshot(docRef, async (docSnap) => {
         if (docSnap.exists()) {
-            const data = docSnap.data() as Omit<LivePlayerState, 'currentSong'>;
-            
-            if (data.currentSongId) {
-                const songDocRef = doc(db, 'songs', data.currentSongId);
-                const songSnap = await getDoc(songDocRef);
-                if (songSnap.exists()) {
-                    onStateChange({
-                        ...data,
-                        currentSong: { id: songSnap.id, ...songSnap.data() } as SongMetadata,
-                    });
-                } else {
-                    console.warn(`Song ${data.currentSongId} not found for station ${stationId}.`);
-                    onStateChange({ ...data, currentSong: null }); 
-                }
-            } else {
-                 onStateChange({ ...data, currentSong: null });
-            }
+            onStateChange(docSnap.data() as LivePlayerState);
         } else {
             console.log(`No live player state for station ${stationId}.`);
             onStateChange(null);
@@ -64,42 +48,68 @@ export async function getLivePlayerState(stationId: string): Promise<LivePlayerS
     const docSnap = await getDoc(docRef);
 
     if (docSnap.exists()) {
-        const data = docSnap.data() as Omit<LivePlayerState, 'currentSong'>;
-         if (data.currentSongId) {
-            const songDocRef = doc(db, 'songs', data.currentSongId);
-            const songSnap = await getDoc(songDocRef);
-            if (songSnap.exists()) {
-                return {
-                    ...data,
-                    currentSong: { id: songSnap.id, ...songSnap.data() } as SongMetadata,
-                } as LivePlayerState
-            }
-         }
-         return { ...data, currentSong: null } as LivePlayerState;
+        return docSnap.data() as LivePlayerState;
     }
     return null;
 }
 
 /**
- * Advances a station to the next song, which is chosen randomly.
+ * Advances a station to the next song using a transactional update.
  * @param stationId The ID of the station to advance.
- * @param finishedSongId The ID of the song that just finished, to avoid repeats.
  */
-export async function advanceToNextSong(stationId: string, finishedSongId?: string | null): Promise<void> {
+export async function advanceToNextSong(stationId: string): Promise<void> {
     const stateDocRef = doc(db, PLAYER_STATE_COLLECTION, stationId);
-     try {
-        const nextSong = await getRandomSong(finishedSongId || undefined);
-        if (nextSong) {
-            await setDoc(stateDocRef, {
-                currentSongId: nextSong.id,
+
+    try {
+        await runTransaction(db, async (transaction) => {
+            const stateSnap = await transaction.get(stateDocRef);
+            let currentState: LivePlayerState;
+
+            if (stateSnap.exists()) {
+                currentState = stateSnap.data() as LivePlayerState;
+            } else {
+                // If no state exists, initialize a new one.
+                currentState = {
+                    currentSongId: null,
+                    upNextQueue: [],
+                    startedAt: Timestamp.now(),
+                };
+            }
+
+            // Determine the songs to exclude from random selection
+            const excludeIds = [currentState.currentSongId, ...currentState.upNextQueue].filter(id => id !== null) as string[];
+
+            // Promote the first song in the queue to current
+            const newCurrentSongId = currentState.upNextQueue[0] || null;
+            const newQueue = currentState.upNextQueue.slice(1);
+
+            // Replenish the queue
+            while (newQueue.length < QUEUE_SIZE) {
+                const song = await getRandomSong([...excludeIds, ...newQueue]);
+                if (song) {
+                    newQueue.push(song.id);
+                } else {
+                    // Can't find any more unique songs, so break.
+                    break;
+                }
+            }
+
+            // If there was no queue and we still need a song, get one.
+            let finalCurrentSongId = newCurrentSongId;
+            if (!finalCurrentSongId) {
+                const song = await getRandomSong(excludeIds);
+                finalCurrentSongId = song?.id || null;
+            }
+
+            // Update the state in the transaction
+            transaction.set(stateDocRef, {
+                currentSongId: finalCurrentSongId,
+                upNextQueue: newQueue,
                 startedAt: Timestamp.now(),
             });
-        } else {
-            console.warn(`No next song found for station ${stationId}. Library may be empty.`);
-            await setDoc(stateDocRef, { currentSongId: null, startedAt: Timestamp.now() });
-        }
+        });
     } catch (error) {
-        console.error(`Failed to advance to next song for station ${stationId}:`, error);
+        console.error(`Transaction failed for advanceToNextSong on station ${stationId}:`, error);
         throw error;
     }
 }

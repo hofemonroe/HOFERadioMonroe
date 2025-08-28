@@ -3,7 +3,7 @@
 
 import React, { createContext, useContext, useEffect, useState, ReactNode, useRef, useCallback } from 'react';
 import { useAuth } from '@/hooks/use-auth';
-import { isSongFavorite, SongMetadata, toggleFavoriteSong, incrementStreamCount } from '@/services/music-service';
+import { isSongFavorite, SongMetadata, toggleFavoriteSong, incrementStreamCount, getSongsByIds } from '@/services/music-service';
 import { useToast } from './use-toast';
 import { LivePlayerState, onPlayerStateChange, getLivePlayerState, advanceToNextSong } from '@/services/player-state-service';
 import { Timestamp } from 'firebase/firestore';
@@ -12,6 +12,7 @@ interface PlayerContextType {
     stationId: string | null;
     setStationId: (id: string) => void;
     currentSong: SongMetadata | null;
+    upNextSongs: SongMetadata[];
     isLoading: boolean;
     error: string | null;
     isPlaying: boolean;
@@ -22,6 +23,7 @@ interface PlayerContextType {
     audioRef: React.RefObject<HTMLAudioElement>;
     toggleMute: () => void;
     handleFavoriteClick: () => Promise<void>;
+    handleSkip: () => Promise<void>;
     formatTime: (seconds: number) => string;
 }
 
@@ -30,6 +32,7 @@ const PlayerContext = createContext<PlayerContextType | undefined>(undefined);
 export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const [stationId, setStationId] = useState<string | null>(null);
     const [currentSong, setCurrentSong] = useState<SongMetadata | null>(null);
+    const [upNextSongs, setUpNextSongs] = useState<SongMetadata[]>([]);
     
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -73,17 +76,27 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         }
     }, []);
 
+    const handleSkip = useCallback(async () => {
+        if (stationId) {
+            try {
+                await advanceToNextSong(stationId);
+            } catch (error) {
+                console.error("Failed to skip song", error);
+                toast({ variant: 'destructive', title: "Skip Failed", description: "Could not skip to the next song."})
+            }
+        }
+    }, [stationId, toast]);
 
     const handleSongEnd = useCallback(async () => {
         if (stationId) {
             try {
-                await advanceToNextSong(stationId, currentSong?.id);
+                await advanceToNextSong(stationId);
             } catch (error) {
                 console.error("Failed to advance to next song automatically", error);
                 setError("Could not advance to the next song.");
             }
         }
-    }, [stationId, currentSong]);
+    }, [stationId]);
 
 
     // Main player state synchronization logic
@@ -92,6 +105,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             setIsLoading(false);
             if(audioRef.current) audioRef.current.pause();
             setCurrentSong(null);
+            setUpNextSongs([]);
             setError(null);
             return;
         }
@@ -99,46 +113,43 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         setIsLoading(true);
         setError(null);
 
-        const handleStateChange = (newState: LivePlayerState | null) => {
+        const handleStateChange = async (newState: LivePlayerState | null) => {
             setIsLoading(false);
 
-            if (!newState) {
+            if (!newState || !newState.currentSongId) {
                 console.log(`No state for station ${stationId}, attempting to start...`);
                 setError(`Station "${stationId}" is starting up...`);
-                advanceToNextSong(stationId); // Attempt to start the station.
-                return;
-            }
-
-            if (!newState.currentSong) {
-                 if (newState.currentSongId) {
-                    // Song ID exists but song data doesn't - likely a deleted song.
-                    console.log(`Current song ${newState.currentSongId} not found, advancing.`);
-                    setError(`Could not load current song. Advancing playlist...`);
-                    advanceToNextSong(stationId, newState.currentSongId);
-                } else {
-                    // Playlist might be empty.
-                     console.log(`Playlist for ${stationId} is empty or offline, trying to advance.`);
-                    setError(`Station "${stationId}" is offline or the playlist is empty.`);
-                    advanceToNextSong(stationId); // Attempt to kickstart it
-                }
+                if (stationId) advanceToNextSong(stationId); // Attempt to start the station.
                 setCurrentSong(null);
-                if (audioRef.current) audioRef.current.src = "";
+                setUpNextSongs([]);
                 return;
             }
             
             setError(null);
             
-            const isNewSong = currentSong?.id !== newState.currentSong.id;
+            const isNewSong = currentSong?.id !== newState.currentSongId;
+            
+            // Fetch current song details
+            const songData = await getSongsByIds([newState.currentSongId]);
+            const newCurrentSong = songData[0] || null;
 
             if (isNewSong) {
                 hasIncrementedStreamCount.current = false;
             }
             
-            setCurrentSong(newState.currentSong);
+            setCurrentSong(newCurrentSong);
             songStartedAtRef.current = newState.startedAt;
+
+            // Fetch up next songs details
+            if (newState.upNextQueue && newState.upNextQueue.length > 0) {
+                const upNextData = await getSongsByIds(newState.upNextQueue);
+                setUpNextSongs(upNextData);
+            } else {
+                setUpNextSongs([]);
+            }
             
-            if (isNewSong && audioRef.current) {
-                audioRef.current.src = newState.currentSong.url;
+            if (isNewSong && audioRef.current && newCurrentSong) {
+                audioRef.current.src = newCurrentSong.url;
                 audioRef.current.load(); // Important to load new src
                 if (interactionRef.current) {
                     audioRef.current.play().catch(e => {
@@ -146,6 +157,10 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
                         setIsPlaying(false);
                     });
                 }
+            } else if (!newCurrentSong) {
+                 console.log(`Current song ${newState.currentSongId} not found, advancing.`);
+                 setError(`Could not load current song. Advancing playlist...`);
+                 if (stationId) advanceToNextSong(stationId);
             }
         };
 
@@ -262,6 +277,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             stationId,
             setStationId,
             currentSong,
+            upNextSongs,
             isLoading,
             error,
             isPlaying,
@@ -272,6 +288,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             audioRef,
             toggleMute,
             handleFavoriteClick,
+            handleSkip,
             formatTime,
         }}>
             {children}

@@ -16,7 +16,7 @@ import { usePlayer } from "@/hooks/use-player";
 export default function LivePlayer() {
   const { 
     currentSong, 
-    upNextSong,
+    upNextSongs,
     progress,
     isLoading,
     error,
@@ -131,15 +131,19 @@ export default function LivePlayer() {
               </div>
           </div>
         </div>
-         {upNextSong && (
+         {upNextSongs.length > 0 && (
             <div className="mt-6 border-t pt-4">
-                <h3 className="text-xs font-semibold tracking-widest text-muted-foreground uppercase text-center">Up Next</h3>
-                <div className="flex items-center justify-center gap-3 mt-2 text-center">
-                    <Music className="w-4 h-4 text-muted-foreground"/>
-                    <p className="text-sm">
-                        <span className="font-medium text-foreground">{upNextSong.title}</span>
-                        <span className="text-muted-foreground"> by {upNextSong.artist}</span>
-                    </p>
+                <h3 className="text-xs font-semibold tracking-widest text-muted-foreground uppercase text-center mb-2">Up Next</h3>
+                <div className="space-y-2 text-center">
+                    {upNextSongs.map((song, index) => (
+                        <div key={song.id} className="flex items-center justify-center gap-3">
+                            <span className="text-sm font-bold text-primary">{index + 1}.</span>
+                             <p className="text-sm">
+                                <span className="font-medium text-foreground">{song.title}</span>
+                                <span className="text-muted-foreground"> by {song.artist}</span>
+                            </p>
+                        </div>
+                    ))}
                 </div>
             </div>
         )}

@@ -1,6 +1,6 @@
 
 import { db, storage } from '@/lib/firebase';
-import { collection, addDoc, getDocs, doc, getDoc, setDoc, deleteDoc, query, where, updateDoc, increment, getCountFromServer, limit, startAfter, DocumentSnapshot } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, getDoc, setDoc, deleteDoc, query, where, updateDoc, increment, getCountFromServer, limit, startAfter, DocumentSnapshot, collectionGroup, writeBatch } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
 
 export interface SongMetadata {
@@ -118,38 +118,50 @@ export async function getSongs(): Promise<SongMetadata[]> {
   return songs;
 }
 
+
 /**
- * Fetches a random song from the library, optionally excluding a specific ID.
+ * Fetches multiple songs by their IDs.
+ * @param songIds An array of song IDs.
+ * @returns A promise that resolves to an array of song metadata, in the order requested.
  */
-export async function getRandomSong(excludeId?: string): Promise<SongMetadata | null> {
+export async function getSongsByIds(songIds: string[]): Promise<SongMetadata[]> {
+    if (!songIds || songIds.length === 0) return [];
+    
+    const songRefs = songIds.map(id => doc(db, SONGS_COLLECTION, id));
+    const songSnaps = await Promise.all(songRefs.map(ref => getDoc(ref)));
+    
+    return songSnaps
+        .map((snap, index) => {
+            if (snap.exists()) {
+                return { id: snap.id, ...snap.data() } as SongMetadata;
+            }
+            console.warn(`Song with ID ${songIds[index]} not found.`);
+            return null;
+        })
+        .filter((song): song is SongMetadata => song !== null);
+}
+
+/**
+ * Fetches a random song from the library, optionally excluding specific IDs.
+ */
+export async function getRandomSong(excludeIds: string[] = []): Promise<SongMetadata | null> {
     const songsColl = collection(db, SONGS_COLLECTION);
-    const snapshot = await getCountFromServer(songsColl);
+    const q = excludeIds.length > 0 ? query(songsColl, where('__name__', 'not-in', excludeIds)) : songsColl;
+    const snapshot = await getCountFromServer(q);
     const count = snapshot.data().count;
 
     if (count === 0) return null;
-    if (count === 1 && excludeId) {
-        const singleSongSnap = await getDocs(query(songsColl, limit(1)));
-        if (!singleSongSnap.empty && singleSongSnap.docs[0].id === excludeId) {
-            return null; // Cannot exclude the only song
-        }
-    }
-
 
     let randomSong: SongMetadata | null = null;
     let attempts = 0;
-    while (!randomSong || (randomSong.id === excludeId && count > 1)) {
-        if(attempts > 5) {
-            console.warn("Could not find a different random song after 5 attempts.");
-            break;
-        }
-
+    while (!randomSong && attempts < 5) {
         const randomIndex = Math.floor(Math.random() * count);
-        const randomDocQuery = query(songsColl, limit(1), startAfter(randomIndex > 0 ? (await getDocs(query(songsColl, limit(randomIndex)))).docs[randomIndex-1] : undefined ));
+        const randomDocQuery = query(q, limit(1), startAfter(randomIndex > 0 ? (await getDocs(query(q, limit(randomIndex)))).docs[randomIndex-1] : undefined ));
         
         let randomDocSnapshot = await getDocs(randomDocQuery);
         // If we're at the end, wrap around
         if (randomDocSnapshot.empty) {
-            randomDocSnapshot = await getDocs(query(songsColl, limit(1)));
+            randomDocSnapshot = await getDocs(query(q, limit(1)));
         }
 
         if (!randomDocSnapshot.empty) {
