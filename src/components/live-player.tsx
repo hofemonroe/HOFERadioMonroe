@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { Radio, Heart, Loader2, AlertCircle, User, PlayCircle, Volume2, VolumeX } from "lucide-react";
+import { Radio, Heart, Loader2, AlertCircle, User, PlayCircle, Volume2, VolumeX, Mic2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
@@ -15,7 +15,6 @@ import { usePlayer } from "@/hooks/use-player";
 export default function LivePlayer() {
   const { 
     currentSong, 
-    isPlaying, 
     progress,
     isLoading,
     error,
@@ -25,8 +24,9 @@ export default function LivePlayer() {
     audioRef,
     toggleMute,
     handleFavoriteClick,
-    handleSeek,
     formatTime,
+    stationId,
+    isPlaying,
   } = usePlayer();
 
   const { toast } = useToast();
@@ -43,7 +43,7 @@ export default function LivePlayer() {
 
   const renderPlayerContent = () => {
     if (isLoading) {
-      return <div className="flex flex-col items-center justify-center h-full min-h-[200px]"><Loader2 className="w-8 h-8 animate-spin" /> <p className="mt-2 text-muted-foreground">Connecting to station...</p></div>;
+      return <div className="flex flex-col items-center justify-center h-full min-h-[200px]"><Loader2 className="w-8 h-8 animate-spin" /> <p className="mt-2 text-muted-foreground">Connecting to {stationId} station...</p></div>;
     }
     if (error) {
       return <div className="flex flex-col items-center justify-center h-full min-h-[200px] text-destructive"><AlertCircle className="w-8 h-8" /> <p className="mt-2 text-center max-w-sm">{error}</p></div>;
@@ -57,24 +57,33 @@ export default function LivePlayer() {
 
     return (
       <div className="flex flex-col">
-        <div className="flex flex-col md:flex-row gap-6">
-            <Image
-              src={currentSong.artistImageUrl || `https://picsum.photos/seed/${currentSong.id}/300/300`}
-              data-ai-hint="abstract album"
-              alt={currentSong.artist}
-              width={200}
-              height={200}
-              className="rounded-lg aspect-square object-cover object-top self-center md:self-start"
-            />
+        <div className="relative flex flex-col md:flex-row gap-6">
+            <div className="relative self-center md:self-start">
+              <Image
+                src={currentSong.artistImageUrl || `https://picsum.photos/seed/${currentSong.id}/300/300`}
+                data-ai-hint="abstract album"
+                alt={currentSong.artist}
+                width={200}
+                height={200}
+                className="rounded-lg aspect-square object-cover object-top"
+              />
+              {isMuted && (
+                <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center rounded-lg">
+                  <VolumeX className="w-12 h-12 text-white/70" />
+                  <span className="mt-2 text-white/70 font-semibold">Muted</span>
+                </div>
+              )}
+            </div>
+
             <div className="flex flex-col flex-1 justify-between gap-4 min-h-[200px]">
               <div>
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-sm text-primary font-semibold">
-                      <Radio className="w-4 h-4" />
-                      <span>LIVE BROADCAST</span>
+                  <div className="flex items-center gap-2 text-sm text-primary font-semibold uppercase">
+                      <Radio className="w-4 h-4 animate-pulse" />
+                      <span>Live on {stationId}</span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm text-muted-foreground hidden md:block">Like to add to your favorites playlist</p>
+                  <div className="flex items-center">
+                    <p className="text-sm text-muted-foreground hidden md:block mr-2">Like to add to your favorites playlist</p>
                     <Button variant="ghost" size="icon" onClick={onFavoriteClick} disabled={isFavoriteLoading || !user}>
                         {isFavoriteLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Heart className={cn("w-5 h-5", isFavorited ? "fill-red-500 text-red-500" : "text-muted-foreground")} />}
                     </Button>
@@ -102,7 +111,7 @@ export default function LivePlayer() {
               </div>
               
               <div className="flex flex-col gap-3">
-                <Slider value={[progress]} max={100} step={1} onValueChange={(value) => handleSeek(value[0])}/>
+                <Slider value={[progress]} max={100} step={1} disabled />
                 <div className="flex justify-between text-xs text-muted-foreground">
                   <span>{formatTime(currentTime)}</span>
                   <span>{formatTime(duration)}</span>
@@ -119,8 +128,6 @@ export default function LivePlayer() {
               </div>
           </div>
         </div>
-        
-        {/* Up Next feature is disabled for live sync mode */}
       </div>
     )
   }
