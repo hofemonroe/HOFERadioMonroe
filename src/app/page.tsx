@@ -19,7 +19,7 @@ const AthleteOfTheWeek = () => (
       <CardContent className="flex flex-col items-center text-center">
         <Image
             src="https://picsum.photos/seed/athlete/300/300"
-            alt="Athlete of the Week"
+            alt="Jamarcus Washington, Athlete of the Week"
             data-ai-hint="football player portrait"
             width={120}
             height={120}
