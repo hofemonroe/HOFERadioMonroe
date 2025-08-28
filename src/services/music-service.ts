@@ -1,7 +1,7 @@
 
 import { db, storage } from '@/lib/firebase';
 import { collection, addDoc, getDocs, doc, getDoc, setDoc, deleteDoc, query, where } from 'firebase/firestore';
-import { ref, uploadBytesResumable, getDownloadURL, uploadBytes } from 'firebase/storage';
+import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
 
 export interface SongMetadata {
   id: string;
@@ -9,6 +9,8 @@ export interface SongMetadata {
   artist: string;
   url: string;
   artistImageUrl?: string;
+  songPath: string;
+  artistImagePath?: string;
 }
 
 const SONGS_COLLECTION = 'songs';
@@ -62,22 +64,25 @@ async function uploadFile(
 export async function uploadSongWithArtistImage(
   songFile: File,
   artistImageFile: File | null,
-  metadata: Omit<SongMetadata, 'id' | 'url' | 'artistImageUrl'>,
+  metadata: Omit<SongMetadata, 'id' | 'url' | 'artistImageUrl' | 'songPath' | 'artistImagePath'>,
   onProgress: (progress: number) => void
 ): Promise<void> {
   const songPath = `${SONGS_COLLECTION}/${songFile.name}_${Date.now()}`;
   const songUrl = await uploadFile(songFile, songPath, onProgress);
 
   let artistImageUrl: string | undefined = undefined;
+  let artistImagePath: string | undefined = undefined;
   if (artistImageFile) {
-    const artistImagePath = `artist-images/${artistImageFile.name}_${Date.now()}`;
+    artistImagePath = `artist-images/${artistImageFile.name}_${Date.now()}`;
     artistImageUrl = await uploadFile(artistImageFile, artistImagePath);
   }
 
   await addDoc(collection(db, SONGS_COLLECTION), {
     ...metadata,
     url: songUrl,
+    songPath: songPath,
     artistImageUrl: artistImageUrl,
+    artistImagePath: artistImagePath,
     fileName: songFile.name,
   });
 }
@@ -97,6 +102,25 @@ export async function getSongs(): Promise<SongMetadata[]> {
   }
 
   return songs;
+}
+
+/**
+ * Deletes a song from Firestore and its associated files from Storage.
+ * @param song The metadata object of the song to delete.
+ */
+export async function deleteSong(song: SongMetadata): Promise<void> {
+  // 1. Delete the Firestore document
+  await deleteDoc(doc(db, SONGS_COLLECTION, song.id));
+
+  // 2. Delete the song file from Storage
+  const songRef = ref(storage, song.songPath);
+  await deleteObject(songRef);
+
+  // 3. Delete the artist image file from Storage, if it exists
+  if (song.artistImagePath) {
+    const imageRef = ref(storage, song.artistImagePath);
+    await deleteObject(imageRef);
+  }
 }
 
 /**
