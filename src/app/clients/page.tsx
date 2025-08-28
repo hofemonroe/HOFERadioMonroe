@@ -4,7 +4,7 @@
 import Header from '@/components/header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Check, Headphones, Mic, Star, Zap } from 'lucide-react';
+import { Check, Headphones, Mic } from 'lucide-react';
 import Link from 'next/link';
 
 const studioTier = {
