@@ -1,6 +1,6 @@
 
 import { db, storage } from '@/lib/firebase';
-import { collection, addDoc, getDocs, doc, getDoc, setDoc, deleteDoc, query, where, updateDoc, increment, getCountFromServer, limit, startAfter, DocumentSnapshot, collectionGroup, writeBatch, orderBy } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, getDoc, setDoc, deleteDoc, query, where, updateDoc, increment, getCountFromServer, limit, startAfter, DocumentSnapshot, collectionGroup, writeBatch, orderBy, documentId } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
 
 export interface SongMetadata {
@@ -146,58 +146,52 @@ export async function getSongsByIds(songIds: string[]): Promise<SongMetadata[]> 
  */
 export async function getRandomSong(excludeIds: string[] = []): Promise<SongMetadata | null> {
     const songsColl = collection(db, SONGS_COLLECTION);
-    
-    // Base query with ordering
-    let q = query(songsColl, orderBy('__name__'));
-    
-    // Add exclusion filter if needed
+    const randomId = doc(collection(db, 'random')).id; // Generate a random document ID
+
+    let q = query(
+        songsColl,
+        where(documentId(), ">=", randomId),
+        orderBy(documentId()),
+        limit(1)
+    );
+
     if (excludeIds.length > 0) {
-        q = query(songsColl, where('__name__', 'not-in', excludeIds), orderBy('__name__'));
+        q = query(
+            songsColl,
+            where(documentId(), 'not-in', excludeIds),
+            where(documentId(), ">=", randomId),
+            orderBy(documentId()),
+            limit(1)
+        );
     }
+    
+    let querySnapshot = await getDocs(q);
 
-    const countSnapshot = await getCountFromServer(q);
-    const count = countSnapshot.data().count;
-
-    if (count === 0) {
-        console.warn("No songs available to select from, or all songs were excluded.");
-        // If all songs are excluded, try to get any random song
+    // If no song is found with an ID >= randomId, wrap around and search from the beginning.
+    if (querySnapshot.empty) {
+        let fallbackQuery = query(
+            songsColl,
+            orderBy(documentId()),
+            limit(1)
+        );
         if (excludeIds.length > 0) {
-            const allSongsSnapshot = await getCountFromServer(collection(db, SONGS_COLLECTION));
-            if (allSongsSnapshot.data().count > 0) {
-                return getRandomSong([]); // Retry without exclusions
-            }
+            fallbackQuery = query(
+                songsColl,
+                where(documentId(), 'not-in', excludeIds),
+                orderBy(documentId()),
+                limit(1)
+            );
         }
+        querySnapshot = await getDocs(fallbackQuery);
+    }
+    
+    if (querySnapshot.empty) {
+        console.warn("No songs available to select from, or all songs were excluded.");
         return null;
     }
-
-    const randomIndex = Math.floor(Math.random() * count);
     
-    let finalQuery = query(q, limit(1));
-    if (randomIndex > 0) {
-        // Fetch the document to start after
-        const cursorQuery = query(q, limit(randomIndex));
-        const cursorSnapshot = await getDocs(cursorQuery);
-        const lastVisible = cursorSnapshot.docs[cursorSnapshot.docs.length - 1];
-        finalQuery = query(q, startAfter(lastVisible), limit(1));
-    }
-    
-    const randomDocSnapshot = await getDocs(finalQuery);
-
-    if (!randomDocSnapshot.empty) {
-        const doc = randomDocSnapshot.docs[0];
-        return { id: doc.id, ...doc.data() } as SongMetadata;
-    } else if (count > 0) {
-        // This case can happen if randomIndex puts us at the very end.
-        // We'll just fetch the first document as a fallback.
-        const fallbackQuery = query(q, limit(1));
-        const fallbackSnapshot = await getDocs(fallbackQuery);
-        if (!fallbackSnapshot.empty) {
-            const doc = fallbackSnapshot.docs[0];
-            return { id: doc.id, ...doc.data() } as SongMetadata;
-        }
-    }
-    
-    return null;
+    const doc = querySnapshot.docs[0];
+    return { id: doc.id, ...doc.data() } as SongMetadata;
 }
 
 
