@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState, ChangeEvent, useCallback } from 'react';
+import { useEffect, useState, ChangeEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
 import { getFavoriteSongs, SongMetadata } from '@/services/music-service';
@@ -15,8 +15,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { ImageCropper } from '@/components/image-cropper';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 export default function ProfilePage() {
   const { user, loading: authLoading, setUser } = useAuth();
@@ -24,7 +22,6 @@ export default function ProfilePage() {
   const [loadingSongs, setLoadingSongs] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
   
-  // Local state for the edit form
   const [displayName, setDisplayName] = useState('');
   const [stagedAvatarFile, setStagedAvatarFile] = useState<File | null>(null);
   const [stagedAvatarUrl, setStagedAvatarUrl] = useState<string | null>(null);
@@ -32,9 +29,6 @@ export default function ProfilePage() {
   const [isSaving, setIsSaving] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
-
-  const [imageToCrop, setImageToCrop] = useState<string | null>(null);
-  const [isCropperOpen, setIsCropperOpen] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -78,27 +72,15 @@ export default function ProfilePage() {
   const handleAvatarChange = (e: ChangeEvent<HTMLInputElement>) => {
     if(e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      const reader = new FileReader();
-      reader.addEventListener('load', () => {
-          setImageToCrop(reader.result as string | null);
-      });
-      reader.readAsDataURL(file);
-      setIsCropperOpen(true);
-      e.target.value = '';
+      setStagedAvatarFile(file);
+      setStagedAvatarUrl(URL.createObjectURL(file));
+      e.target.value = ''; // Clear the input
     }
   }
-
-  const handleCroppedImage = (file: File) => {
-    setStagedAvatarFile(file);
-    setStagedAvatarUrl(URL.createObjectURL(file));
-    setImageToCrop(null);
-    setIsCropperOpen(false);
-  };
 
   const handleProfileSave = async () => {
     if (!user) return;
     
-    // Check if there are actual changes
     if (displayName === (user.displayName || '') && !stagedAvatarFile) {
         setIsEditing(false);
         return;
@@ -111,7 +93,6 @@ export default function ProfilePage() {
         photoFile: stagedAvatarFile
       });
       
-      // CRITICAL: Update the auth context with the fresh user object from the service.
       setUser(updatedUser); 
       
       toast({ title: "Profile Updated", description: "Your changes have been saved." });
@@ -134,7 +115,6 @@ export default function ProfilePage() {
     );
   }
   
-  // Determine the correct avatar URL to display
   const getAvatarSrc = () => {
     if (isEditing && stagedAvatarUrl) {
       return stagedAvatarUrl;
@@ -163,7 +143,6 @@ export default function ProfilePage() {
                   <div className="md:col-span-1 flex flex-col items-center gap-4">
                        <div className="relative group">
                           <Avatar className="h-32 w-32">
-                              {/* Using a key forces React to re-mount the component when the URL changes, solving caching issues. */}
                               <AvatarImage src={getAvatarSrc() || undefined} alt={user.displayName || "User"} key={getAvatarSrc()} />
                               <AvatarFallback>
                                   <UserCircle className="h-20 w-20" />
@@ -240,29 +219,6 @@ export default function ProfilePage() {
           </Card>
         </main>
       </div>
-
-      <Dialog open={isCropperOpen} onOpenChange={(open) => {
-          if (!open) {
-            setImageToCrop(null);
-          }
-          setIsCropperOpen(open);
-        }}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Adjust Profile Picture</DialogTitle>
-          </DialogHeader>
-          {imageToCrop && (
-            <ImageCropper
-              imageSrc={imageToCrop}
-              onCropComplete={handleCroppedImage}
-              onCancel={() => {
-                setIsCropperOpen(false);
-                setImageToCrop(null);
-              }}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
     </>
   );
 }

@@ -43,7 +43,6 @@ export async function updateUserProfile(user: User, payload: ProfileUpdatePayloa
     }
     
     // After updating, we must reload the user object to get the latest state from Firebase servers.
-    // This is the most critical step.
     await auth.currentUser.reload();
 
     // The reloaded user is the source of truth.
