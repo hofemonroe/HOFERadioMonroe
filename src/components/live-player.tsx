@@ -144,7 +144,7 @@ export default function LivePlayer() {
             alt={currentSong.artist}
             width={200}
             height={200}
-            className="rounded-lg aspect-square object-cover self-center md:self-start"
+            className="rounded-lg aspect-square object-cover object-top self-center md:self-start"
           />
           <div className="flex flex-col flex-1 justify-between gap-4 min-h-[200px]">
             <div>
