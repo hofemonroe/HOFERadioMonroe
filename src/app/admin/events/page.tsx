@@ -16,7 +16,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Event, getEvents, createEvent, updateEvent, deleteEvent } from '@/services/event-service';
+import { Event, getEvents, createEvent, updateEvent, deleteEvent, CreatableEvent, UpdatableEvent } from '@/services/event-service';
 import { format } from 'date-fns';
 import { Timestamp } from 'firebase/firestore';
 import Image from 'next/image';
@@ -126,7 +126,7 @@ export default function AdminEventsPage() {
             return;
         }
 
-        const eventData = {
+        const eventData: CreatableEvent = {
             title: formData.get('title') as string,
             date: Timestamp.fromDate(new Date(formData.get('date') as string)),
             time: formData.get('time') as string,
@@ -154,7 +154,7 @@ export default function AdminEventsPage() {
 
         const imageFile = formData.get('image') as File | null;
 
-        const eventData = {
+        const eventData: UpdatableEvent = {
             title: formData.get('title') as string,
             date: Timestamp.fromDate(new Date(formData.get('date') as string)),
             time: formData.get('time') as string,
@@ -302,3 +302,4 @@ export default function AdminEventsPage() {
     );
 }
 
+    

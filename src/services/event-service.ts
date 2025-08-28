@@ -118,3 +118,5 @@ export async function deleteEvent(event: Event): Promise<void> {
     await deleteObject(ref(storage, event.imagePath));
   }
 }
+
+    
