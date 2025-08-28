@@ -77,8 +77,26 @@ function EventList() {
             try {
                 setLoading(true);
                 const fetchedEvents = await getEvents();
-                // Sort by date, upcoming first
-                fetchedEvents.sort((a, b) => a.date.toMillis() - b.date.toMillis());
+                
+                const desiredOrder = ['wossman', 'carroll'];
+
+                fetchedEvents.sort((a, b) => {
+                    const aTitle = a.title.toLowerCase();
+                    const bTitle = b.title.toLowerCase();
+                    
+                    const aIndex = desiredOrder.findIndex(keyword => aTitle.includes(keyword));
+                    const bIndex = desiredOrder.findIndex(keyword => bTitle.includes(keyword));
+
+                    if (aIndex !== -1 && bIndex !== -1) {
+                        if (aIndex !== bIndex) return aIndex - bIndex; // Both are in the desired order
+                    }
+                    if (aIndex !== -1) return -1; // a is in order, b is not
+                    if (bIndex !== -1) return 1;  // b is in order, a is not
+                    
+                    // If neither are in the desired order, sort by date
+                    return a.date.toMillis() - b.date.toMillis();
+                });
+
                 setEvents(fetchedEvents);
             } catch (err) {
                 console.error("Failed to fetch events:", err);
