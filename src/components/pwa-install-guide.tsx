@@ -17,8 +17,8 @@ export default function PwaInstallGuide() {
             <CardContent>
                 <div className="aspect-video overflow-hidden rounded-lg border">
                     <iframe
-                        src="https://www.youtube.com/embed/b-gSivA4-aQ"
-                        title="How to install a PWA on Android and iOS"
+                        src="https://www.youtube.com/embed/O_0x9tVbeP8"
+                        title="How to Install a PWA on your phone"
                         frameBorder="0"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                         allowFullScreen
