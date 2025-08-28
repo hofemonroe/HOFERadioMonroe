@@ -242,18 +242,14 @@ function UploadDashboard() {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead className="hidden md:table-cell">Title</TableHead>
-                                <TableHead className="hidden md:table-cell">Artist</TableHead>
-                                <TableHead className="md:hidden">Song</TableHead>
+                                <TableHead>Song</TableHead>
                                 <TableHead className="text-right">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {songs.map((song) => (
                                 <TableRow key={song.id}>
-                                    <TableCell className="font-medium hidden md:table-cell">{song.title}</TableCell>
-                                    <TableCell className="hidden md:table-cell">{song.artist}</TableCell>
-                                    <TableCell className="font-medium md:hidden">
+                                    <TableCell className="font-medium">
                                         <div>{song.title}</div>
                                         <div className="text-sm text-muted-foreground">{song.artist}</div>
                                     </TableCell>
@@ -332,5 +328,6 @@ export default function UploadPage() {
         </div>
     );
 }
+
 
     
