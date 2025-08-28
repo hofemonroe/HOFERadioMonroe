@@ -41,7 +41,7 @@ export default function Header() {
             <nav className="flex flex-col gap-4 text-lg font-medium mt-8 flex-1">
                 <Link href="/" className="transition-colors hover:text-foreground">Home</Link>
                 <Link href="/events" className="transition-colors hover:text-foreground">Events</Link>
-                <Link href="/clients" className="transition-colors hover:text-foreground">For Clients</Link>
+                <Link href="/clients" className="transition-colors hover:text-foreground">Studio Artist</Link>
                 {user && user.email === ADMIN_EMAIL && (
                     <Link href="/upload" className="transition-colors hover:text-foreground">Admin Upload</Link>
                 )}
@@ -136,7 +136,7 @@ export default function Header() {
             <nav className="hidden md:flex items-center gap-4 text-sm font-medium text-muted-foreground ml-6">
                 <Link href="/" className="transition-colors hover:text-foreground text-primary">Home</Link>
                 <Link href="/events" className="transition-colors hover:text-foreground">Events</Link>
-                <Link href="/clients" className="transition-colors hover:text-foreground">For Clients</Link>
+                <Link href="/clients" className="transition-colors hover:text-foreground">Studio Artist</Link>
             </nav>
         </div>
         
