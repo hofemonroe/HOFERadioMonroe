@@ -4,46 +4,49 @@
 import Header from '@/components/header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Check, Mic, Music, Star } from 'lucide-react';
+import { Check, Headphones, ListMusic, Star, TrendingUp } from 'lucide-react';
 import Link from 'next/link';
 
 const tiers = [
     {
-        name: 'Single Track Spotlight',
-        price: '$50',
+        name: 'Airwave Debut',
+        price: '$75',
         priceDescription: '/per track',
+        icon: Headphones,
         features: [
-            'Guaranteed radio play in rotation for one week',
-            'Feedback from our programming director',
-            'Social media shout-out',
-            'Featured in our "New Music" playlist',
+            'Guaranteed daily radio play for one week',
+            'Song professionally introduced by a HOFE DJ',
+            'Featured on our "Fresh Finds" official playlist',
+            'Social media post announcing your track\'s debut',
         ],
-        cta: 'Submit a Track',
+        cta: 'Debut Your Track',
     },
     {
-        name: 'EP Feature',
-        price: '$150',
-        priceDescription: '/per EP',
+        name: 'Rotation Heavy',
+        price: '$200',
+        priceDescription: '/up to 3 tracks',
+        icon: TrendingUp,
         features: [
-            'Includes everything in the Single Track package',
-            'Three tracks featured in heavy rotation',
-            '15-minute on-air interview segment',
-            'Artist profile on our website for one month',
+            'Includes everything in the Airwave Debut package',
+            'Two tracks featured in heavy rotation for a week',
+            'Artist-recorded intro played before your songs',
+            'Inclusion in our "Weekly Top 10" promotion',
         ],
-        cta: 'Feature Your EP',
+        cta: 'Dominate the Airwaves',
         featured: true,
     },
     {
-        name: 'Artist Takeover',
+        name: 'Playlist Curator',
         price: 'Contact Us',
         priceDescription: '',
+        icon: ListMusic,
         features: [
-            'A dedicated two-hour show hosted by you',
-            'Curate your own playlist and share your story',
-            'Promotional campaign across all our channels',
-            'Studio time and production assistance',
+            'Curate a one-hour playlist of your songs & influences',
+            'Your playlist broadcasted in a primetime slot',
+            'On-air shoutouts promoting your curated hour',
+            'Permanent feature on our website\'s "Curated By" section',
         ],
-        cta: 'Plan Your Takeover',
+        cta: 'Curate a Playlist',
     },
 ];
 
@@ -72,9 +75,7 @@ export default function ClientsPage() {
                             <Card key={tier.name} className={`flex flex-col ${tier.featured ? 'border-primary shadow-primary/20 shadow-md' : 'shadow-sm'}`}>
                                 <CardHeader className="p-4">
                                     <CardTitle className="text-lg flex items-center gap-2">
-                                        {tier.name === 'Single Track Spotlight' && <Music />}
-                                        {tier.name === 'EP Feature' && <Star />}
-                                        {tier.name === 'Artist Takeover' && <Mic />}
+                                         {tier.icon && <tier.icon className="w-5 h-5" />}
                                         {tier.name}
                                     </CardTitle>
                                     <CardDescription>
