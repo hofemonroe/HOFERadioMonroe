@@ -45,13 +45,12 @@ const nonStudioMultiTrack = {
     renewal: '$100/month renewal',
     icon: Headphones,
      features: [
-        'Submit up to 3 tracks to be mixed & mastered to match our sound quality',
+        'Submit up to 3 tracks to be mixed to match our sound quality',
         'Your songs submitted into our radio rotation',
         'Guaranteed radio play for one month',
         'Requires renewal to stay in rotation',
     ],
     cta: 'Contact Our Engineers',
-    featured: true,
 };
 
 const nonStudioSingleTrack = {
@@ -61,13 +60,15 @@ const nonStudioSingleTrack = {
     renewal: '$65/month renewal',
     icon: Headphones,
     features: [
-        'One track mixed & mastered to match our sound quality',
+        'One track mixed to match our sound quality',
         'Your song submitted into our radio rotation',
         'Guaranteed radio play for one month',
         'Requires renewal to stay in rotation after the first month',
     ],
     cta: 'Contact Our Engineers',
 };
+
+const mailtoLink = "mailto:hoferadio@gmail.com?subject=Music%20Submission%20for%20Mixing&body=Please%20provide%20links%20to%20your%20track(s)%20below%20(e.g.,%20Dropbox,%20Google%20Drive).%20We%20will%20reply%20with%20payment%20instructions.%0A%0AFile%20Links%3A%0A1.";
 
 export default function ClientsPage() {
     return (
@@ -150,7 +151,7 @@ export default function ClientsPage() {
                 <section id="non-studio-artists" className="text-center py-12 md:py-20 px-4 border-t">
                     <h2 className="text-3xl font-bold">Non-Studio Artist</h2>
                     <p className="mt-4 max-w-2xl mx-auto text-muted-foreground">
-                        To ensure broadcast quality, all tracks submitted for rotation must be mixed and mastered to match our sound quality by our studio engineers. 
+                        To ensure broadcast quality, all tracks submitted for rotation must be mixed to match our sound quality by our studio engineers. 
                         This is a required first step before your music can be considered for airplay.
                     </p>
                      <div className="grid md:grid-cols-2 gap-10 max-w-4xl mx-auto mt-8">
@@ -179,7 +180,9 @@ export default function ClientsPage() {
                                 </ul>
                             </CardContent>
                             <CardFooter className="p-6">
-                                <Button className="w-full" size="lg">{nonStudioMultiTrack.cta}</Button>
+                                <Link href={mailtoLink} className="w-full">
+                                    <Button className="w-full" size="lg">{nonStudioMultiTrack.cta}</Button>
+                                </Link>
                             </CardFooter>
                         </Card>
 
@@ -208,7 +211,9 @@ export default function ClientsPage() {
                                 </ul>
                             </CardContent>
                             <CardFooter className="p-6">
-                                <Button className="w-full" variant="outline">{nonStudioSingleTrack.cta}</Button>
+                                 <Link href={mailtoLink} className="w-full">
+                                    <Button className="w-full" variant="outline">{nonStudioSingleTrack.cta}</Button>
+                                </Link>
                             </CardFooter>
                         </Card>
                      </div>
