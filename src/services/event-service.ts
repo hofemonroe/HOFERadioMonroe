@@ -78,10 +78,10 @@ export async function updateEvent(
 ): Promise<void> {
     const eventRef = doc(db, EVENTS_COLLECTION, eventId);
     
-    let imageUrl;
-    let imagePath;
+    // Start with the text-based updates
+    const dataToUpdate: { [key: string]: any } = { ...eventData };
 
-    // Check if a new image file is provided.
+    // If a new image is provided, handle the upload and deletion of the old one
     if (newImageFile && newImageFile.size > 0) {
         // Fetch the current event doc to get the old image path for deletion.
         const eventSnap = await getDoc(eventRef);
@@ -98,15 +98,14 @@ export async function updateEvent(
         
         // Upload the new image.
         const newImagePath = `event-images/${Date.now()}_${newImageFile.name}`;
-        imageUrl = await uploadFile(newImageFile, newImagePath, onProgress);
-        imagePath = newImagePath;
+        const newImageUrl = await uploadFile(newImageFile, newImagePath, onProgress);
+        
+        // Add new image details to the update object
+        dataToUpdate.imageUrl = newImageUrl;
+        dataToUpdate.imagePath = newImagePath;
     }
 
-    // Construct the data object for the update.
-    const dataToUpdate: { [key: string]: any } = { ...eventData };
-    if (imageUrl) dataToUpdate.imageUrl = imageUrl;
-    if (imagePath) dataToUpdate.imagePath = imagePath;
-
+    // Perform the update with all changes
     await updateDoc(eventRef, dataToUpdate);
 }
 
