@@ -11,7 +11,7 @@ const threeSongTier = {
     name: 'Multi-Track Rotation',
     price: '$100',
     priceDescription: 'first month',
-    renewal: '$25/month renewal',
+    renewal: '$50/month renewal',
     icon: Music,
     features: [
         'Submit up to 3 of your tracks',
