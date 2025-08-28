@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState, ChangeEvent } from 'react';
+import { useEffect, useState, ChangeEvent, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
 import { getFavoriteSongs, SongMetadata } from '@/services/music-service';
@@ -23,8 +23,12 @@ export default function ProfilePage() {
   const [favoriteSongs, setFavoriteSongs] = useState<SongMetadata[]>([]);
   const [loadingSongs, setLoadingSongs] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
+  
+  // Local state for the edit form
   const [displayName, setDisplayName] = useState('');
-  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [stagedAvatarFile, setStagedAvatarFile] = useState<File | null>(null);
+  const [stagedAvatarUrl, setStagedAvatarUrl] = useState<string | null>(null);
+  
   const [isSaving, setIsSaving] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
@@ -56,15 +60,21 @@ export default function ProfilePage() {
     }
   }, [user]);
 
-  // This effect resets the local form state when editing is cancelled or finished.
-  useEffect(() => {
-    if (!isEditing && user) {
-        setDisplayName(user.displayName || '');
-        setAvatarFile(null); // Clear the staged file
-    }
-  }, [isEditing, user]);
+  const openEditor = () => {
+    if (!user) return;
+    setDisplayName(user.displayName || '');
+    setStagedAvatarFile(null);
+    setStagedAvatarUrl(null);
+    setIsEditing(true);
+  }
 
-
+  const handleCancelEdit = () => {
+    setIsEditing(false);
+    setDisplayName(user?.displayName || '');
+    setStagedAvatarFile(null);
+    setStagedAvatarUrl(null);
+  };
+  
   const handleAvatarChange = (e: ChangeEvent<HTMLInputElement>) => {
     if(e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
@@ -79,7 +89,8 @@ export default function ProfilePage() {
   }
 
   const handleCroppedImage = (file: File) => {
-    setAvatarFile(file);
+    setStagedAvatarFile(file);
+    setStagedAvatarUrl(URL.createObjectURL(file));
     setImageToCrop(null);
     setIsCropperOpen(false);
   };
@@ -87,7 +98,8 @@ export default function ProfilePage() {
   const handleProfileSave = async () => {
     if (!user) return;
     
-    if (displayName === user.displayName && !avatarFile) {
+    // Check if there are actual changes
+    if (displayName === user.displayName && !stagedAvatarFile) {
         setIsEditing(false);
         return;
     }
@@ -96,8 +108,10 @@ export default function ProfilePage() {
     try {
       const updatedUser = await updateUserProfile(user, {
         displayName: displayName,
-        photoFile: avatarFile
+        photoFile: stagedAvatarFile
       });
+      // This is the key: update the user context with the return value
+      // which has the new, correct photoURL.
       setUser(updatedUser); 
       toast({ title: "Profile Updated", description: "Your changes have been saved." });
       setIsEditing(false);
@@ -108,10 +122,6 @@ export default function ProfilePage() {
       setIsSaving(false);
     }
   };
-  
-  const handleCancelEdit = () => {
-    setIsEditing(false);
-  };
 
   if (authLoading || !user) {
     return (
@@ -121,7 +131,13 @@ export default function ProfilePage() {
     );
   }
   
-  const currentAvatar = avatarFile ? URL.createObjectURL(avatarFile) : user.photoURL;
+  // Determine the correct avatar URL to display
+  const getAvatarSrc = () => {
+    if (isEditing && stagedAvatarUrl) {
+      return stagedAvatarUrl;
+    }
+    return user.photoURL;
+  }
 
   return (
     <>
@@ -133,7 +149,7 @@ export default function ProfilePage() {
                   <div className="flex justify-between items-center">
                       <CardTitle className="text-3xl">Your Profile</CardTitle>
                       {!isEditing && (
-                        <Button variant="outline" size="icon" onClick={() => setIsEditing(true)}>
+                        <Button variant="outline" size="icon" onClick={openEditor}>
                             <Edit className="w-5 h-5" />
                             <span className="sr-only">Edit Profile</span>
                         </Button>
@@ -144,7 +160,7 @@ export default function ProfilePage() {
                   <div className="md:col-span-1 flex flex-col items-center gap-4">
                        <div className="relative group">
                           <Avatar className="h-32 w-32">
-                              <AvatarImage src={currentAvatar || undefined} alt={user.displayName || "User"} />
+                              <AvatarImage src={getAvatarSrc() || undefined} alt={user.displayName || "User"} key={getAvatarSrc()} />
                               <AvatarFallback>
                                   <UserCircle className="h-20 w-20" />
                               </AvatarFallback>
@@ -160,7 +176,7 @@ export default function ProfilePage() {
                           <div className="w-full space-y-2 text-left">
                               <Label htmlFor="displayName">Display Name</Label>
                               <Input id="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} disabled={isSaving}/>
-                              <div className="flex flex-col gap-2">
+                              <div className="flex flex-col gap-2 pt-2">
                                 <Button onClick={handleProfileSave} className="w-full" disabled={isSaving}>
                                     {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
                                     Save Changes

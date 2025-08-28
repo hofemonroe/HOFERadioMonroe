@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Upload, Music, Loader2 } from 'lucide-react';
+import { Upload, Music, Loader2, Image as ImageIcon } from 'lucide-react';
 import Header from '@/components/header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,14 +10,17 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
-import { uploadSong, type SongMetadata } from '@/services/music-service';
+import { uploadSongWithArtistImage, type SongMetadata } from '@/services/music-service';
 import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 
 const ADMIN_EMAIL = "admin@hofe.radio";
 
 function UploadDashboard() {
-  const [file, setFile] = useState<File | null>(null);
+  const [songFile, setSongFile] = useState<File | null>(null);
+  const [artistImageFile, setArtistImageFile] = useState<File | null>(null);
+  const [artistImagePreview, setArtistImagePreview] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [artist, setArtist] = useState('');
   const [isUploading, setIsUploading] = useState(false);
@@ -35,29 +38,39 @@ function UploadDashboard() {
     }
   }, [user, loading, router, toast]);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleSongFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
-      setFile(e.target.files[0]);
+      setSongFile(e.target.files[0]);
     }
   };
+
+  const handleArtistImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+        const file = e.target.files[0];
+        setArtistImageFile(file);
+        setArtistImagePreview(URL.createObjectURL(file));
+    }
+  }
   
   const resetForm = () => {
-      setFile(null);
+      setSongFile(null);
+      setArtistImageFile(null);
+      setArtistImagePreview(null);
       setTitle('');
       setArtist('');
-      const fileInput = document.getElementById('audio-file') as HTMLInputElement;
-      if (fileInput) {
-        fileInput.value = '';
-      }
+      const songFileInput = document.getElementById('audio-file') as HTMLInputElement;
+      if (songFileInput) songFileInput.value = '';
+      const artistImageInput = document.getElementById('artist-image-file') as HTMLInputElement;
+      if (artistImageInput) artistImageInput.value = '';
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!file || !title || !artist) {
+    if (!songFile || !title || !artist) {
       toast({
         variant: 'destructive',
         title: 'Missing fields',
-        description: 'Please fill out all fields and select a file.',
+        description: 'Please fill out song title, artist name, and select a song file.',
       });
       return;
     }
@@ -65,11 +78,10 @@ function UploadDashboard() {
     setIsUploading(true);
     setUploadProgress(0);
     
-    const fileToUpload = file;
     const metadata: Omit<SongMetadata, 'url' | 'id'> = { title, artist };
 
     try {
-      await uploadSong(fileToUpload, metadata, (progress) => {
+      await uploadSongWithArtistImage(songFile, artistImageFile, metadata, (progress) => {
         setUploadProgress(progress);
       });
       toast({
@@ -122,7 +134,8 @@ function UploadDashboard() {
                     />
                 </div>
                 <div className="space-y-2">
-                    <Label htmlFor="artist">Artist Name</Label>                    <Input
+                    <Label htmlFor="artist">Artist Name</Label>
+                    <Input
                         id="artist"
                         placeholder="e.g., DJ Electron"
                         value={artist}
@@ -131,14 +144,31 @@ function UploadDashboard() {
                     />
                 </div>
                 <div className="space-y-2">
-                    <Label htmlFor="audio-file">Audio File</Label>                    <Input
+                    <Label htmlFor="audio-file">Audio File (Required)</Label>
+                    <Input
                         id="audio-file"
                         type="file"
                         accept="audio/*"
-                        onChange={handleFileChange}
+                        onChange={handleSongFileChange}
                         disabled={isUploading}
                     />
                 </div>
+                <div className="space-y-2">
+                    <Label htmlFor="artist-image-file">Artist Image (Optional)</Label>
+                    <Input
+                        id="artist-image-file"
+                        type="file"
+                        accept="image/*"
+                        onChange={handleArtistImageFileChange}
+                        disabled={isUploading}
+                    />
+                </div>
+                {artistImagePreview && (
+                    <div className="flex flex-col items-center">
+                        <Label className="mb-2">Artist Image Preview</Label>
+                        <Image src={artistImagePreview} alt="Artist preview" width={100} height={100} className="rounded-md object-cover aspect-square"/>
+                    </div>
+                )}
                 {isUploading && (
                     <div className="space-y-2">
                         <Label>Upload Progress</Label>

@@ -1,67 +1,87 @@
 
 import { db, storage } from '@/lib/firebase';
 import { collection, addDoc, getDocs, doc, getDoc, setDoc, deleteDoc, query, where } from 'firebase/firestore';
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
+import { ref, uploadBytesResumable, getDownloadURL, uploadBytes } from 'firebase/storage';
 
 export interface SongMetadata {
   id: string;
   title: string;
   artist: string;
   url: string;
+  artistImageUrl?: string;
 }
 
 const SONGS_COLLECTION = 'songs';
-// It's good practice to have a top-level collection for users
-// to store user-specific data that isn't directly related to auth.
 const USERS_COLLECTION = 'users';
 const FAVORITES_COLLECTION = 'favorites';
 
 /**
- * Uploads a song to Firebase Storage and saves its metadata to Firestore.
- * @param file The audio file to upload.
- * @param metadata The song's metadata (title, artist).
- * @param onProgress A callback function to report upload progress.
- * @returns A promise that resolves to the download URL of the uploaded song.
+ * Uploads a file to a specified path in Firebase Storage.
+ * This is a generic helper to reduce code duplication.
  */
-export async function uploadSong(
-  file: File, 
-  metadata: Omit<SongMetadata, 'id' | 'url'>,
-  onProgress: (progress: number) => void
+async function uploadFile(
+  file: File,
+  path: string,
+  onProgress?: (progress: number) => void
 ): Promise<string> {
-  return new Promise((resolve, reject) => {
-    if (!file) {
-      return reject(new Error('No file provided for upload.'));
-    }
+    return new Promise((resolve, reject) => {
+        const storageRef = ref(storage, path);
+        const uploadTask = uploadBytesResumable(storageRef, file);
 
-    const storageRef = ref(storage, `${SONGS_COLLECTION}/${file.name}_${Date.now()}`);
-    const uploadTask = uploadBytesResumable(storageRef, file);
+        uploadTask.on('state_changed',
+            (snapshot) => {
+                const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+                if (onProgress) onProgress(progress);
+            },
+            (error) => {
+                console.error("Upload failed:", error);
+                reject(error);
+            },
+            async () => {
+                try {
+                    const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
+                    resolve(downloadURL);
+                } catch (error) {
+                    console.error("Failed to get download URL:", error);
+                    reject(error);
+                }
+            }
+        );
+    });
+}
 
-    uploadTask.on('state_changed',
-      (snapshot) => {
-        const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-        onProgress(progress);
-      },
-      (error) => {
-        console.error("Upload failed:", error);
-        reject(error);
-      },
-      async () => {
-        try {
-          const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-          await addDoc(collection(db, SONGS_COLLECTION), {
-            ...metadata,
-            url: downloadURL,
-            fileName: uploadTask.snapshot.ref.name,
-          });
-          resolve(downloadURL);
-        } catch (error) {
-          console.error("Failed to get download URL or save metadata:", error);
-          reject(error);
-        }
-      }
-    );
+
+/**
+ * Uploads a song and its optional artist image.
+ * @param songFile The audio file to upload.
+ * @param artistImageFile The optional image file for the artist.
+ * @param metadata The song's metadata (title, artist).
+ * @param onProgress A callback function to report song upload progress.
+ * @returns A promise that resolves when the upload is complete.
+ */
+export async function uploadSongWithArtistImage(
+  songFile: File,
+  artistImageFile: File | null,
+  metadata: Omit<SongMetadata, 'id' | 'url' | 'artistImageUrl'>,
+  onProgress: (progress: number) => void
+): Promise<void> {
+  const songPath = `${SONGS_COLLECTION}/${songFile.name}_${Date.now()}`;
+  const songUrl = await uploadFile(songFile, songPath, onProgress);
+
+  let artistImageUrl: string | undefined = undefined;
+  if (artistImageFile) {
+    const artistImagePath = `artist-images/${artistImageFile.name}_${Date.now()}`;
+    artistImageUrl = await uploadFile(artistImageFile, artistImagePath);
+  }
+
+  await addDoc(collection(db, SONGS_COLLECTION), {
+    ...metadata,
+    url: songUrl,
+    artistImageUrl: artistImageUrl,
+    fileName: songFile.name,
   });
 }
+
 
 /**
  * Fetches all songs from the Firestore database.
