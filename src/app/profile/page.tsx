@@ -15,6 +15,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { ImageCropper } from '@/components/image-cropper';
 
 export default function ProfilePage() {
   const { user, loading: authLoading, setUser } = useAuth();
@@ -24,9 +26,10 @@ export default function ProfilePage() {
   
   const [displayName, setDisplayName] = useState('');
   const [stagedAvatarFile, setStagedAvatarFile] = useState<File | null>(null);
-  const [stagedAvatarUrl, setStagedAvatarUrl] = useState<string | null>(null);
   
   const [isSaving, setIsSaving] = useState(false);
+  const [isCropperOpen, setCropperOpen] = useState(false);
+  const [cropperImageSrc, setCropperImageSrc] = useState<string | null>(null);
   const router = useRouter();
   const { toast } = useToast();
 
@@ -58,7 +61,7 @@ export default function ProfilePage() {
     if (!user) return;
     setDisplayName(user.displayName || '');
     setStagedAvatarFile(null);
-    setStagedAvatarUrl(null);
+    setCropperImageSrc(null);
     setIsEditing(true);
   }
 
@@ -66,14 +69,18 @@ export default function ProfilePage() {
     setIsEditing(false);
     setDisplayName(user?.displayName || '');
     setStagedAvatarFile(null);
-    setStagedAvatarUrl(null);
+    setCropperImageSrc(null);
   };
   
   const handleAvatarFileSelect = (e: ChangeEvent<HTMLInputElement>) => {
     if(e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      setStagedAvatarFile(file);
-      setStagedAvatarUrl(URL.createObjectURL(file));
+      const reader = new FileReader();
+      reader.onload = () => {
+        setCropperImageSrc(reader.result as string);
+        setCropperOpen(true);
+      };
+      reader.readAsDataURL(file);
     }
   }
 
@@ -92,6 +99,8 @@ export default function ProfilePage() {
         photoFile: stagedAvatarFile
       });
       
+      // The useAuth hook will eventually get the updated user from its onAuthStateChanged listener
+      // but we can update it here preemptively for a faster UI change.
       setUser(updatedUser); 
       
       toast({ title: "Profile Updated", description: "Your changes have been saved." });
@@ -102,9 +111,33 @@ export default function ProfilePage() {
     } finally {
       setIsSaving(false);
       setStagedAvatarFile(null);
-      setStagedAvatarUrl(null);
+      setCropperImageSrc(null);
     }
   };
+  
+  const handleCropComplete = (croppedFile: File) => {
+    setStagedAvatarFile(croppedFile);
+    setCropperOpen(false);
+    handleProfileSave(); // This feels wrong, we should combine saves
+  };
+
+  const onCropComplete = async (croppedFile: File) => {
+    if (!user) return;
+    setCropperOpen(false);
+    setIsSaving(true);
+    try {
+      const updatedUser = await updateUserProfile(user, { photoFile: croppedFile });
+      setUser(updatedUser); 
+      toast({ title: "Avatar Updated", description: "Your new avatar has been saved." });
+    } catch(error) {
+      console.error("Failed to update avatar", error);
+      toast({ variant: 'destructive', title: "Update Failed", description: "Could not save your new avatar." });
+    } finally {
+      setIsSaving(false);
+      setCropperImageSrc(null);
+    }
+  };
+
 
   if (authLoading || !user) {
     return (
@@ -115,7 +148,7 @@ export default function ProfilePage() {
   }
   
   const getAvatarSrc = () => {
-    if (isEditing && stagedAvatarUrl) return stagedAvatarUrl;
+    if (isEditing && cropperImageSrc) return cropperImageSrc;
     return user.photoURL;
   }
 
@@ -140,7 +173,7 @@ export default function ProfilePage() {
                   <div className="md:col-span-1 flex flex-col items-center gap-4">
                        <div className="relative group">
                           <Avatar className="h-32 w-32">
-                              <AvatarImage src={getAvatarSrc() || undefined} alt={user.displayName || "User"} key={getAvatarSrc()} />
+                              <AvatarImage src={user.photoURL || undefined} alt={user.displayName || "User"} key={user.photoURL} />
                               <AvatarFallback>
                                   <UserCircle className="h-20 w-20" />
                               </AvatarFallback>
@@ -153,15 +186,17 @@ export default function ProfilePage() {
                           )}
                       </div>
                       {isEditing ? (
-                          <div className="w-full space-y-2 text-left">
-                              <Label htmlFor="displayName">Display Name</Label>
-                              <Input id="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} disabled={isSaving}/>
+                          <div className="w-full space-y-4 text-left">
+                              <div className="space-y-2">
+                                <Label htmlFor="displayName">Display Name</Label>
+                                <Input id="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} disabled={isSaving}/>
+                              </div>
                               <div className="flex flex-col gap-2 pt-2">
                                 <Button onClick={handleProfileSave} className="w-full" disabled={isSaving}>
                                     {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
                                     Save Changes
                                 </Button>
-                                <Button variant="ghost" onClick={handleCancelEdit} disabled={isSaving}>Cancel</Button>
+                                <Button variant="ghost" onClick={handleCancelEdit} disabled={isSaving}>Done</Button>
                               </div>
                           </div>
                       ) : (
@@ -216,6 +251,24 @@ export default function ProfilePage() {
           </Card>
         </main>
       </div>
+
+       <Dialog open={isCropperOpen} onOpenChange={setCropperOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Crop Your Avatar</DialogTitle>
+          </DialogHeader>
+          {cropperImageSrc && (
+            <ImageCropper 
+              imageSrc={cropperImageSrc}
+              onCropComplete={onCropComplete}
+              onCancel={() => {
+                setCropperOpen(false);
+                setCropperImageSrc(null);
+              }}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
