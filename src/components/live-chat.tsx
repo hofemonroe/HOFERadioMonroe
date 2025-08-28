@@ -19,37 +19,6 @@ type Message = {
 };
 
 const chatRooms = {
-    chill: {
-        name: 'Chill Vibes',
-        messages: [
-            { user: "Luna", avatar: "https://picsum.photos/id/1011/50/50", text: "Perfect study beats right now." },
-            { user: "Ravi", avatar: "https://picsum.photos/id/1027/50/50", text: "Yeah, super relaxed. Anyone know this track?" },
-        ]
-    },
-    hiphop: {
-        name: 'Hip-Hop Central',
-        messages: [
-            { user: "B-Boy", avatar: "https://picsum.photos/id/237/50/50", text: "This beat is sick! 🎤" },
-            { user: "DJ Electron", isBroadcaster: true, avatar: "https://picsum.photos/id/1/50/50", text: "Old school classic coming up next!" },
-            { user: "FlyGirl", avatar: "https://picsum.photos/id/239/50/50", text: "Yesss, can't wait." },
-        ]
-    },
-    house: {
-        name: 'House Party',
-        messages: [
-            { user: "Marco", avatar: "https://picsum.photos/id/1005/50/50", text: "Turn it up! 🕺💃" },
-            { user: "Zoe", avatar: "https://picsum.photos/id/1012/50/50", text: "This is my weekend anthem!" },
-        ]
-    },
-    requests: {
-        name: 'Request Line',
-        messages: [
-            { user: "Carlos", avatar: "https://picsum.photos/id/1015/50/50", text: "Can you play something by Groove Theory?" },
-            { user: "DJ Electron", isBroadcaster: true, avatar: "https://picsum.photos/id/1/50/50", text: "Good choice! I'll see if I can slot it in." },
-        ]
-    },
-    parties: { name: 'Parties', messages: [{ user: "PartyGoer", avatar: "https://picsum.photos/id/401/50/50", text: "Any parties this weekend?" }] },
-    clubs: { name: 'Clubs', messages: [{ user: "Clubber", avatar: "https://picsum.photos/id/402/50/50", text: "What's the move tonight?" }] },
     southside: { name: 'Southside Monroe', messages: [{ user: "User1", avatar: "https://picsum.photos/id/301/50/50", text: "Replying from the Southside!" }] },
     eastside: { name: 'Eastside Monroe', messages: [{ user: "User2", avatar: "https://picsum.photos/id/302/50/50", text: "Eastside in the house." }] },
     westmonroe: { name: 'West Monroe', messages: [{ user: "User3", avatar: "https://picsum.photos/id/303/50/50", text: "Go Rebels!" }] },
@@ -61,6 +30,7 @@ const chatRooms = {
     neville: { name: 'Neville', messages: [{ user: "User9", avatar: "https://picsum.photos/id/309/50/50", text: "Tiger pride!" }] },
     ouachita: { name: 'Ouachita', messages: [{ user: "User10", avatar: "https://picsum.photos/id/310/50/50", text: "Let's go Lions!" }] },
     sterlington: { name: 'Sterlington', messages: [{ user: "User11", avatar: "https://picsum.photos/id/311/50/50", text: "Panther pride checking in!" }] },
+    ocs: { name: 'OCS', messages: [{ user: "EagleFan", avatar: "https://picsum.photos/id/312/50/50", text: "Go Eagles!" }] },
 };
 
 const ChatRoom: FC<{ initialMessages: Message[] }> = ({ initialMessages }) => {
@@ -125,9 +95,9 @@ export default function LiveChat() {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex-1 flex flex-col gap-4 overflow-hidden">
-        <Tabs defaultValue="chill" className="flex flex-col flex-1 h-full overflow-hidden">
+        <Tabs defaultValue="southside" className="flex flex-col flex-1 h-full overflow-hidden">
             <ScrollArea>
-              <TabsList className="grid w-full grid-cols-3 md:grid-cols-6 h-auto">
+              <TabsList className="grid w-full grid-cols-3 md:grid-cols-4 lg:grid-cols-6 h-auto">
                   {Object.entries(chatRooms).map(([key, room]) => (
                       <TabsTrigger key={key} value={key}>{room.name}</TabsTrigger>
                   ))}
