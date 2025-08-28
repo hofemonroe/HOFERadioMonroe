@@ -10,7 +10,8 @@ import Link from 'next/link';
 const threeSongTier = {
     name: 'Multi-Track Rotation',
     price: '$100',
-    priceDescription: '/month',
+    priceDescription: 'first month',
+    renewal: '$25/month renewal',
     icon: Music,
     features: [
         'Submit up to 3 of your tracks',
@@ -25,7 +26,8 @@ const threeSongTier = {
 const singleSongTier = {
     name: 'Single Track Focus',
     price: '$50',
-    priceDescription: '/month',
+    priceDescription: 'first month',
+    renewal: '$25/month renewal',
     icon: Mic,
     features: [
         'Submit 1 of your feature tracks',
@@ -77,7 +79,9 @@ export default function ClientsPage() {
                                 </CardTitle>
                                 <CardDescription>
                                     <span className="text-3xl font-bold">{threeSongTier.price}</span>
-                                    <span className="text-sm text-muted-foreground">{threeSongTier.priceDescription}</span>
+                                    <span className="text-sm text-muted-foreground"> {threeSongTier.priceDescription}</span>
+                                    <br/>
+                                     <span className="font-semibold">{threeSongTier.renewal}</span>
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="flex-1 p-6 pt-0">
@@ -104,7 +108,9 @@ export default function ClientsPage() {
                                 </CardTitle>
                                 <CardDescription>
                                     <span className="text-3xl font-bold">{singleSongTier.price}</span>
-                                    <span className="text-sm text-muted-foreground">{singleSongTier.priceDescription}</span>
+                                    <span className="text-sm text-muted-foreground"> {singleSongTier.priceDescription}</span>
+                                    <br/>
+                                     <span className="font-semibold">{singleSongTier.renewal}</span>
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="flex-1 p-6 pt-0">
