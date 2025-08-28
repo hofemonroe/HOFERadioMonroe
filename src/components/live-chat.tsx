@@ -19,13 +19,13 @@ type Message = {
 };
 
 const chatRooms = {
+    wossman: { name: 'Wossman', messages: [{ user: "User6", avatar: "https://picsum.photos/id/306/50/50", text: "Wildcat nation!" }] },
+    carroll: { name: 'Carroll', messages: [{ user: "User7", avatar: "https://picsum.photos/id/307/50/50", text: "Go Bulldogs!" }] },
     southside: { name: 'Southside Monroe', messages: [{ user: "User1", avatar: "https://picsum.photos/id/301/50/50", text: "Replying from the Southside!" }] },
     eastside: { name: 'Eastside Monroe', messages: [{ user: "User2", avatar: "https://picsum.photos/id/302/50/50", text: "Eastside in the house." }] },
     westmonroe: { name: 'West Monroe', messages: [{ user: "User3", avatar: "https://picsum.photos/id/303/50/50", text: "Go Rebels!" }] },
     northmonroe: { name: 'North Monroe', messages: [{ user: "User4", avatar: "https://picsum.photos/id/304/50/50", text: "Chilling in North Monroe." }] },
     westouachita: { name: 'West Ouachita', messages: [{ user: "User5", avatar: "https://picsum.photos/id/305/50/50", text: "Listening from West Ouachita." }] },
-    wossman: { name: 'Wossman', messages: [{ user: "User6", avatar: "https://picsum.photos/id/306/50/50", text: "Wildcat nation!" }] },
-    carroll: { name: 'Carroll', messages: [{ user: "User7", avatar: "https://picsum.photos/id/307/50/50", text: "Go Bulldogs!" }] },
     richwood: { name: 'Richwood', messages: [{ user: "User8", avatar: "https://picsum.photos/id/308/50/50", text: "Rams in the chat." }] },
     neville: { name: 'Neville', messages: [{ user: "User9", avatar: "https://picsum.photos/id/309/50/50", text: "Tiger pride!" }] },
     ouachita: { name: 'Ouachita', messages: [{ user: "User10", avatar: "https://picsum.photos/id/310/50/50", text: "Let's go Lions!" }] },
@@ -97,7 +97,7 @@ export default function LiveChat() {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex-1 flex flex-col gap-4 overflow-hidden">
-        <Tabs defaultValue="southside" className="flex flex-col flex-1 h-full overflow-hidden">
+        <Tabs defaultValue="wossman" className="flex flex-col flex-1 h-full overflow-hidden">
             <ScrollArea>
                <TabsList className="flex flex-wrap h-auto justify-center">
                   {Object.entries(chatRooms).map(([key, room]) => (
