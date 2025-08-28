@@ -14,11 +14,12 @@ interface ImageCropperProps {
   onCancel: () => void;
 }
 
-// Function to convert canvas data to a file
+// Function to convert canvas data to a file, now correctly handling the async operation.
 async function canvasToFile(canvas: HTMLCanvasElement, fileName: string): Promise<File | null> {
     return new Promise(resolve => {
         canvas.toBlob(blob => {
             if (!blob) {
+                console.error('Canvas blob creation failed');
                 resolve(null);
                 return;
             }
@@ -60,32 +61,37 @@ export function ImageCropper({ imageSrc, onCropComplete, onCancel }: ImageCroppe
     const scaleX = image.naturalWidth / image.width;
     const scaleY = image.naturalHeight / image.height;
 
-    canvas.width = crop.width * scaleX;
-    canvas.height = crop.height * scaleY;
+    // Set canvas dimensions based on the crop size
+    const cropWidth = Math.floor(crop.width * scaleX);
+    const cropHeight = Math.floor(crop.height * scaleY);
+    
+    canvas.width = cropWidth;
+    canvas.height = cropHeight;
     
     const ctx = canvas.getContext('2d');
     if (!ctx) {
         throw new Error('No 2d context');
     }
-
-    const ancherX = canvas.width / 2;
-    const ancherY = canvas.height / 2;
     
-    ctx.translate(ancherX, ancherY);
+    // Clear canvas and apply transformations
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.translate(canvas.width / 2, canvas.height / 2);
     ctx.rotate(rotation * Math.PI / 180);
-    ctx.translate(-ancherX, -ancherY);
+    ctx.scale(scale, scale);
+    ctx.translate(-canvas.width / 2, -canvas.height / 2);
 
+    // Draw the image with all transformations
     ctx.drawImage(
-        image,
-        crop.x * scaleX,
-        crop.y * scaleY,
-        crop.width * scaleX,
-        crop.height * scaleY,
-        0,
-        0,
-        canvas.width,
-        canvas.height
+      image,
+      -((image.width / 2) - (crop.x * scaleX) - (cropWidth / 2)),
+      -((image.height / 2) - (crop.y * scaleY) - (cropHeight / 2)),
+      image.width,
+      image.height
     );
+    
+    // Reset transformations
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+
 
     const file = await canvasToFile(canvas, 'new-avatar.png');
     if (file) {
