@@ -26,7 +26,6 @@ export default function LivePlayer() {
   const { toast } = useToast();
   const { user } = useAuth();
 
-  // Effect to fetch initial songs
   useEffect(() => {
     const fetchSongs = async () => {
       setIsLoading(true);
@@ -35,49 +34,42 @@ export default function LivePlayer() {
         const fetchedSongs = await getSongs();
         if (fetchedSongs.length === 0) {
           setError("No songs in library. Please upload songs via the admin page.");
-          toast({
-            variant: "destructive",
-            title: "No songs in library",
-            description: "Please upload songs on the admin upload page.",
-          });
         } else {
           setSongs(fetchedSongs);
-          // Set a random song initially
           setCurrentSong(fetchedSongs[Math.floor(Math.random() * fetchedSongs.length)]);
         }
       } catch (e) {
         console.error("Failed to fetch songs:", e);
         setError("Could not fetch song library. Check backend permissions.");
-        toast({
-            variant: "destructive",
-            title: "Failed to load music",
-            description: "Could not fetch song library. Check Firestore rules.",
-        });
       } finally {
         setIsLoading(false);
       }
     };
     fetchSongs();
-  }, [toast]);
+  }, []);
 
-  // Effect to handle audio playback logic
   useEffect(() => {
     const audio = audioRef.current;
-    if (audio) {
-      if (isPlaying) {
-        audio.play().catch(e => {
-          console.error("Audio play failed:", e);
-          toast({ variant: 'destructive', title: 'Playback Error', description: 'Could not play audio.'})
-          setIsPlaying(false);
-        });
-      } else {
-        audio.pause();
-      }
+    if (!audio) return;
+
+    if (isPlaying) {
+      audio.play().catch(e => {
+        console.error("Audio play failed:", e);
+        // This toast can be annoying if it pops up on every song change, so let's keep it minimal.
+      });
+    } else {
+      audio.pause();
     }
-  }, [isPlaying, currentSong, toast]);
+  }, [isPlaying]);
+  
+  useEffect(() => {
+    if (isPlaying && audioRef.current) {
+        // if we change the song while it's playing, play the new one.
+        audioRef.current.play().catch(console.error);
+    }
+  }, [currentSong, isPlaying]);
 
 
-  // Effect to check favorite status
   useEffect(() => {
     const checkFavorite = async () => {
       if (user && currentSong) {
@@ -101,8 +93,6 @@ export default function LivePlayer() {
         } while (songs.length > 1 && nextSong.id === currentSong?.id);
         
         setCurrentSong(nextSong);
-        setProgress(0);
-        setIsPlaying(shouldKeepPlaying);
     }
   };
 
@@ -148,8 +138,12 @@ export default function LivePlayer() {
     if (isLoading) {
       return <div className="flex flex-col items-center justify-center h-full min-h-[200px]"><Loader2 className="w-8 h-8 animate-spin" /> <p className="mt-2 text-muted-foreground">Loading station...</p></div>;
     }
-    if (error || !currentSong) {
-        return <div className="flex flex-col items-center justify-center h-full min-h-[200px] text-destructive"><AlertCircle className="w-8 h-8" /> <p className="mt-2">{error || "Station is offline"}</p></div>;
+    if (error) {
+        return <div className="flex flex-col items-center justify-center h-full min-h-[200px] text-destructive"><AlertCircle className="w-8 h-8" /> <p className="mt-2 text-center max-w-sm">{error}</p></div>;
+    }
+    if (!currentSong) {
+      // This state happens briefly between loading and song selection
+      return <div className="flex flex-col items-center justify-center h-full min-h-[200px]"><Loader2 className="w-8 h-8 animate-spin" /> <p className="mt-2 text-muted-foreground">Selecting track...</p></div>;
     }
     
     const duration = audioRef.current?.duration ?? 0;
@@ -157,22 +151,6 @@ export default function LivePlayer() {
 
     return (
       <div className="flex flex-col md:flex-row gap-6">
-          {/* This is the crucial change: Only render the audio element when we have a valid song URL */}
-          {currentSong && currentSong.url && (
-              <audio 
-                ref={audioRef}
-                key={currentSong.id} 
-                src={currentSong.url} 
-                crossOrigin="anonymous" 
-                onTimeUpdate={handleTimeUpdate}
-                onEnded={handleSongEnd}
-                onLoadedData={() => {
-                  if (isPlaying) {
-                    audioRef.current?.play().catch(console.error);
-                  }
-                }}
-              />
-          )}
           <Image
             src={`https://picsum.photos/seed/${currentSong.id}/300/300`}
             data-ai-hint="abstract album"
@@ -232,6 +210,22 @@ export default function LivePlayer() {
   return (
     <Card className="w-full overflow-hidden border-2 border-primary/20 shadow-lg shadow-primary/10">
       <CardContent className="p-4 md:p-6">
+        {/* We only render the audio element when we have a valid song URL */}
+        {currentSong?.url && (
+            <audio 
+              ref={audioRef}
+              key={currentSong.id} // This is crucial to force re-render on song change
+              src={currentSong.url} 
+              crossOrigin="anonymous" 
+              onTimeUpdate={handleTimeUpdate}
+              onEnded={handleSongEnd}
+              onCanPlayThrough={() => {
+                  if (isPlaying) {
+                      audioRef.current?.play().catch(console.error);
+                  }
+              }}
+            />
+        )}
         {renderPlayerState()}
       </CardContent>
     </Card>
