@@ -40,7 +40,7 @@ export default function Header() {
         <div className="flex flex-col h-full">
             <nav className="flex flex-col gap-4 text-lg font-medium mt-8 flex-1">
                 <Link href="/" className="transition-colors hover:text-foreground">Home</Link>
-                <Link href="#" className="transition-colors hover:text-foreground text-muted-foreground">Browse</Link>
+                <Link href="/events" className="transition-colors hover:text-foreground">Events</Link>
                 <Link href="/clients" className="transition-colors hover:text-foreground">For Clients</Link>
                 {user && user.email === ADMIN_EMAIL && (
                     <Link href="/upload" className="transition-colors hover:text-foreground">Admin Upload</Link>
@@ -88,7 +88,7 @@ export default function Header() {
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" className="relative h-8 w-8 rounded-full">
             <Avatar className="h-8 w-8">
-              <AvatarImage src={user.photoURL || undefined} alt={user.displayName || "User"} />
+              <AvatarImage src={user.photoURL || undefined} alt={user.displayName || "User"} className="object-cover object-top" />
               <AvatarFallback>
                 <UserCircle className="w-6 h-6" />
               </AvatarFallback>
@@ -135,7 +135,7 @@ export default function Header() {
             <Logo />
             <nav className="hidden md:flex items-center gap-4 text-sm font-medium text-muted-foreground ml-6">
                 <Link href="/" className="transition-colors hover:text-foreground text-primary">Home</Link>
-                <Link href="#" className="transition-colors hover:text-foreground">Browse</Link>
+                <Link href="/events" className="transition-colors hover:text-foreground">Events</Link>
                 <Link href="/clients" className="transition-colors hover:text-foreground">For Clients</Link>
             </nav>
         </div>
@@ -152,5 +152,3 @@ export default function Header() {
     </header>
   );
 }
-
-    
