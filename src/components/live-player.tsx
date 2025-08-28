@@ -122,7 +122,7 @@ export default function LivePlayer() {
       audioElement.removeEventListener("timeupdate", updateProgress);
       audioElement.removeEventListener("ended", handleSongEnd);
     };
-  }, [currentSong]); 
+  }, [currentSong, songs, status]); 
 
   const togglePlayPause = () => {
     if (status === "playing") {
@@ -159,18 +159,29 @@ export default function LivePlayer() {
     return `${min}:${sec < 10 ? '0' : ''}${sec}`;
   };
 
-  const duration = audioRef.current?.duration ?? 0;
-  const currentTime = audioRef.current?.currentTime ?? 0;
-
   const renderPlayerState = () => {
-    if (status === 'loading') {
-      return <div className="flex flex-col items-center justify-center h-full"><Loader2 className="w-8 h-8 animate-spin" /> <p className="mt-2 text-muted-foreground">Loading station...</p></div>;
+    if (status === 'loading' || !currentSong) {
+      return <div className="flex flex-col items-center justify-center h-full min-h-[200px]"><Loader2 className="w-8 h-8 animate-spin" /> <p className="mt-2 text-muted-foreground">Loading station...</p></div>;
     }
     if (status === 'error') {
-        return <div className="flex flex-col items-center justify-center h-full text-destructive"><AlertCircle className="w-8 h-8" /> <p className="mt-2">Station is offline</p></div>;
+        return <div className="flex flex-col items-center justify-center h-full min-h-[200px] text-destructive"><AlertCircle className="w-8 h-8" /> <p className="mt-2">Station is offline</p></div>;
     }
+    
+    const duration = audioRef.current?.duration ?? 0;
+    const currentTime = audioRef.current?.currentTime ?? 0;
+
     return (
-        <>
+      <div className="flex flex-col md:flex-row gap-6">
+          <audio ref={audioRef} key={currentSong.id} src={currentSong.url} crossOrigin="anonymous" />
+          <Image
+            src={`https://picsum.photos/seed/${currentSong.id}/300/300`}
+            data-ai-hint="abstract album"
+            alt="Album Art"
+            width={200}
+            height={200}
+            className="rounded-lg aspect-square object-cover self-center md:self-start"
+          />
+          <div className="flex flex-col flex-1 justify-between gap-4 min-h-[200px]">
             <div>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-sm text-primary font-semibold">
@@ -181,8 +192,8 @@ export default function LivePlayer() {
                     {isFavoriteLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Heart className={cn("w-5 h-5", isFavorited ? "fill-red-500 text-red-500" : "text-muted-foreground")} />}
                 </Button>
               </div>
-              <h2 className="text-3xl md:text-4xl font-bold text-foreground mt-2">{currentSong?.title || "Unknown Title"}</h2>
-              <p className="text-lg text-muted-foreground">by {currentSong?.artist || "Unknown Artist"}</p>
+              <h2 className="text-3xl md:text-4xl font-bold text-foreground mt-2">{currentSong.title}</h2>
+              <p className="text-lg text-muted-foreground">by {currentSong.artist}</p>
             </div>
             
             <div className="flex flex-col gap-3">
@@ -213,29 +224,17 @@ export default function LivePlayer() {
                   <SkipForward className="w-6 h-6" />
                 </Button>
             </div>
-        </>
+        </div>
+      </div>
     )
   }
 
   return (
     <Card className="w-full overflow-hidden border-2 border-primary/20 shadow-lg shadow-primary/10">
       <CardContent className="p-4 md:p-6">
-        {currentSong && <audio ref={audioRef} key={currentSong.id} src={currentSong.url} crossOrigin="anonymous" />}
-        <div className="flex flex-col md:flex-row gap-6">
-          <Image
-            src={`https://picsum.photos/seed/${currentSong?.id || '1'}/300/300`}
-            data-ai-hint="abstract album"
-            alt="Album Art"
-            width={200}
-            height={200}
-            className="rounded-lg aspect-square object-cover self-center md:self-start"
-            key={currentSong?.id}
-          />
-          <div className="flex flex-col flex-1 justify-between gap-4 min-h-[200px]">
-            {renderPlayerState()}
-          </div>
-        </div>
+        {renderPlayerState()}
       </CardContent>
     </Card>
   );
 }
+
