@@ -62,6 +62,42 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
     const currentSong = onDemandSong || liveCurrentSong;
 
+    const returnToLive = useCallback(() => {
+        if (!audioRef.current || !liveCurrentSong) {
+             setOnDemandSong(null);
+             // Re-trigger the main useEffect to connect to the station
+             if (stationId) setStationId(s => s ? s + '' : null);
+             return;
+        };
+
+        audioRef.current.pause();
+        setOnDemandSong(null);
+        audioRef.current.src = liveCurrentSong.url;
+        audioRef.current.load();
+        
+        if (songStartedAtRef.current) {
+            const elapsed = (Date.now() - songStartedAtRef.current.toDate().getTime()) / 1000;
+             if (liveCurrentSong.duration && elapsed < liveCurrentSong.duration) {
+                audioRef.current.currentTime = elapsed;
+            }
+        }
+        
+        if(isPlaying) {
+          audioRef.current.play().catch(e => console.error("Return to live play error", e));
+        }
+    }, [liveCurrentSong, stationId, isPlaying]);
+
+
+    const handleSongEnd = useCallback(async () => {
+        // This is now only for on-demand songs. Live songs are advanced by the server.
+        if (onDemandSong) {
+            setIsPlaying(false);
+            setProgress(100);
+            returnToLive();
+        }
+    }, [onDemandSong, returnToLive]);
+
+
     // Effect to handle user interaction for autoplay
     useEffect(() => {
         const handleFirstInteraction = () => {
@@ -133,40 +169,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         audioRef.current.play().catch(e => console.error("On-demand play error", e));
         toast({ title: "Now Playing", description: `${song.title} by ${song.artist}` });
     };
-
-    const returnToLive = useCallback(() => {
-        if (!audioRef.current || !liveCurrentSong) {
-             setOnDemandSong(null);
-             if (stationId) setStationId(stationId); 
-             return;
-        };
-
-        audioRef.current.pause();
-        setOnDemandSong(null);
-        audioRef.current.src = liveCurrentSong.url;
-        audioRef.current.load();
-        
-        if (songStartedAtRef.current) {
-            const elapsed = (Date.now() - songStartedAtRef.current.toDate().getTime()) / 1000;
-             if (liveCurrentSong.duration && elapsed < liveCurrentSong.duration) {
-                audioRef.current.currentTime = elapsed;
-            }
-        }
-        
-        if(isPlaying) {
-          audioRef.current.play().catch(e => console.error("Return to live play error", e));
-        }
-    }, [liveCurrentSong, stationId, isPlaying]);
-
-    const handleSongEnd = useCallback(async () => {
-        // This is now only for on-demand songs. Live songs are advanced by the server.
-        if (onDemandSong) {
-            setIsPlaying(false);
-            setProgress(100);
-            returnToLive();
-        }
-    }, [onDemandSong, returnToLive]);
-
 
     // Main player state synchronization logic for live stream
     useEffect(() => {
@@ -254,7 +256,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         });
 
         return () => unsubscribe();
-    }, [stationId, liveCurrentSong?.id, onDemandSong, upNextSongs]);
+    }, [stationId, onDemandSong]);
     
      const toggleMute = () => {
         if(audioRef.current) {
