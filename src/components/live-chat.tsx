@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -105,6 +105,9 @@ export default function LiveChat() {
             <MessageCircle className="w-6 h-6" />
             Live Chat
         </CardTitle>
+        <CardDescription>
+            Visit your favorite chat room and leave a comment and let users see who live in chat room at the moment.
+        </CardDescription>
       </CardHeader>
       <CardContent className="flex-1 flex flex-col gap-4 overflow-hidden">
         <Tabs defaultValue="southside" className="flex flex-col flex-1 h-full overflow-hidden">
