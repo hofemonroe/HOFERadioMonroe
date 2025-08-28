@@ -92,7 +92,7 @@ export default function LivePlayer() {
                   </Avatar>
                   <p className="text-lg text-muted-foreground">by {currentSong.artist}</p>
                 </div>
-                 <div className="flex items-center justify-between mt-2">
+                 <div className="flex items-center justify-between mt-4">
                     <div className="flex items-center gap-4 text-sm text-muted-foreground">
                         <div className="flex items-center gap-1.5">
                             <Heart className="w-4 h-4 text-red-500/80"/>
