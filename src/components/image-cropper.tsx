@@ -59,15 +59,21 @@ export function ImageCropper({ imageSrc, onCropComplete, onCancel }: ImageCroppe
 
     const scaleX = image.naturalWidth / image.width;
     const scaleY = image.naturalHeight / image.height;
+
+    canvas.width = crop.width * scaleX;
+    canvas.height = crop.height * scaleY;
     
-    const offscreen = new OffscreenCanvas(
-        crop.width * scaleX,
-        crop.height * scaleY,
-    );
-    const ctx = offscreen.getContext('2d');
+    const ctx = canvas.getContext('2d');
     if (!ctx) {
         throw new Error('No 2d context');
     }
+
+    const ancherX = canvas.width / 2;
+    const ancherY = canvas.height / 2;
+    
+    ctx.translate(ancherX, ancherY);
+    ctx.rotate(rotation * Math.PI / 180);
+    ctx.translate(-ancherX, -ancherY);
 
     ctx.drawImage(
         image,
@@ -77,11 +83,11 @@ export function ImageCropper({ imageSrc, onCropComplete, onCancel }: ImageCroppe
         crop.height * scaleY,
         0,
         0,
-        crop.width * scaleX,
-        crop.height * scaleY,
+        canvas.width,
+        canvas.height
     );
 
-    const file = await canvasToFile(offscreen as any, 'new-avatar.png');
+    const file = await canvasToFile(canvas, 'new-avatar.png');
     if (file) {
       onCropComplete(file);
     }
@@ -90,6 +96,7 @@ export function ImageCropper({ imageSrc, onCropComplete, onCancel }: ImageCroppe
 
   return (
     <div className="flex flex-col items-center gap-4">
+        <canvas ref={canvasRef} style={{display: 'none'}} />
         <ReactCrop
             crop={crop}
             onChange={(_, percentCrop) => setCrop(percentCrop)}
