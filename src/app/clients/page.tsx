@@ -43,7 +43,6 @@ const tiers = [
             'Dedicated account manager',
             'API Integration options',
             'On-air interviews and features',
-            'Full-funnel attribution',
         ],
         cta: 'Contact Sales',
     },
@@ -65,28 +64,28 @@ export default function ClientsPage() {
                 </section>
 
                 <section id="pricing" className="container mx-auto py-16 md:py-24 px-4">
-                    <h2 className="text-3xl md:text-4xl font-bold text-center mb-12">Our Packages</h2>
-                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <h2 className="text-3xl md:text-4xl font-bold text-center mb-10">Our Packages</h2>
+                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
                         {tiers.map((tier) => (
-                            <Card key={tier.name} className={`flex flex-col ${tier.featured ? 'border-primary shadow-primary/20 shadow-lg' : ''}`}>
-                                <CardHeader>
-                                    <CardTitle>{tier.name}</CardTitle>
+                            <Card key={tier.name} className={`flex flex-col ${tier.featured ? 'border-primary shadow-primary/20 shadow-md' : 'shadow-sm'}`}>
+                                <CardHeader className="p-4">
+                                    <CardTitle className="text-xl">{tier.name}</CardTitle>
                                     <CardDescription>
-                                        <span className="text-4xl font-bold">{tier.price}</span>
-                                        <span className="text-muted-foreground">{tier.priceDescription}</span>
+                                        <span className="text-3xl font-bold">{tier.price}</span>
+                                        {tier.priceDescription && <span className="text-sm text-muted-foreground">{tier.priceDescription}</span>}
                                     </CardDescription>
                                 </CardHeader>
-                                <CardContent className="flex-1">
-                                    <ul className="space-y-3">
+                                <CardContent className="flex-1 p-4">
+                                    <ul className="space-y-2">
                                         {tier.features.map((feature) => (
-                                            <li key={feature} className="flex items-center gap-2">
-                                                <Check className="w-5 h-5 text-green-500" />
+                                            <li key={feature} className="flex items-center gap-2 text-sm">
+                                                <Check className="w-4 h-4 text-green-500" />
                                                 <span className="text-muted-foreground">{feature}</span>
                                             </li>
                                         ))}
                                     </ul>
                                 </CardContent>
-                                <CardFooter>
+                                <CardFooter className="p-4">
                                     <Button className="w-full" variant={tier.featured ? 'default' : 'outline'}>{tier.cta}</Button>
                                 </CardFooter>
                             </Card>
