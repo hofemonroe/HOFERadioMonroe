@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import Header from '@/components/header';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Calendar, Clock, MapPin, Loader2, AlertTriangle, Megaphone, Star, Zap } from 'lucide-react';
+import { Calendar, Clock, MapPin, Loader2, AlertTriangle, Megaphone, Star, Zap, Store } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { getEvents, type Event } from '@/services/event-service';
@@ -23,6 +23,18 @@ const adTiers = [
             'Included in our weekly "What\'s Happening" newsletter',
         ],
         cta: 'Purchase Slot',
+    },
+    {
+        name: 'Small Business Spotlight',
+        price: '$50',
+        priceDescription: '/per week',
+        icon: Store,
+        features: [
+            'Business name & link on our Community Partners section',
+            'Multiple on-air mentions throughout the week',
+            'Logo feature in our newsletter',
+        ],
+        cta: 'Promote Your Business',
     },
     {
         name: 'Featured Event',
@@ -166,9 +178,9 @@ export default function EventsPage() {
                 <section id="packages" className="container mx-auto py-12 md:py-20 px-4 border-t">
                     <div className="text-center mb-10">
                         <h2 className="text-3xl font-bold">Advertise With Us</h2>
-                        <p className="text-muted-foreground mt-2 max-w-xl mx-auto">Promote your event to the entire HOFE Radio community with our exclusive ad packages.</p>
+                        <p className="text-muted-foreground mt-2 max-w-xl mx-auto">Promote your event or business to the entire HOFE Radio community with our exclusive ad packages.</p>
                     </div>
-                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-5xl mx-auto">
+                    <div className="grid md:grid-cols-2 lg:grid-cols-2 gap-8 max-w-7xl mx-auto">
                         {adTiers.map((tier) => (
                             <Card key={tier.name} className={`flex flex-col ${tier.featured ? 'border-primary shadow-primary/20 shadow-md' : 'shadow-sm'}`}>
                                 <CardHeader>
