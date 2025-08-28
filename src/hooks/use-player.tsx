@@ -115,21 +115,57 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         }
     }, [stationId, toast]);
 
-    const handleSongEnd = useCallback(async () => {
-        if (onDemandSong) {
-            // If an on-demand song ends, just stop. Or play next favorite? For now, stop.
-            setIsPlaying(false);
-            setProgress(100);
-        } else if (stationId) {
-            // If a live song ends, advance the station
-            try {
-                await advanceToNextSong(stationId);
-            } catch (error) {
-                console.error("Failed to advance to next song automatically", error);
-                setError("Could not advance to the next song.");
+    // -- ON DEMAND PLAYBACK & CONTROLS --
+    
+    const playSongNow = (song: SongMetadata) => {
+        if (!audioRef.current) return;
+        
+        // Pause live stream audio before switching
+        if (isPlaying) {
+            audioRef.current.pause();
+        }
+        
+        setOnDemandSong(song);
+        hasIncrementedStreamCount.current = false;
+        audioRef.current.src = song.url;
+        audioRef.current.currentTime = 0;
+        audioRef.current.load();
+        audioRef.current.play().catch(e => console.error("On-demand play error", e));
+        toast({ title: "Now Playing", description: `${song.title} by ${song.artist}` });
+    };
+
+    const returnToLive = useCallback(() => {
+        if (!audioRef.current || !liveCurrentSong) {
+             setOnDemandSong(null);
+             if (stationId) setStationId(stationId); 
+             return;
+        };
+
+        audioRef.current.pause();
+        setOnDemandSong(null);
+        audioRef.current.src = liveCurrentSong.url;
+        audioRef.current.load();
+        
+        if (songStartedAtRef.current) {
+            const elapsed = (Date.now() - songStartedAtRef.current.toDate().getTime()) / 1000;
+             if (liveCurrentSong.duration && elapsed < liveCurrentSong.duration) {
+                audioRef.current.currentTime = elapsed;
             }
         }
-    }, [stationId, onDemandSong]);
+        
+        if(isPlaying) {
+          audioRef.current.play().catch(e => console.error("Return to live play error", e));
+        }
+    }, [liveCurrentSong, stationId, isPlaying]);
+
+    const handleSongEnd = useCallback(async () => {
+        // This is now only for on-demand songs. Live songs are advanced by the server.
+        if (onDemandSong) {
+            setIsPlaying(false);
+            setProgress(100);
+            returnToLive();
+        }
+    }, [onDemandSong, returnToLive]);
 
 
     // Main player state synchronization logic for live stream
@@ -153,9 +189,8 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             setIsLoading(false);
 
             if (!newState || !newState.currentSongId) {
-                console.log(`No state for station ${stationId}, attempting to start...`);
-                setError(`Station "${stationId}" is starting up...`);
-                if (stationId) advanceToNextSong(stationId);
+                console.log(`No state for station ${stationId}, waiting for scheduler...`);
+                setError(`Station "${stationId}" is offline or starting up...`);
                 setLiveCurrentSong(null);
                 setUpNextSongs([]);
                 return;
@@ -165,36 +200,40 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             
             const isNewSong = liveCurrentSong?.id !== newState.currentSongId;
             
-            const songData = await getSongsByIds([newState.currentSongId]);
-            const newLiveSong = songData[0] || null;
-
+            // Only fetch song data if it's a new song to prevent redundant fetches
             if (isNewSong) {
                 hasIncrementedStreamCount.current = false;
+                const songData = await getSongsByIds([newState.currentSongId]);
+                const newLiveSong = songData[0] || null;
+                setLiveCurrentSong(newLiveSong);
+
+                if (audioRef.current && newLiveSong && !onDemandSong) {
+                    audioRef.current.src = newLiveSong.url;
+                    audioRef.current.load();
+                    if (interactionRef.current && !audioRef.current.paused) {
+                        audioRef.current.play().catch(e => {
+                            console.warn("Autoplay was prevented by the browser.");
+                            setIsPlaying(false);
+                        });
+                    }
+                } else if (!newLiveSong) {
+                     console.log(`Current song ${newState.currentSongId} not found, scheduler will advance.`);
+                     setError(`Could not load current song. Waiting for next track...`);
+                }
             }
-            
-            setLiveCurrentSong(newLiveSong);
+
             songStartedAtRef.current = newState.startedAt;
 
             if (newState.upNextQueue && newState.upNextQueue.length > 0) {
-                const upNextData = await getSongsByIds(newState.upNextQueue.slice(0, 3));
-                setUpNextSongs(upNextData);
+                 // Check if the queue is different before fetching
+                const currentQueueIds = upNextSongs.map(s => s.id).join(',');
+                const newQueueIds = newState.upNextQueue.slice(0, 3).join(',');
+                if(currentQueueIds !== newQueueIds) {
+                    const upNextData = await getSongsByIds(newState.upNextQueue.slice(0, 3));
+                    setUpNextSongs(upNextData);
+                }
             } else {
                 setUpNextSongs([]);
-            }
-            
-            if (isNewSong && audioRef.current && newLiveSong && !onDemandSong) {
-                audioRef.current.src = newLiveSong.url;
-                audioRef.current.load();
-                if (interactionRef.current && !audioRef.current.paused) {
-                    audioRef.current.play().catch(e => {
-                        console.warn("Autoplay was prevented by the browser.");
-                        setIsPlaying(false);
-                    });
-                }
-            } else if (!newLiveSong) {
-                 console.log(`Current song ${newState.currentSongId} not found, advancing.`);
-                 setError(`Could not load current song. Advancing playlist...`);
-                 if (stationId) advanceToNextSong(stationId);
             }
         };
 
@@ -215,49 +254,8 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         });
 
         return () => unsubscribe();
-    }, [stationId, liveCurrentSong?.id, onDemandSong]);
+    }, [stationId, liveCurrentSong?.id, onDemandSong, upNextSongs]);
     
-    // -- ON DEMAND PLAYBACK & CONTROLS --
-    
-    const playSongNow = (song: SongMetadata) => {
-        if (!audioRef.current) return;
-        
-        // Pause live stream audio before switching
-        if (isPlaying) {
-            audioRef.current.pause();
-        }
-        
-        setOnDemandSong(song);
-        audioRef.current.src = song.url;
-        audioRef.current.currentTime = 0;
-        audioRef.current.load();
-        audioRef.current.play().catch(e => console.error("On-demand play error", e));
-        toast({ title: "Now Playing", description: `${song.title} by ${song.artist}` });
-    };
-
-    const returnToLive = () => {
-        if (!audioRef.current || !liveCurrentSong) {
-             setOnDemandSong(null); // Just clear the on-demand song
-             if (stationId) setStationId(stationId); // re-trigger fetch
-             return;
-        };
-
-        audioRef.current.pause();
-        setOnDemandSong(null);
-        audioRef.current.src = liveCurrentSong.url;
-        audioRef.current.load();
-        
-        // Sync to live time
-        if (songStartedAtRef.current) {
-            const elapsed = (Date.now() - songStartedAtRef.current.toDate().getTime()) / 1000;
-             if (liveCurrentSong.duration && elapsed < liveCurrentSong.duration) {
-                audioRef.current.currentTime = elapsed;
-            }
-        }
-        
-        audioRef.current.play().catch(e => console.error("Return to live play error", e));
-    };
-
      const toggleMute = () => {
         if(audioRef.current) {
             audioRef.current.muted = !audioRef.current.muted;
@@ -267,35 +265,31 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
     const handleTimeUpdate = () => {
         const audioElement = audioRef.current;
-        if (!audioElement || !audioElement.src) return;
+        if (!audioElement || !audioElement.src || isSeekingRef.current) return;
         
-        if (onDemandSong) {
-            // Simple progress for on-demand song
-             const duration = audioElement.duration;
-             const value = (audioElement.currentTime / duration) * 100;
-             setProgress(isNaN(value) ? 0 : value);
-        } else {
+        let currentTime = audioElement.currentTime;
+        let duration = audioElement.duration;
+        
+        if (!onDemandSong && songStartedAtRef.current) {
             // Live stream syncing logic
-            if (isSeekingRef.current) return;
-
-            if (songStartedAtRef.current) {
-                const serverStartTime = songStartedAtRef.current.toDate().getTime();
-                const now = Date.now();
-                const elapsed = (now - serverStartTime) / 1000;
-                
-                if (audioElement.duration && Math.abs(elapsed - audioElement.currentTime) > 2.5 && elapsed < audioElement.duration) {
-                    audioElement.currentTime = elapsed;
-                }
+            const serverStartTime = songStartedAtRef.current.toDate().getTime();
+            const now = Date.now();
+            const elapsed = (now - serverStartTime) / 1000;
+            
+            if (duration && Math.abs(elapsed - currentTime) > 2.5 && elapsed < duration) {
+                audioElement.currentTime = elapsed;
+                currentTime = elapsed; // update for progress calculation
             }
-
-            const duration = audioElement.duration;
-            const value = (audioElement.currentTime / duration) * 100;
+        }
+        
+        if (duration > 0) {
+            const value = (currentTime / duration) * 100;
             setProgress(isNaN(value) ? 0 : value);
+        }
 
-            if (currentSong && !hasIncrementedStreamCount.current && audioElement.currentTime > 30) {
-                incrementStreamCount(currentSong.id);
-                hasIncrementedStreamCount.current = true;
-            }
+        if (currentSong && !hasIncrementedStreamCount.current && currentTime > 30) {
+            incrementStreamCount(currentSong.id);
+            hasIncrementedStreamCount.current = true;
         }
     };
     
@@ -320,7 +314,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         audio.currentTime = newTime;
         setProgress(value);
 
-        const timeoutDuration = onDemandSong ? 1000 : 5000;
+        const timeoutDuration = onDemandSong ? 500 : 3000;
         seekTimeoutRef.current = setTimeout(() => {
             isSeekingRef.current = false;
         }, timeoutDuration);
