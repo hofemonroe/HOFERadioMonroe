@@ -147,10 +147,10 @@ export default function Home() {
         <div className="grid gap-8 md:grid-cols-3">
           <div className="md:col-span-2 flex flex-col gap-8">
             <LivePlayer />
+            <AthleteOfTheWeek />
           </div>
           <div className="md:col-span-1 flex flex-col gap-8">
             <LiveChat stationId="monroe" />
-            <AthleteOfTheWeek />
             <PwaInstallGuide />
           </div>
         </div>
