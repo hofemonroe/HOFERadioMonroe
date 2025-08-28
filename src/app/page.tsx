@@ -27,7 +27,7 @@ const AthleteOfTheWeek = () => (
             data-ai-hint="football player portrait"
             width={144}
             height={144}
-            className="rounded-full border-4 border-primary/50 aspect-square object-cover mb-4 shadow-lg"
+            className="rounded-full border-4 border-primary/50 aspect-square object-cover object-top mb-4 shadow-lg"
         />
         <h3 className="text-2xl font-bold">Jamarcus Washington</h3>
         <p className="text-lg text-primary font-semibold">Neville High School</p>
