@@ -48,7 +48,7 @@ export default function AdminPlayerPage() {
                 toast({ variant: 'destructive', title: 'Unauthorized', description: 'You do not have permission to access this page.' });
                 router.push('/');
             } else {
-                const unsubscribe = onPlayerStateChange((newState) => {
+                const unsubscribe = onPlayerStateChange("monroe", (newState) => {
                     setIsLoading(false);
                     setError(null);
 
@@ -183,7 +183,7 @@ export default function AdminPlayerPage() {
                                         alt={song.artist}
                                         width={200}
                                         height={200}
-                                        className="rounded-md object-cover shadow-lg mx-auto aspect-square"
+                                        className="rounded-md object-cover object-top shadow-lg mx-auto aspect-square"
                                     />
                                     <div className="text-center">
                                         <p className="font-bold text-2xl">{song.title}</p>

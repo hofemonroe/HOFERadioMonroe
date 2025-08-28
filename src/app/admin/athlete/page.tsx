@@ -149,7 +149,7 @@ export default function AdminAthletePage() {
                             <div className="space-y-2">
                                 <Label htmlFor="image">Athlete Image</Label>
                                 <Input id="image" type="file" accept="image/*" onChange={handleImageChange} disabled={isSaving} />
-                                {imagePreview && <Image src={imagePreview} alt="Athlete preview" width={200} height={200} className="rounded-md object-cover mt-2 aspect-square" />}
+                                {imagePreview && <Image src={imagePreview} alt="Athlete preview" width={200} height={200} className="rounded-md object-cover object-top mt-2 aspect-square" />}
                             </div>
 
                             {isSaving && <Progress value={uploadProgress} className="w-full mt-4" />}

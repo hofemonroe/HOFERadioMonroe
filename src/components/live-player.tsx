@@ -73,7 +73,7 @@ export default function LivePlayer() {
                 alt={currentSong.artist}
                 width={200}
                 height={200}
-                className="rounded-lg aspect-square object-cover"
+                className="rounded-lg aspect-square object-cover object-top"
               />
             </div>
 
