@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
-import { Upload, Music, Loader2, Image as ImageIcon, Trash2, AlertTriangle } from 'lucide-react';
+import { Upload, Music, Loader2, Trash2, AlertTriangle } from 'lucide-react';
 import Header from '@/components/header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -21,123 +21,68 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 
 const ADMIN_EMAIL = "admin@hofe.radio";
 
-function UploadDashboard() {
-  const [songFile, setSongFile] = useState<File | null>(null);
-  const [artistImageFile, setArtistImageFile] = useState<File | null>(null);
-  const [artistImagePreview, setArtistImagePreview] = useState<string | null>(null);
-  const [title, setTitle] = useState('');
-  const [artist, setArtist] = useState('');
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const { toast } = useToast();
-  
-  const [songs, setSongs] = useState<SongMetadata[]>([]);
-  const [isLoadingSongs, setIsLoadingSongs] = useState(true);
+// Component for the upload form
+const UploadForm = ({ onUploadSuccess, isUploading, setIsUploading, uploadProgress, setUploadProgress }: {
+    onUploadSuccess: () => void;
+    isUploading: boolean;
+    setIsUploading: React.Dispatch<React.SetStateAction<boolean>>;
+    uploadProgress: number;
+    setUploadProgress: React.Dispatch<React.SetStateAction<number>>;
+}) => {
+    const [songFile, setSongFile] = useState<File | null>(null);
+    const [artistImageFile, setArtistImageFile] = useState<File | null>(null);
+    const [artistImagePreview, setArtistImagePreview] = useState<string | null>(null);
+    const [title, setTitle] = useState('');
+    const [artist, setArtist] = useState('');
+    const { toast } = useToast();
 
-  const fetchSongs = useCallback(async () => {
-    try {
-      setIsLoadingSongs(true);
-      const fetchedSongs = await getSongs();
-      setSongs(fetchedSongs);
-    } catch (error) {
-      console.error("Failed to fetch songs:", error);
-      toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch song library.' });
-    } finally {
-      setIsLoadingSongs(false);
-    }
-  }, [toast]);
+    const handleSongFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files?.[0]) setSongFile(e.target.files[0]);
+    };
 
-  useEffect(() => {
-    fetchSongs();
-  }, [fetchSongs]);
+    const handleArtistImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files?.[0]) {
+            const file = e.target.files[0];
+            setArtistImageFile(file);
+            setArtistImagePreview(URL.createObjectURL(file));
+        }
+    };
 
+    const resetForm = () => {
+        setSongFile(null);
+        setArtistImageFile(null);
+        setArtistImagePreview(null);
+        setTitle('');
+        setArtist('');
+        (document.getElementById('audio-file') as HTMLInputElement).value = '';
+        (document.getElementById('artist-image-file') as HTMLInputElement).value = '';
+    };
 
-  const handleSongFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      setSongFile(e.target.files[0]);
-    }
-  };
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!songFile || !title || !artist) {
+            toast({ variant: 'destructive', title: 'Missing fields', description: 'Please fill out song title, artist name, and select a song file.' });
+            return;
+        }
 
-  const handleArtistImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-        const file = e.target.files[0];
-        setArtistImageFile(file);
-        setArtistImagePreview(URL.createObjectURL(file));
-    }
-  }
-  
-  const resetForm = () => {
-      setSongFile(null);
-      setArtistImageFile(null);
-      setArtistImagePreview(null);
-      setTitle('');
-      setArtist('');
-      const songFileInput = document.getElementById('audio-file') as HTMLInputElement;
-      if (songFileInput) songFileInput.value = '';
-      const artistImageInput = document.getElementById('artist-image-file') as HTMLInputElement;
-      if (artistImageInput) artistImageInput.value = '';
-  };
+        setIsUploading(true);
+        setUploadProgress(0);
+        const metadata: Omit<SongMetadata, 'id' | 'url' | 'artistImageUrl' | 'songPath' | 'artistImagePath'> = { title, artist };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!songFile || !title || !artist) {
-      toast({
-        variant: 'destructive',
-        title: 'Missing fields',
-        description: 'Please fill out song title, artist name, and select a song file.',
-      });
-      return;
-    }
+        try {
+            await uploadSongWithArtistImage(songFile, artistImageFile, metadata, setUploadProgress);
+            toast({ title: 'Upload Successful', description: `"${metadata.title}" by ${metadata.artist} has been uploaded.` });
+            onUploadSuccess();
+        } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
+            toast({ variant: 'destructive', title: 'Upload Failed', description: `Could not upload the song. ${errorMessage}` });
+        } finally {
+            setIsUploading(false);
+            resetForm();
+        }
+    };
 
-    setIsUploading(true);
-    setUploadProgress(0);
-    
-    const metadata: Omit<SongMetadata, 'id' | 'url' | 'artistImageUrl' | 'songPath' | 'artistImagePath'> = { title, artist };
-
-    try {
-      await uploadSongWithArtistImage(songFile, artistImageFile, metadata, (progress) => {
-        setUploadProgress(progress);
-      });
-      toast({
-        title: 'Upload Successful',
-        description: `"${metadata.title}" by ${metadata.artist} has been uploaded.`,
-      });
-      fetchSongs(); // Refresh song list
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
-      toast({
-        variant: 'destructive',
-        title: 'Upload Failed',
-        description: `Could not upload the song. ${errorMessage}`,
-      });
-    } finally {
-      setIsUploading(false);
-      setUploadProgress(0);
-      resetForm();
-    }
-  };
-
-  const handleDeleteSong = async (songToDelete: SongMetadata) => {
-    try {
-      await deleteSong(songToDelete);
-      toast({
-        title: 'Song Deleted',
-        description: `"${songToDelete.title}" has been removed from the library.`,
-      });
-      fetchSongs(); // Refresh the list
-    } catch (error) {
-      console.error("Failed to delete song:", error);
-      const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
-      toast({
-        variant: 'destructive',
-        title: 'Deletion Failed',
-        description: errorMessage,
-      });
-    }
-  };
-
-  return (
-    <div className="w-full max-w-4xl space-y-8">
+    return (
         <Card>
             <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-2xl">
@@ -153,91 +98,67 @@ function UploadDashboard() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="space-y-2">
                             <Label htmlFor="title">Song Title</Label>
-                            <Input
-                                id="title"
-                                placeholder="e.g., Midnight Groove"
-                                value={title}
-                                onChange={(e) => setTitle(e.target.value)}
-                                disabled={isUploading}
-                            />
+                            <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} disabled={isUploading} />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="artist">Artist Name</Label>
-                            <Input
-                                id="artist"
-                                placeholder="e.g., DJ Electron"
-                                value={artist}
-                                onChange={(e) => setArtist(e.target.value)}
-                                disabled={isUploading}
-                            />
+                            <Input id="artist" value={artist} onChange={(e) => setArtist(e.target.value)} disabled={isUploading} />
                         </div>
                         <div className="space-y-2 md:col-span-2">
                             <Label htmlFor="audio-file">Audio File (Required)</Label>
-                            <Input
-                                id="audio-file"
-                                type="file"
-                                accept="audio/*"
-                                onChange={handleSongFileChange}
-                                disabled={isUploading}
-                            />
+                            <Input id="audio-file" type="file" accept="audio/*" onChange={handleSongFileChange} disabled={isUploading} />
                         </div>
                         <div className="space-y-2 md:col-span-2">
                             <Label htmlFor="artist-image-file">Artist Image (Optional)</Label>
-                            <Input
-                                id="artist-image-file"
-                                type="file"
-                                accept="image/*"
-                                onChange={handleArtistImageFileChange}
-                                disabled={isUploading}
-                            />
+                            <Input id="artist-image-file" type="file" accept="image/*" onChange={handleArtistImageFileChange} disabled={isUploading} />
                         </div>
                     </div>
-                    
-                    <div className="flex flex-col items-center gap-4">
-                        {artistImagePreview && (
-                            <div className="flex flex-col items-center">
-                                <Label className="mb-2">Artist Image Preview</Label>
-                                <Image src={artistImagePreview} alt="Artist preview" width={100} height={100} className="rounded-md object-cover aspect-square"/>
-                            </div>
-                        )}
-                        {isUploading && (
-                            <div className="space-y-2 w-full">
-                                <Label>Upload Progress</Label>
-                                <Progress value={uploadProgress} />
-                                <p className="text-sm text-muted-foreground text-center">{Math.round(uploadProgress)}%</p>
-                            </div>
-                        )}
-                    </div>
-
+                    {artistImagePreview && (
+                        <div className="flex flex-col items-center">
+                            <Label className="mb-2">Artist Image Preview</Label>
+                            <Image src={artistImagePreview} alt="Artist preview" width={100} height={100} className="rounded-md object-cover aspect-square" />
+                        </div>
+                    )}
+                    {isUploading && (
+                        <div className="space-y-2 w-full">
+                            <Label>Upload Progress</Label>
+                            <Progress value={uploadProgress} />
+                            <p className="text-sm text-muted-foreground text-center">{Math.round(uploadProgress)}%</p>
+                        </div>
+                    )}
                     <Button type="submit" className="w-full" size="lg" disabled={isUploading}>
-                        {isUploading ? (
-                            <>
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                Uploading...
-                            </>
-                        ) : (
-                            <>
-                                <Music className="mr-2 h-4 w-4" />
-                                Upload Song
-                            </>
-                        )}
+                        {isUploading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Uploading...</> : <><Music className="mr-2 h-4 w-4" /> Upload Song</>}
                     </Button>
                 </form>
             </CardContent>
         </Card>
+    );
+};
 
-        <Separator />
+// Component for the song list
+const SongList = ({ songs, isLoading, onSongDeleted }: { songs: SongMetadata[]; isLoading: boolean; onSongDeleted: () => void; }) => {
+    const { toast } = useToast();
 
+    const handleDeleteSong = async (songToDelete: SongMetadata) => {
+        try {
+            await deleteSong(songToDelete);
+            toast({ title: 'Song Deleted', description: `"${songToDelete.title}" has been removed from the library.` });
+            onSongDeleted();
+        } catch (error) {
+            console.error("Failed to delete song:", error);
+            toast({ variant: 'destructive', title: 'Deletion Failed', description: error instanceof Error ? error.message : "An unknown error occurred." });
+        }
+    };
+
+    return (
         <Card>
             <CardHeader>
                 <CardTitle className="text-2xl">Manage Uploads</CardTitle>
                 <CardDescription>Review and delete existing songs from the library.</CardDescription>
             </CardHeader>
             <CardContent>
-                {isLoadingSongs ? (
-                    <div className="flex justify-center items-center py-8">
-                        <Loader2 className="h-8 w-8 animate-spin" />
-                    </div>
+                {isLoading ? (
+                    <div className="flex justify-center items-center py-8"><Loader2 className="h-8 w-8 animate-spin" /></div>
                 ) : songs.length > 0 ? (
                     <Table>
                         <TableHeader>
@@ -256,26 +177,16 @@ function UploadDashboard() {
                                     <TableCell className="text-right">
                                         <AlertDialog>
                                             <AlertDialogTrigger asChild>
-                                                <Button variant="destructive" size="icon">
-                                                    <Trash2 className="h-4 w-4" />
-                                                </Button>
+                                                <Button variant="destructive" size="icon"><Trash2 className="h-4 w-4" /></Button>
                                             </AlertDialogTrigger>
                                             <AlertDialogContent>
                                                 <AlertDialogHeader>
-                                                    <AlertDialogTitle className="flex items-center gap-2">
-                                                        <AlertTriangle className="text-destructive"/> Are you absolutely sure?
-                                                    </AlertDialogTitle>
-                                                    <AlertDialogDescription>
-                                                        This action cannot be undone. This will permanently delete the song
-                                                        <span className="font-bold"> "{song.title}" by {song.artist} </span> 
-                                                        and remove its files from the server.
-                                                    </AlertDialogDescription>
+                                                    <AlertDialogTitle className="flex items-center gap-2"><AlertTriangle className="text-destructive" /> Are you absolutely sure?</AlertDialogTitle>
+                                                    <AlertDialogDescription>This will permanently delete "{song.title}" and remove its files.</AlertDialogDescription>
                                                 </AlertDialogHeader>
                                                 <AlertDialogFooter>
                                                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={() => handleDeleteSong(song)}>
-                                                        Yes, delete song
-                                                    </AlertDialogAction>
+                                                    <AlertDialogAction onClick={() => handleDeleteSong(song)}>Yes, delete song</AlertDialogAction>
                                                 </AlertDialogFooter>
                                             </AlertDialogContent>
                                         </AlertDialog>
@@ -286,32 +197,48 @@ function UploadDashboard() {
                     </Table>
                 ) : (
                     <div className="text-center py-8 text-muted-foreground">
-                        <p>No songs found in the library.</p>
-                        <p>Use the form above to upload the first one!</p>
+                        <p>No songs found in the library. Use the form above to upload one!</p>
                     </div>
                 )}
             </CardContent>
         </Card>
-    </div>
-  );
-}
-
+    );
+};
 
 export default function UploadPage() {
-    const { user, loading } = useAuth();
+    const { user, loading: authLoading } = useAuth();
     const router = useRouter();
     const { toast } = useToast();
 
+    const [songs, setSongs] = useState<SongMetadata[]>([]);
+    const [isLoadingSongs, setIsLoadingSongs] = useState(true);
+    const [isUploading, setIsUploading] = useState(false);
+    const [uploadProgress, setUploadProgress] = useState(0);
+
+    const fetchSongs = useCallback(async () => {
+        setIsLoadingSongs(true);
+        try {
+            const fetchedSongs = await getSongs();
+            setSongs(fetchedSongs);
+        } catch (error) {
+            console.error("Failed to fetch songs:", error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch song library. Check backend permissions.' });
+        } finally {
+            setIsLoadingSongs(false);
+        }
+    }, [toast]);
+
     useEffect(() => {
-        if (!loading) {
-          if (!user || user.email !== ADMIN_EMAIL) {
+        if (!authLoading && (!user || user.email !== ADMIN_EMAIL)) {
             toast({ variant: 'destructive', title: 'Unauthorized', description: 'You do not have permission to access this page.' });
             router.push('/');
-          }
+        } else if (user) {
+            fetchSongs();
         }
-    }, [user, loading, router, toast]);
+    }, [user, authLoading, router, toast, fetchSongs]);
+    
 
-    if (loading || !user || user.email !== ADMIN_EMAIL) {
+    if (authLoading || !user || user.email !== ADMIN_EMAIL) {
         return (
             <div className="flex justify-center items-center min-h-screen">
                 <Loader2 className="h-8 w-8 animate-spin" />
@@ -323,11 +250,22 @@ export default function UploadPage() {
         <div className="flex flex-col min-h-screen bg-background font-sans antialiased">
             <Header />
             <main className="flex-1 p-4 md:p-8 flex justify-center">
-                <UploadDashboard />
+                <div className="w-full max-w-4xl space-y-8">
+                   <UploadForm 
+                        onUploadSuccess={fetchSongs}
+                        isUploading={isUploading}
+                        setIsUploading={setIsUploading}
+                        uploadProgress={uploadProgress}
+                        setUploadProgress={setUploadProgress}
+                   />
+                    <Separator />
+                    <SongList 
+                        songs={songs}
+                        isLoading={isLoadingSongs}
+                        onSongDeleted={fetchSongs}
+                    />
+                </div>
             </main>
         </div>
     );
 }
-
-
-    
