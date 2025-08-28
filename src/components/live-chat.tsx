@@ -111,7 +111,7 @@ export default function LiveChat({ stationId }: { stationId: string }) {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
             <MessageCircle className="w-6 h-6" />
-            Live Chat
+            Chat Rooms
         </CardTitle>
         <CardDescription>
             SIGN UP TO CHAT WITH OTHER USERS IN YOUR FAVORITE CHAT ROOM
