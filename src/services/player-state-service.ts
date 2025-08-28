@@ -64,9 +64,12 @@ export async function advanceToNextSong(stationId: string): Promise<void> {
         await runTransaction(db, async (transaction) => {
             const stateSnap = await transaction.get(stateDocRef);
             let currentState: LivePlayerState;
+            let currentQueue: string[];
 
             if (stateSnap.exists()) {
                 currentState = stateSnap.data() as LivePlayerState;
+                // Ensure upNextQueue is always an array to prevent crashes
+                currentQueue = Array.isArray(currentState.upNextQueue) ? currentState.upNextQueue : [];
             } else {
                 // If no state exists, initialize a new one.
                 currentState = {
@@ -74,14 +77,15 @@ export async function advanceToNextSong(stationId: string): Promise<void> {
                     upNextQueue: [],
                     startedAt: Timestamp.now(),
                 };
+                currentQueue = [];
             }
 
             // Determine the songs to exclude from random selection
-            const excludeIds = [currentState.currentSongId, ...currentState.upNextQueue].filter(id => id !== null) as string[];
+            const excludeIds = [currentState.currentSongId, ...currentQueue].filter(id => id !== null) as string[];
 
             // Promote the first song in the queue to current
-            const newCurrentSongId = currentState.upNextQueue[0] || null;
-            const newQueue = currentState.upNextQueue.slice(1);
+            const newCurrentSongId = currentQueue[0] || null;
+            const newQueue = currentQueue.slice(1);
 
             // Replenish the queue
             while (newQueue.length < QUEUE_SIZE) {
