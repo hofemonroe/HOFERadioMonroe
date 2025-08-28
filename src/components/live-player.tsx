@@ -26,38 +26,37 @@ export default function LivePlayer() {
   const { toast } = useToast();
   const { user } = useAuth();
 
-  const fetchSongs = async () => {
-    setStatus("loading");
-    try {
-      const fetchedSongs = await getSongs();
-      if (fetchedSongs.length === 0) {
+  useEffect(() => {
+    const fetchSongs = async () => {
+      setStatus("loading");
+      try {
+        const fetchedSongs = await getSongs();
+        if (fetchedSongs.length === 0) {
+          setStatus("error");
+          toast({
+            variant: "destructive",
+            title: "No songs in library",
+            description: "Please upload songs on the admin upload page.",
+          });
+          return;
+        }
+        setSongs(fetchedSongs);
+        const randomSong = fetchedSongs[Math.floor(Math.random() * fetchedSongs.length)];
+        setCurrentSong(randomSong);
+        setStatus("ready");
+      } catch (error) {
+        console.error("Failed to fetch songs:", error);
         setStatus("error");
         toast({
-          variant: "destructive",
-          title: "No songs in library",
-          description: "Please upload songs on the admin upload page.",
+            variant: "destructive",
+            title: "Failed to load music",
+            description: "Could not fetch song library. Check Firestore rules.",
         });
-        return;
       }
-      setSongs(fetchedSongs);
-      const randomSong = fetchedSongs[Math.floor(Math.random() * fetchedSongs.length)];
-      setCurrentSong(randomSong);
-      setStatus("ready");
-    } catch (error) {
-      console.error("Failed to fetch songs:", error);
-      setStatus("error");
-      toast({
-          variant: "destructive",
-          title: "Failed to load music",
-          description: "Could not fetch the song library. Please check Firestore rules.",
-      });
-    }
-  };
-
-  useEffect(() => {
+    };
     fetchSongs();
   }, []);
-  
+
   useEffect(() => {
     const checkFavorite = async () => {
       if (user && currentSong) {
@@ -72,19 +71,7 @@ export default function LivePlayer() {
     checkFavorite();
   }, [currentSong, user]);
 
-
-  useEffect(() => {
-    const audioElement = audioRef.current;
-    if (currentSong && audioElement) {
-      if (status === 'playing') {
-        audioElement.play().catch(e => console.error("Audio play failed", e));
-      } else {
-        audioElement.pause();
-      }
-    }
-  }, [status, currentSong]);
-  
-  const playNextSong = () => {
+  const playNextSong = (currentStatus: PlayerStatus) => {
     if (songs.length > 0) {
         let nextSong;
         do {
@@ -93,7 +80,8 @@ export default function LivePlayer() {
         } while (songs.length > 1 && nextSong.id === currentSong?.id);
         
         setCurrentSong(nextSong);
-        // The status remains 'playing' or 'paused', the useEffect above will handle the new track.
+        setProgress(0);
+        setStatus(currentStatus); // Keep playing if it was playing
     }
   };
 
@@ -107,29 +95,37 @@ export default function LivePlayer() {
     };
 
     const handleSongEnd = () => {
-        playNextSong();
+        playNextSong('playing');
     };
+
+    const handlePlay = () => setStatus("playing");
+    const handlePause = () => setStatus("paused");
 
     audioElement.addEventListener("timeupdate", updateProgress);
     audioElement.addEventListener("ended", handleSongEnd);
-    
-    // Autoplay when a new song is set and the status was already playing
+    audioElement.addEventListener("play", handlePlay);
+    audioElement.addEventListener("pause", handlePause);
+
     if (status === 'playing') {
-        audioElement.play().catch(e => console.error("Audio play failed on new song", e));
+      audioElement.play().catch(e => {
+        console.error("Audio play failed", e)
+        setStatus('paused'); // Revert status if play fails
+      });
+    } else {
+      audioElement.pause();
     }
 
     return () => {
       audioElement.removeEventListener("timeupdate", updateProgress);
       audioElement.removeEventListener("ended", handleSongEnd);
+      audioElement.removeEventListener("play", handlePlay);
+      audioElement.removeEventListener("pause", handlePause);
     };
   }, [currentSong, songs, status]); 
 
   const togglePlayPause = () => {
-    if (status === "playing") {
-      setStatus("paused");
-    } else {
-      setStatus("playing");
-    }
+    if (status === "error") return;
+    setStatus(status === "playing" ? "paused" : "playing");
   };
   
   const handleFavoriteClick = async () => {
@@ -163,10 +159,11 @@ export default function LivePlayer() {
     if (status === 'loading' || !currentSong) {
       return <div className="flex flex-col items-center justify-center h-full min-h-[200px]"><Loader2 className="w-8 h-8 animate-spin" /> <p className="mt-2 text-muted-foreground">Loading station...</p></div>;
     }
-    if (status === 'error') {
+    if (status === 'error' && !currentSong) {
         return <div className="flex flex-col items-center justify-center h-full min-h-[200px] text-destructive"><AlertCircle className="w-8 h-8" /> <p className="mt-2">Station is offline</p></div>;
     }
     
+    // Key change: Use a 'key' prop on the audio element to force re-render on song change
     const duration = audioRef.current?.duration ?? 0;
     const currentTime = audioRef.current?.currentTime ?? 0;
 
@@ -198,8 +195,8 @@ export default function LivePlayer() {
             
             <div className="flex flex-col gap-3">
               <Slider value={[progress]} max={100} step={1} onValueChange={(value) => {
-                  if(audioRef.current) {
-                      audioRef.current.currentTime = (value[0] / 100) * duration;
+                  if(audioRef.current && !isNaN(audioRef.current.duration)) {
+                      audioRef.current.currentTime = (value[0] / 100) * audioRef.current.duration;
                   }
               }}/>
               <div className="flex justify-between text-xs text-muted-foreground">
@@ -209,7 +206,7 @@ export default function LivePlayer() {
             </div>
 
             <div className="flex items-center justify-center gap-2">
-                <Button variant="ghost" size="icon" onClick={playNextSong} disabled={songs.length <= 1}>
+                <Button variant="ghost" size="icon" onClick={() => playNextSong(status)} disabled={songs.length <= 1}>
                   <SkipBack className="w-6 h-6" />
                 </Button>
                 <Button 
@@ -220,7 +217,7 @@ export default function LivePlayer() {
                 >
                   {status === 'playing' ? <Pause className="w-8 h-8 fill-primary-foreground" /> : <Play className="w-8 h-8 fill-primary-foreground ml-1" />}
                 </Button>
-                <Button variant="ghost" size="icon" onClick={playNextSong} disabled={songs.length <= 1}>
+                <Button variant="ghost" size="icon" onClick={() => playNextSong(status)} disabled={songs.length <= 1}>
                   <SkipForward className="w-6 h-6" />
                 </Button>
             </div>
@@ -237,4 +234,3 @@ export default function LivePlayer() {
     </Card>
   );
 }
-
