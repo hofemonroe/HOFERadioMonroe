@@ -11,6 +11,28 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 
 const ADMIN_EMAIL = "admin@hofe.radio";
+const SUPER_ADMIN_EMAIL = "hofemonroe@gmail.com";
+
+const DynamicLogo = () => {
+  const { user } = useAuth();
+
+  if (user?.email === SUPER_ADMIN_EMAIL && user.photoURL) {
+    return (
+       <div className="flex items-center gap-2">
+        <Avatar className="h-7 w-7">
+          <AvatarImage src={user.photoURL} alt="App Logo" />
+          <AvatarFallback><Radio/></AvatarFallback>
+        </Avatar>
+        <span className="text-xl font-bold tracking-tight text-foreground">
+          HOFE Radio
+        </span>
+      </div>
+    )
+  }
+
+  return <Logo />;
+}
+
 
 export default function Header() {
   const { user, signOut, loading } = useAuth();
@@ -33,7 +55,7 @@ export default function Header() {
       </SheetTrigger>
       <SheetContent side="right">
         <SheetHeader>
-            <Logo />
+            <DynamicLogo />
             <SheetTitle className="sr-only">Menu</SheetTitle>
             <SheetDescription className="sr-only">Navigate to different sections of the application.</SheetDescription>
         </SheetHeader>
@@ -47,7 +69,6 @@ export default function Header() {
                         <Link href="/upload" className="transition-colors hover:text-foreground">Admin Upload</Link>
                         <Link href="/admin/events" className="transition-colors hover:text-foreground">Manage Events</Link>
                         <Link href="/admin/athlete" className="transition-colors hover:text-foreground">Manage Athlete</Link>
-                        <Link href="/admin/player" className="transition-colors hover:text-foreground">Manage Player</Link>
                     </>
                 )}
             </nav>
@@ -134,12 +155,6 @@ export default function Header() {
                     <span>Manage Athlete</span>
                 </Link>
               </DropdownMenuItem>
-               <DropdownMenuItem asChild>
-                <Link href="/admin/player">
-                    <Radio className="mr-2 h-4 w-4" />
-                    <span>Manage Player</span>
-                </Link>
-              </DropdownMenuItem>
             </>
           )}
           <DropdownMenuSeparator />
@@ -157,7 +172,7 @@ export default function Header() {
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-14 max-w-screen-2xl items-center">
         <div className="flex-1 flex items-center">
-            <Logo />
+            <DynamicLogo />
             <nav className="hidden md:flex items-center gap-4 text-sm font-medium text-muted-foreground ml-6">
                 <Link href="/" className="transition-colors hover:text-foreground text-primary">Home</Link>
                 <Link href="/events" className="transition-colors hover:text-foreground">Events</Link>
