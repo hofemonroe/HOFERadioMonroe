@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useRef } from "react";
@@ -41,6 +42,7 @@ export default function LivePlayer() {
           });
         } else {
           setSongs(fetchedSongs);
+          // Set a random song initially
           setCurrentSong(fetchedSongs[Math.floor(Math.random() * fetchedSongs.length)]);
         }
       } catch (e) {
@@ -58,19 +60,21 @@ export default function LivePlayer() {
     fetchSongs();
   }, [toast]);
 
-  // Effect to handle audio playback
+  // Effect to handle audio playback logic
   useEffect(() => {
-    if (audioRef.current) {
-        if (isPlaying) {
-            audioRef.current.play().catch(e => {
-                console.error("Audio play failed:", e);
-                setIsPlaying(false); // Revert state if play fails
-            });
-        } else {
-            audioRef.current.pause();
-        }
+    const audio = audioRef.current;
+    if (audio) {
+      if (isPlaying) {
+        audio.play().catch(e => {
+          console.error("Audio play failed:", e);
+          toast({ variant: 'destructive', title: 'Playback Error', description: 'Could not play audio.'})
+          setIsPlaying(false);
+        });
+      } else {
+        audio.pause();
+      }
     }
-  }, [isPlaying, currentSong]);
+  }, [isPlaying, currentSong, toast]);
 
 
   // Effect to check favorite status
@@ -97,6 +101,7 @@ export default function LivePlayer() {
         } while (songs.length > 1 && nextSong.id === currentSong?.id);
         
         setCurrentSong(nextSong);
+        setProgress(0);
         setIsPlaying(shouldKeepPlaying);
     }
   };
@@ -152,19 +157,22 @@ export default function LivePlayer() {
 
     return (
       <div className="flex flex-col md:flex-row gap-6">
-          <audio 
-            ref={audioRef}
-            key={currentSong.id} 
-            src={currentSong.url} 
-            crossOrigin="anonymous" 
-            onTimeUpdate={handleTimeUpdate}
-            onEnded={handleSongEnd}
-            onLoadedData={() => {
-              if (isPlaying) {
-                audioRef.current?.play();
-              }
-            }}
-          />
+          {/* This is the crucial change: Only render the audio element when we have a valid song URL */}
+          {currentSong && currentSong.url && (
+              <audio 
+                ref={audioRef}
+                key={currentSong.id} 
+                src={currentSong.url} 
+                crossOrigin="anonymous" 
+                onTimeUpdate={handleTimeUpdate}
+                onEnded={handleSongEnd}
+                onLoadedData={() => {
+                  if (isPlaying) {
+                    audioRef.current?.play().catch(console.error);
+                  }
+                }}
+              />
+          )}
           <Image
             src={`https://picsum.photos/seed/${currentSong.id}/300/300`}
             data-ai-hint="abstract album"
