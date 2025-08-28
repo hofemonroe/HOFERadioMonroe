@@ -11,6 +11,9 @@ export interface SongMetadata {
 }
 
 const SONGS_COLLECTION = 'songs';
+// It's good practice to have a top-level collection for users
+// to store user-specific data that isn't directly related to auth.
+const USERS_COLLECTION = 'users';
 const FAVORITES_COLLECTION = 'favorites';
 
 /**
@@ -126,7 +129,3 @@ export async function getFavoriteSongs(userId: string): Promise<SongMetadata[]> 
         ...doc.data()
     } as SongMetadata));
 }
-
-// It's good practice to have a top-level collection for users
-// to store user-specific data that isn't directly related to auth.
-const USERS_COLLECTION = 'users';
