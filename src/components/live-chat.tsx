@@ -31,6 +31,8 @@ const chatRooms = {
     ouachita: { name: 'Ouachita', messages: [{ user: "User10", avatar: "https://picsum.photos/id/310/50/50", text: "Let's go Lions!" }] },
     sterlington: { name: 'Sterlington', messages: [{ user: "User11", avatar: "https://picsum.photos/id/311/50/50", text: "Panther pride checking in!" }] },
     ocs: { name: 'OCS', messages: [{ user: "EagleFan", avatar: "https://picsum.photos/id/312/50/50", text: "Go Eagles!" }] },
+    parties: { name: 'Parties', messages: [{ user: "PartyGoer", avatar: "https://picsum.photos/id/313/50/50", text: "Where's the party at?" }] },
+    clubs: { name: 'Clubs', messages: [{ user: "Clubber", avatar: "https://picsum.photos/id/314/50/50", text: "In the club!" }] },
 };
 
 const ChatRoom: FC<{ initialMessages: Message[] }> = ({ initialMessages }) => {
@@ -97,7 +99,7 @@ export default function LiveChat() {
       <CardContent className="flex-1 flex flex-col gap-4 overflow-hidden">
         <Tabs defaultValue="southside" className="flex flex-col flex-1 h-full overflow-hidden">
             <ScrollArea>
-              <TabsList className="grid w-full grid-cols-3 md:grid-cols-4 lg:grid-cols-6 h-auto">
+               <TabsList className="flex flex-wrap h-auto justify-center">
                   {Object.entries(chatRooms).map(([key, room]) => (
                       <TabsTrigger key={key} value={key}>{room.name}</TabsTrigger>
                   ))}
