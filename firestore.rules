@@ -1,48 +1,66 @@
 
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-  
+
     // Helper function to check if a user is an admin
     function isAdmin() {
-      return request.auth.token.email == "admin@hofe.radio";
+      return request.auth != null && (request.auth.token.email == 'admin@hofe.radio' || request.auth.token.email == 'hofemonroe@gmail.com');
     }
     
-    // Helper function to check if a user is authenticated
-    function isSignedIn() {
-      return request.auth != null;
+    // Helper function to check if a user is the owner of the data
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
     }
 
-    // Songs can be read by anyone. Only admins can create/delete.
-    // Logged-in users can update the likeCount.
+    // -- Global Data (Songs, Events, Athlete) --
+
+    // Songs: Anyone can read. Admin can create/delete.
     match /songs/{songId} {
       allow read: if true;
       allow create, delete: if isAdmin();
-      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount', 'streamCount']) && isSignedIn();
-    }
 
-    // Events can be read by anyone, but only created/updated/deleted by an admin.
-    match /events/{eventId} {
-      allow read: if true;
-      allow write: if isAdmin();
+      // Allow admins to update any field.
+      // Allow any authenticated user to update ONLY likeCount and streamCount.
+      allow update: if isAdmin() || 
+                     (request.auth != null && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount', 'streamCount']));
     }
     
-    // Player state can be read by anyone, but only written to by a server-side process (or admin).
-    // For now, we will keep this as admin-only write.
+    // Events: Anyone can read, only admin can write/delete.
+    match /events/{eventId} {
+        allow read: if true;
+        allow write, delete: if isAdmin();
+    }
+
+    // Athlete of the Week: Anyone can read, only admin can write/delete.
+    match /athleteOfTheWeek/{docId} {
+      allow read: if true;
+      allow write, delete: if isAdmin();
+    }
+    
+    // Player State: Publicly readable, but only admin can modify.
     match /playerState/{stationId} {
         allow read: if true;
         allow write: if isAdmin();
     }
 
-    // Athlete of the week can be read by anyone, but only written to by an admin.
-    match /athleteOfTheWeek/{docId} {
+    // -- User-Specific Data --
+
+    // User's own data (e.g., profile info, though we store this in Auth for now)
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+    
+    // User's favorite songs
+    match /users/{userId}/favorites/{songId} {
+      allow read, write, delete: if isOwner(userId);
+    }
+    
+     // Playlists: Anyone can read, only admin can manage.
+    match /playlists/{stationId}/{document=**} {
       allow read: if true;
       allow write: if isAdmin();
-    }
-
-    // User-specific data
-    match /users/{userId}/{document=**} {
-      allow read, write: if request.auth.uid == userId;
     }
   }
 }
