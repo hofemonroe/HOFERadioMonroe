@@ -3,7 +3,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Award, Loader2, AlertTriangle } from "lucide-react";
+import { Award, Loader2, AlertTriangle, Mic } from "lucide-react";
 import LiveChat from "@/components/live-chat";
 import LivePlayer from "@/components/live-player";
 import Header from "@/components/header";
@@ -133,6 +133,23 @@ const AthleteOfTheWeek = () => {
 
 }
 
+const ShowCredits = () => {
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                    <Mic className="w-6 h-6 text-primary" />
+                    Show Credits
+                </CardTitle>
+            </CardHeader>
+            <CardContent>
+                <p className="text-lg font-semibold">The Morning Drive</p>
+                <p className="text-muted-foreground">with Aaron Dietrich and Jake Martin</p>
+            </CardContent>
+        </Card>
+    );
+}
+
 
 export default function Home() {
   const { setStationId } = usePlayer();
@@ -148,6 +165,7 @@ export default function Home() {
         <div className="grid gap-8 md:grid-cols-3">
           <div className="md:col-span-2 flex flex-col gap-8">
             <LivePlayer />
+            <ShowCredits />
           </div>
           <div className="md:col-span-1 flex flex-col gap-8">
             <LiveChat stationId="monroe" />
