@@ -10,6 +10,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { getEvents, type Event } from '@/services/event-service';
 import { format } from 'date-fns';
+import { LinkifiedText } from '@/components/linkified-text';
 
 const adTiers = [
     {
@@ -145,7 +146,9 @@ function EventList() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="flex-1">
-                        <p className="text-sm text-muted-foreground">{event.description}</p>
+                        <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                            <LinkifiedText text={event.description} />
+                        </p>
                     </CardContent>
                     <CardFooter>
                          <Button asChild className="w-full" variant="outline">
