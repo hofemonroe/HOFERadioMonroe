@@ -31,6 +31,7 @@ const studioTiers = [
         featured: true,
         tierId: 'studio_multi_track',
         trackCount: 3,
+        isStudio: true,
     },
     {
         name: 'Single Track Focus',
@@ -48,6 +49,7 @@ const studioTiers = [
         featured: false,
         tierId: 'studio_single_track',
         trackCount: 1,
+        isStudio: true,
     },
 ];
 
@@ -68,6 +70,7 @@ const nonStudioTiers = [
         featured: true,
         tierId: 'non_studio_multi_track',
         trackCount: 3,
+        isStudio: false,
     },
     {
         name: 'Single Track Submission',
@@ -85,6 +88,7 @@ const nonStudioTiers = [
         featured: false,
         tierId: 'non_studio_single_track',
         trackCount: 1,
+        isStudio: false,
     },
 ];
 
@@ -93,12 +97,23 @@ type Tier = typeof studioTiers[0];
 
 const SubmissionForm = ({ tier, onFormSubmit, isSubmitting, userEmail }: { tier: Tier, onFormSubmit: (formData: FormData) => void, isSubmitting: boolean, userEmail: string }) => {
     const [fileNames, setFileNames] = useState<string[]>(Array(tier.trackCount).fill(''));
+    const [multiFileNames, setMultiFileNames] = useState<Record<number, string[]>>({});
 
     const handleFileChange = (e: ChangeEvent<HTMLInputElement>, index: number) => {
         const newFileNames = [...fileNames];
         newFileNames[index] = e.target.files?.[0]?.name || '';
         setFileNames(newFileNames);
     };
+
+    const handleMultiFileChange = (e: ChangeEvent<HTMLInputElement>, index: number) => {
+        const newFileNames = { ...multiFileNames };
+        if(e.target.files) {
+            newFileNames[index] = Array.from(e.target.files).map(f => f.name);
+        } else {
+            newFileNames[index] = [];
+        }
+        setMultiFileNames(newFileNames);
+    }
 
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -128,22 +143,46 @@ const SubmissionForm = ({ tier, onFormSubmit, isSubmitting, userEmail }: { tier:
                 <Label>Your Track(s)</Label>
                 <div className="space-y-3">
                     {Array.from({ length: tier.trackCount }).map((_, index) => (
-                         <div key={index} className="flex flex-col gap-1.5">
-                            <Label htmlFor={`track-${index}`} className="text-xs text-muted-foreground">Track {index + 1}</Label>
-                            <Input
-                                id={`track-${index}`}
-                                name={`track-${index}`}
-                                type="file"
-                                accept="audio/mpeg, audio/wav"
-                                required
-                                disabled={isSubmitting}
-                                onChange={(e) => handleFileChange(e, index)}
-                            />
-                             {fileNames[index] && (
-                                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                    <FileMusic className="w-3 h-3"/>
-                                    <span>{fileNames[index]}</span>
-                                </div>
+                         <div key={index} className="flex flex-col gap-2 p-3 border rounded-md">
+                            <Label htmlFor={`track-${index}`} className="text-sm font-medium">Track {index + 1}</Label>
+                            {tier.isStudio ? (
+                                <>
+                                    <Input
+                                        id={`track-${index}`}
+                                        name={`track-${index}`}
+                                        type="file"
+                                        accept="audio/mpeg, audio/wav"
+                                        required
+                                        disabled={isSubmitting}
+                                        onChange={(e) => handleFileChange(e, index)}
+                                    />
+                                    {fileNames[index] && (
+                                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                            <FileMusic className="w-3 h-3"/>
+                                            <span>{fileNames[index]}</span>
+                                        </div>
+                                    )}
+                                </>
+                            ) : (
+                                <>
+                                    <Input
+                                        id={`track-${index}`}
+                                        name={`track-${index}`}
+                                        type="file"
+                                        accept="audio/mpeg, audio/wav"
+                                        required
+                                        multiple
+                                        disabled={isSubmitting}
+                                        onChange={(e) => handleMultiFileChange(e, index)}
+                                    />
+                                    <p className="text-xs text-muted-foreground">Upload all stems for this song (e.g., vocals, instrumental).</p>
+                                    {(multiFileNames[index] || []).map(name => (
+                                         <div key={name} className="flex items-center gap-2 text-xs text-muted-foreground">
+                                            <FileMusic className="w-3 h-3"/>
+                                            <span>{name}</span>
+                                        </div>
+                                    ))}
+                                </>
                             )}
                         </div>
                     ))}
