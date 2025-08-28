@@ -106,7 +106,7 @@ export default function LiveChat() {
             Live Chat
         </CardTitle>
         <CardDescription>
-            Visit your favorite chat room and leave a comment and let users see who live in chat room at the moment.
+            Visit your favorite chat room and leave a comment.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex-1 flex flex-col gap-4 overflow-hidden">
