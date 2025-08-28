@@ -12,7 +12,7 @@ import { getEvents, type Event } from '@/services/event-service';
 import { format } from 'date-fns';
 import { LinkifiedText } from '@/components/linkified-text';
 
-/*
+
 const adTiers = [
     {
         name: 'Community Shout-Out',
@@ -25,6 +25,7 @@ const adTiers = [
             'Included in our weekly "What\'s Happening" newsletter',
         ],
         cta: 'Purchase Slot',
+        mailto: 'mailto:hoferadio@gmail.com?subject=Ad%20Slot%20Inquiry:%20Community%20Shout-Out'
     },
     {
         name: 'Small Business Spotlight',
@@ -37,6 +38,7 @@ const adTiers = [
             'Logo feature in our newsletter',
         ],
         cta: 'Promote Your Business',
+        mailto: 'mailto:hoferadio@gmail.com?subject=Ad%20Slot%20Inquiry:%20Small%20Business%20Spotlight'
     },
     {
         name: 'Featured Event',
@@ -51,6 +53,7 @@ const adTiers = [
         ],
         cta: 'Feature Your Event',
         featured: true,
+        mailto: 'mailto:hoferadio@gmail.com?subject=Ad%20Slot%20Inquiry:%20Featured%20Event'
     },
     {
         name: 'Homepage Takeover',
@@ -64,9 +67,10 @@ const adTiers = [
             'Live feature from your event (optional add-on)',
         ],
         cta: 'Contact Us',
+        mailto: 'mailto:hoferadio@gmail.com?subject=Ad%20Slot%20Inquiry:%20Homepage%20Takeover'
     },
 ];
-*/
+
 
 
 function EventList() {
@@ -196,13 +200,13 @@ export default function EventsPage() {
                     <EventList />
                 </section>
                 
-                {/*
+                
                 <section id="packages" className="container mx-auto py-12 md:py-20 px-4 border-t">
                     <div className="text-center mb-10">
                         <h2 className="text-3xl font-bold">Advertise With Us</h2>
                         <p className="text-muted-foreground mt-2 max-w-xl mx-auto">Promote your event or business to the entire HOFE Radio community with our exclusive ad packages.</p>
                     </div>
-                    <div className="grid md:grid-cols-2 lg:grid-cols-2 gap-8 max-w-7xl mx-auto">
+                    <div className="grid md:grid-cols-2 lg:grid-cols-2 gap-8 max-w-4xl mx-auto">
                         {adTiers.map((tier) => (
                             <Card key={tier.name} className={`flex flex-col ${tier.featured ? 'border-primary shadow-primary/20 shadow-md' : 'shadow-sm'}`}>
                                 <CardHeader>
@@ -226,13 +230,15 @@ export default function EventsPage() {
                                     </ul>
                                 </CardContent>
                                 <CardFooter>
-                                    <Button className="w-full" size="lg" variant={tier.featured ? 'default' : 'outline'}>{tier.cta}</Button>
+                                     <Link href={tier.mailto} className="w-full">
+                                        <Button className="w-full" size="lg" variant={tier.featured ? 'default' : 'outline'}>{tier.cta}</Button>
+                                    </Link>
                                 </CardFooter>
                             </Card>
                         ))}
                     </div>
                 </section>
-                */}
+                
             </main>
         </div>
     );
