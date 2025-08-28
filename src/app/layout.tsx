@@ -7,7 +7,6 @@ import { AuthProvider } from '@/hooks/use-auth';
 import { Inter } from 'next/font/google';
 import { PlayerProvider } from '@/hooks/use-player';
 import MiniPlayer from '@/components/mini-player';
-import { usePathname } from 'next/navigation';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
@@ -18,8 +17,6 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const pathname = usePathname();
-  const isHomePage = pathname === '/';
 
   return (
     <html lang="en" className="dark">
@@ -30,10 +27,10 @@ export default function RootLayout({
       <body className={`${inter.variable} font-sans antialiased`}>
         <AuthProvider>
           <PlayerProvider>
-            <div className="pb-24 md:pb-0">
+            <div className="pb-24">
               {children}
             </div>
-            {!isHomePage && <MiniPlayer />}
+            <MiniPlayer />
             <Toaster />
           </PlayerProvider>
         </AuthProvider>
