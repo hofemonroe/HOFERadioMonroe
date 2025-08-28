@@ -44,13 +44,16 @@ export function onPlayerStateChange(
                     // The listener will pick up the new state automatically
                 }
             } else {
+                 // The document exists but there is no song. This can happen if the library is empty.
+                 // We'll try to advance, which will either start the music or confirm it's empty.
+                 await advanceToNextSong();
                  onStateChange({ ...data, currentSong: null });
             }
         } else {
-            // No live state, maybe start the player?
-            console.log("No live player state. Initializing.");
-            await advanceToNextSong(); // This will create the document and start the music
-            onStateChange(null);
+            // No live state, the document doesn't exist. Let's create it and start the music.
+            console.log("No live player state document. Initializing station.");
+            await advanceToNextSong(); 
+            // The listener will be triggered again once the document is created.
         }
     }, (error) => {
         console.error("Error listening to player state:", error);
