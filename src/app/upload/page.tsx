@@ -150,7 +150,7 @@ function UploadDashboard() {
             </CardHeader>
             <CardContent>
                 <form onSubmit={handleSubmit} className="space-y-6">
-                    <div className="grid md:grid-cols-2 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="space-y-2">
                             <Label htmlFor="title">Song Title</Label>
                             <Input
@@ -171,7 +171,7 @@ function UploadDashboard() {
                                 disabled={isUploading}
                             />
                         </div>
-                        <div className="space-y-2">
+                        <div className="space-y-2 md:col-span-2">
                             <Label htmlFor="audio-file">Audio File (Required)</Label>
                             <Input
                                 id="audio-file"
@@ -181,7 +181,7 @@ function UploadDashboard() {
                                 disabled={isUploading}
                             />
                         </div>
-                        <div className="space-y-2">
+                        <div className="space-y-2 md:col-span-2">
                             <Label htmlFor="artist-image-file">Artist Image (Optional)</Label>
                             <Input
                                 id="artist-image-file"
@@ -242,16 +242,21 @@ function UploadDashboard() {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Title</TableHead>
-                                <TableHead>Artist</TableHead>
+                                <TableHead className="hidden md:table-cell">Title</TableHead>
+                                <TableHead className="hidden md:table-cell">Artist</TableHead>
+                                <TableHead className="md:hidden">Song</TableHead>
                                 <TableHead className="text-right">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {songs.map((song) => (
                                 <TableRow key={song.id}>
-                                    <TableCell className="font-medium">{song.title}</TableCell>
-                                    <TableCell>{song.artist}</TableCell>
+                                    <TableCell className="font-medium hidden md:table-cell">{song.title}</TableCell>
+                                    <TableCell className="hidden md:table-cell">{song.artist}</TableCell>
+                                    <TableCell className="font-medium md:hidden">
+                                        <div>{song.title}</div>
+                                        <div className="text-sm text-muted-foreground">{song.artist}</div>
+                                    </TableCell>
                                     <TableCell className="text-right">
                                         <AlertDialog>
                                             <AlertDialogTrigger asChild>
@@ -327,3 +332,5 @@ export default function UploadPage() {
         </div>
     );
 }
+
+    
