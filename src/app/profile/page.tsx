@@ -23,7 +23,7 @@ export default function ProfilePage() {
   const [favoriteSongs, setFavoriteSongs] = useState<SongMetadata[]>([]);
   const [loadingSongs, setLoadingSongs] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
-  const [displayName, setDisplayName] = useState(user?.displayName || '');
+  const [displayName, setDisplayName] = useState('');
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const router = useRouter();
@@ -59,7 +59,11 @@ export default function ProfilePage() {
   const handleAvatarChange = (e: ChangeEvent<HTMLInputElement>) => {
     if(e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      setImageToCrop(URL.createObjectURL(file));
+      const reader = new FileReader();
+      reader.addEventListener('load', () => {
+          setImageToCrop(reader.result as string | null);
+      });
+      reader.readAsDataURL(file);
       setIsCropperOpen(true);
       // Clear the input value to allow re-selecting the same file
       e.target.value = '';
@@ -68,6 +72,7 @@ export default function ProfilePage() {
 
   const handleCroppedImage = (file: File) => {
     setAvatarFile(file);
+    setImageToCrop(null);
     setIsCropperOpen(false);
   };
 
@@ -82,13 +87,21 @@ export default function ProfilePage() {
       setUser(updatedUser); // Update the user in the auth context
       toast({ title: "Profile Updated", description: "Your changes have been saved." });
       setIsEditing(false);
-      setAvatarFile(null);
+      setAvatarFile(null); // Clear the temporary file state
     } catch(error) {
       console.error("Failed to update profile", error);
       toast({ variant: 'destructive', title: "Update Failed", description: "Could not save your profile." });
     } finally {
       setIsSaving(false);
     }
+  };
+  
+  const handleCancelEdit = () => {
+    if (user) {
+      setDisplayName(user.displayName || '');
+    }
+    setAvatarFile(null);
+    setIsEditing(false);
   };
 
   if (authLoading || !user) {
@@ -99,6 +112,9 @@ export default function ProfilePage() {
     );
   }
   
+  // Logic to determine the avatar to display.
+  // 1. If a new avatar file is staged, show its local preview.
+  // 2. Otherwise, show the user's photoURL from the auth context.
   const currentAvatar = avatarFile ? URL.createObjectURL(avatarFile) : user.photoURL;
 
   return (
@@ -110,10 +126,12 @@ export default function ProfilePage() {
               <CardHeader>
                   <div className="flex justify-between items-center">
                       <CardTitle className="text-3xl">Your Profile</CardTitle>
-                      <Button variant="outline" size="icon" onClick={() => setIsEditing(!isEditing)}>
-                          {isEditing ? <Save className="w-5 h-5" /> : <Edit className="w-5 h-5" />}
-                          <span className="sr-only">{isEditing ? 'Save Profile' : 'Edit Profile'}</span>
-                      </Button>
+                      {!isEditing && (
+                        <Button variant="outline" size="icon" onClick={() => setIsEditing(true)}>
+                            <Edit className="w-5 h-5" />
+                            <span className="sr-only">Edit Profile</span>
+                        </Button>
+                      )}
                   </div>
               </CardHeader>
               <CardContent className="grid md:grid-cols-3 gap-8">
@@ -136,10 +154,13 @@ export default function ProfilePage() {
                           <div className="w-full space-y-2 text-left">
                               <Label htmlFor="displayName">Display Name</Label>
                               <Input id="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} disabled={isSaving}/>
-                              <Button onClick={handleProfileSave} className="w-full" disabled={isSaving}>
-                                  {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
-                                  Save Changes
-                              </Button>
+                              <div className="flex flex-col gap-2">
+                                <Button onClick={handleProfileSave} className="w-full" disabled={isSaving}>
+                                    {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
+                                    Save Changes
+                                </Button>
+                                <Button variant="ghost" onClick={handleCancelEdit} disabled={isSaving}>Cancel</Button>
+                              </div>
                           </div>
                       ) : (
                           <div className="text-center">
@@ -194,7 +215,12 @@ export default function ProfilePage() {
         </main>
       </div>
 
-      <Dialog open={isCropperOpen} onOpenChange={setIsCropperOpen}>
+      <Dialog open={isCropperOpen} onOpenChange={(open) => {
+          if (!open) {
+            setImageToCrop(null);
+          }
+          setIsCropperOpen(open);
+        }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Adjust Profile Picture</DialogTitle>
@@ -203,7 +229,10 @@ export default function ProfilePage() {
             <ImageCropper
               imageSrc={imageToCrop}
               onCropComplete={handleCroppedImage}
-              onCancel={() => setIsCropperOpen(false)}
+              onCancel={() => {
+                setIsCropperOpen(false);
+                setImageToCrop(null);
+              }}
             />
           )}
         </DialogContent>
