@@ -20,7 +20,6 @@ interface PlayerContextType {
     audioRef: React.RefObject<HTMLAudioElement>;
     togglePlay: () => void;
     toggleMute: () => void;
-    advanceNextSong: () => Promise<void>;
     handleFavoriteClick: () => Promise<void>;
     handleSeek: (value: number) => void;
     formatTime: (seconds: number) => string;
@@ -46,6 +45,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const { toast } = useToast();
     
     const songStartedAtRef = useRef<Timestamp | null>(null);
+    const hasIncrementedStreamCount = useRef(false);
 
     // -- SYNCHRONIZED PLAYER STATE LOGIC --
 
@@ -64,10 +64,14 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             
             const isNewSong = currentSong?.id !== newState.currentSong.id;
 
+            if (isNewSong) {
+                hasIncrementedStreamCount.current = false;
+            }
+            
             setPlayerState(newState);
             setCurrentSong(newState.currentSong);
             songStartedAtRef.current = newState.startedAt;
-
+            
             if (isNewSong) {
                 if (audioRef.current) {
                     audioRef.current.src = newState.currentSong.url;
@@ -95,11 +99,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
         return () => unsubscribe();
     }, [currentSong?.id, isPlaying]);
-
-
-    const advanceNextSong = async () => {
-        await advanceToNextSong(currentSong?.id);
-    }
     
     // -- AUDIO PLAYBACK & CONTROLS --
     
@@ -126,32 +125,33 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
     const handleTimeUpdate = () => {
         const audioElement = audioRef.current;
-        if (!audioElement) return;
+        if (!audioElement || !songStartedAtRef.current) return;
 
-        let calculatedTime = audioElement.currentTime;
+        const serverStartTime = songStartedAtRef.current.toDate().getTime();
+        const now = Date.now();
+        const elapsed = (now - serverStartTime) / 1000;
         
-        // If we have a sync time from the server, adjust current time
-        if (songStartedAtRef.current) {
-            const serverStartTime = songStartedAtRef.current.toDate().getTime();
-            const now = Date.now();
-            const elapsed = (now - serverStartTime) / 1000;
-            
-            // Only sync if the difference is significant to avoid stutter
-            if (Math.abs(elapsed - audioElement.currentTime) > 2) {
-                 audioElement.currentTime = elapsed;
-            }
-            calculatedTime = elapsed;
+        // Sync if the difference is significant to avoid stutter, but allow seeking.
+        // The check against duration prevents trying to sync to a time beyond the song's length.
+        if (audioElement.duration && Math.abs(elapsed - audioElement.currentTime) > 2 && elapsed < audioElement.duration) {
+             audioElement.currentTime = elapsed;
         }
 
         const duration = audioElement.duration;
-        const value = (calculatedTime / duration) * 100;
+        const value = (audioElement.currentTime / duration) * 100;
         setProgress(isNaN(value) ? 0 : value);
+
+        // Increment stream count once the song is ~50% played.
+        if (currentSong && !hasIncrementedStreamCount.current && audioElement.currentTime > duration / 2) {
+            incrementStreamCount(currentSong.id);
+            hasIncrementedStreamCount.current = true;
+        }
     };
 
     const handleSongEnd = () => {
         // The first client to finish the song will advance it for everyone
         if (currentSong) {
-            incrementStreamCount(currentSong.id);
+            // Stream count is now handled mid-song
             advanceToNextSong(currentSong.id);
         }
     };
@@ -225,7 +225,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             audioRef,
             togglePlay,
             toggleMute,
-            advanceNextSong,
             handleFavoriteClick,
             handleSeek,
             formatTime,

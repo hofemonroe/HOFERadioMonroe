@@ -109,12 +109,6 @@ export async function advanceToNextSong(lastSongId?: string | null): Promise<voi
                 }
             }
             
-            // If we are here, we are the first to advance the song.
-            if (lastSongId) {
-                 // Don't await this, let it run in the background.
-                incrementStreamCount(lastSongId);
-            }
-            
             const nextSong = await getRandomSong(lastSongId || undefined);
 
             if (nextSong) {

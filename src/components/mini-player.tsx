@@ -4,7 +4,7 @@
 import { usePlayer } from "@/hooks/use-player";
 import Image from "next/image";
 import { Button } from "./ui/button";
-import { Pause, Play, SkipForward } from "lucide-react";
+import { Pause, Play } from "lucide-react";
 import { Slider } from "./ui/slider";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -15,7 +15,6 @@ export default function MiniPlayer() {
         isPlaying, 
         progress,
         togglePlay,
-        advanceNextSong,
         handleSeek,
     } = usePlayer();
 
@@ -50,13 +49,6 @@ export default function MiniPlayer() {
                             onClick={togglePlay}
                          >
                             {isPlaying ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6" />}
-                        </Button>
-                        <Button 
-                            size="icon" 
-                            variant="ghost" 
-                            onClick={() => advanceNextSong()}
-                        >
-                            <SkipForward className="w-5 h-5" />
                         </Button>
                     </div>
 

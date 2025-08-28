@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { Play, Pause, SkipForward, Radio, Heart, Loader2, AlertCircle, User, PlayCircle, Eye, Volume2, VolumeX } from "lucide-react";
+import { Play, Pause, Radio, Heart, Loader2, AlertCircle, User, PlayCircle, Eye, Volume2, VolumeX } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
@@ -28,7 +28,6 @@ export default function LivePlayer() {
     handleFavoriteClick,
     handleSeek,
     formatTime,
-    advanceNextSong,
   } = usePlayer();
 
   const { toast } = useToast();
@@ -111,7 +110,7 @@ export default function LivePlayer() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-center gap-2">
+              <div className="flex items-center justify-center gap-6">
                   <Button variant="ghost" size="icon" onClick={toggleMute} disabled={isLoading || !!error}>
                     {isMuted ? <VolumeX className="w-6 h-6" /> : <Volume2 className="w-6 h-6" />}
                   </Button>
@@ -123,9 +122,8 @@ export default function LivePlayer() {
                   >
                     {isPlaying ? <Pause className="w-8 h-8 fill-primary-foreground" /> : <Play className="w-8 h-8 fill-primary-foreground ml-1" />}
                   </Button>
-                  <Button variant="ghost" size="icon" onClick={() => advanceNextSong()} disabled={isLoading || !!error}>
-                    <SkipForward className="w-6 h-6" />
-                  </Button>
+                  {/* Empty space for alignment */}
+                  <div className="w-10 h-10" />
               </div>
           </div>
         </div>

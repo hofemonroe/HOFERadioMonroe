@@ -69,6 +69,7 @@ export default function Header() {
                         <Link href="/upload" className="transition-colors hover:text-foreground">Admin Upload</Link>
                         <Link href="/admin/events" className="transition-colors hover:text-foreground">Manage Events</Link>
                         <Link href="/admin/athlete" className="transition-colors hover:text-foreground">Manage Athlete</Link>
+                        <Link href="/admin/player" className="transition-colors hover:text-foreground">Player Control</Link>
                     </>
                 )}
             </nav>
@@ -153,6 +154,12 @@ export default function Header() {
                 <Link href="/admin/athlete">
                     <Award className="mr-2 h-4 w-4" />
                     <span>Manage Athlete</span>
+                </Link>
+              </DropdownMenuItem>
+               <DropdownMenuItem asChild>
+                <Link href="/admin/player">
+                    <Radio className="mr-2 h-4 w-4" />
+                    <span>Player Control</span>
                 </Link>
               </DropdownMenuItem>
             </>
