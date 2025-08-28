@@ -27,6 +27,7 @@ export default function LivePlayer() {
   const { user } = useAuth();
 
   const fetchSongs = async () => {
+    setStatus("loading");
     try {
       const fetchedSongs = await getSongs();
       if (fetchedSongs.length === 0) {
@@ -34,7 +35,7 @@ export default function LivePlayer() {
         toast({
           variant: "destructive",
           title: "No songs in library",
-          description: "Please upload songs on the upload page.",
+          description: "Please upload songs on the admin upload page.",
         });
         return;
       }
@@ -48,7 +49,7 @@ export default function LivePlayer() {
       toast({
           variant: "destructive",
           title: "Failed to load music",
-          description: "Could not fetch the song library.",
+          description: "Could not fetch the song library. Please check Firestore rules.",
       });
     }
   };
@@ -57,7 +58,6 @@ export default function LivePlayer() {
     fetchSongs();
   }, []);
   
-  // Check favorite status when song or user changes
   useEffect(() => {
     const checkFavorite = async () => {
       if (user && currentSong) {
@@ -74,37 +74,31 @@ export default function LivePlayer() {
 
 
   useEffect(() => {
-    if (currentSong && audioRef.current) {
-      audioRef.current.src = currentSong.url;
-      audioRef.current.load();
+    const audioElement = audioRef.current;
+    if (currentSong && audioElement) {
       if (status === 'playing') {
-        audioRef.current.play().catch(e => console.error("Audio play failed", e));
+        audioElement.play().catch(e => console.error("Audio play failed", e));
+      } else {
+        audioElement.pause();
       }
     }
-  }, [currentSong, status]);
+  }, [status, currentSong]);
   
   const playNextSong = () => {
     if (songs.length > 0) {
-      let nextSong;
-      do {
-        const randomIndex = Math.floor(Math.random() * songs.length);
-        nextSong = songs[randomIndex];
-      } while (songs.length > 1 && nextSong.id === currentSong?.id)
-      
-      setCurrentSong(nextSong);
-      
-      // Keep playing if it was playing before
-      if (status === 'playing') {
-        // We set it to ready, and the useEffect for [currentSong, status] will handle playing
-        setStatus('ready');
-        setTimeout(() => setStatus('playing'), 50); // A small delay to allow the new source to load
-      }
+        let nextSong;
+        do {
+            const randomIndex = Math.floor(Math.random() * songs.length);
+            nextSong = songs[randomIndex];
+        } while (songs.length > 1 && nextSong.id === currentSong?.id);
+        
+        setCurrentSong(nextSong);
+        // The status remains 'playing' or 'paused', the useEffect above will handle the new track.
     }
   };
 
   useEffect(() => {
     const audioElement = audioRef.current;
-    
     if (!audioElement) return;
 
     const updateProgress = () => {
@@ -118,27 +112,22 @@ export default function LivePlayer() {
 
     audioElement.addEventListener("timeupdate", updateProgress);
     audioElement.addEventListener("ended", handleSongEnd);
+    
+    // Autoplay when a new song is set and the status was already playing
+    if (status === 'playing') {
+        audioElement.play().catch(e => console.error("Audio play failed on new song", e));
+    }
 
     return () => {
       audioElement.removeEventListener("timeupdate", updateProgress);
       audioElement.removeEventListener("ended", handleSongEnd);
     };
-  }, [songs, currentSong?.id]); // Re-attach listeners if song changes
+  }, [currentSong]); 
 
   const togglePlayPause = () => {
-    if (!audioRef.current) return;
     if (status === "playing") {
-      audioRef.current.pause();
       setStatus("paused");
     } else {
-      audioRef.current.play().catch(e => {
-        console.error("Audio play failed", e);
-        toast({
-            variant: "destructive",
-            title: "Playback Error",
-            description: "Could not play the audio file."
-        });
-      });
       setStatus("playing");
     }
   };
@@ -231,7 +220,7 @@ export default function LivePlayer() {
   return (
     <Card className="w-full overflow-hidden border-2 border-primary/20 shadow-lg shadow-primary/10">
       <CardContent className="p-4 md:p-6">
-        {currentSong && <audio ref={audioRef} crossOrigin="anonymous" />}
+        {currentSong && <audio ref={audioRef} key={currentSong.id} src={currentSong.url} crossOrigin="anonymous" />}
         <div className="flex flex-col md:flex-row gap-6">
           <Image
             src={`https://picsum.photos/seed/${currentSong?.id || '1'}/300/300`}

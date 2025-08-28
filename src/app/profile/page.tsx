@@ -23,13 +23,12 @@ export default function ProfilePage() {
   const [favoriteSongs, setFavoriteSongs] = useState<SongMetadata[]>([]);
   const [loadingSongs, setLoadingSongs] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
-  const [displayName, setDisplayName] = useState(user?.displayName || '');
+  const [displayName, setDisplayName] = useState('');
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
 
-  // Cropper state
   const [imageToCrop, setImageToCrop] = useState<string | null>(null);
   const [isCropperOpen, setIsCropperOpen] = useState(false);
 
@@ -65,6 +64,7 @@ export default function ProfilePage() {
     }
   }, [isEditing, user]);
 
+
   const handleAvatarChange = (e: ChangeEvent<HTMLInputElement>) => {
     if(e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
@@ -74,7 +74,6 @@ export default function ProfilePage() {
       });
       reader.readAsDataURL(file);
       setIsCropperOpen(true);
-      // Clear the input value to allow re-selecting the same file
       e.target.value = '';
     }
   }
@@ -88,7 +87,6 @@ export default function ProfilePage() {
   const handleProfileSave = async () => {
     if (!user) return;
     
-    // Only proceed if there are actual changes
     if (displayName === user.displayName && !avatarFile) {
         setIsEditing(false);
         return;
@@ -100,10 +98,9 @@ export default function ProfilePage() {
         displayName: displayName,
         photoFile: avatarFile
       });
-      // This updates the central user state. The UI will react to this change.
       setUser(updatedUser); 
       toast({ title: "Profile Updated", description: "Your changes have been saved." });
-      setIsEditing(false); // This will trigger the useEffect to clean up the form state.
+      setIsEditing(false);
     } catch(error) {
       console.error("Failed to update profile", error);
       toast({ variant: 'destructive', title: "Update Failed", description: "Could not save your profile." });
@@ -124,9 +121,6 @@ export default function ProfilePage() {
     );
   }
   
-  // Logic to determine the avatar to display.
-  // 1. If a new avatar file is staged for upload, show its local preview.
-  // 2. Otherwise, show the user's current photoURL from the auth context.
   const currentAvatar = avatarFile ? URL.createObjectURL(avatarFile) : user.photoURL;
 
   return (
