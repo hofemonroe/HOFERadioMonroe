@@ -79,13 +79,13 @@ export default function LivePlayer() {
             </div>
 
             <div className="flex flex-col flex-1 justify-between gap-4 min-h-[200px]">
-              <div>
+              <div className="flex flex-col gap-2">
                 <div className="flex items-center gap-2 text-sm text-primary font-semibold uppercase">
                     <Radio className={cn("w-4 h-4", isPlaying && !isMuted && "animate-pulse")} />
                     <span>Live Broadcasting</span>
                 </div>
-                <h2 className="text-3xl md:text-4xl font-bold text-foreground mt-2">{currentSong.title}</h2>
-                <div className="flex items-center gap-2 mt-1">
+                <h2 className="text-3xl md:text-4xl font-bold text-foreground">{currentSong.title}</h2>
+                <div className="flex items-center gap-2">
                    <Avatar className="h-6 w-6">
                       {currentSong.artistImageUrl && <AvatarImage src={currentSong.artistImageUrl} alt={currentSong.artist} className="object-cover object-top" />}
                       <AvatarFallback><User className="w-4 h-4"/></AvatarFallback>
