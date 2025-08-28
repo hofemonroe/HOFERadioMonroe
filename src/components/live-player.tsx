@@ -5,38 +5,35 @@ import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { Play, Pause, SkipForward, Radio, Heart, Loader2, AlertCircle, User, PlayCircle, Eye } from "lucide-react";
+import { Play, Pause, SkipForward, Radio, Heart, Loader2, AlertCircle, User, PlayCircle, Eye, Volume2, VolumeX } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { usePlayer } from "@/hooks/use-player";
-import { useEffect, useState } from "react";
 
 export default function LivePlayer() {
   const { 
     currentSong, 
-    upNextSongs,
     isPlaying, 
     progress,
     isLoading,
     error,
     isFavorited,
     isFavoriteLoading,
+    isMuted,
     audioRef,
     togglePlay,
-    playNextSong,
+    toggleMute,
     handleFavoriteClick,
     handleSeek,
-    formatTime
+    formatTime,
+    advanceNextSong,
   } = usePlayer();
 
   const { toast } = useToast();
   const { user } = useAuth();
   
-  // The player logic is now almost entirely in usePlayer hook
-  // We just need to handle UI events.
-
   const onFavoriteClick = async () => {
     if (!user || !currentSong) {
         toast({ variant: 'destructive', title: 'Please log in', description: 'You must be logged in to favorite songs.'});
@@ -48,16 +45,16 @@ export default function LivePlayer() {
 
   const renderPlayerContent = () => {
     if (isLoading) {
-      return <div className="flex flex-col items-center justify-center h-full min-h-[200px]"><Loader2 className="w-8 h-8 animate-spin" /> <p className="mt-2 text-muted-foreground">Loading station...</p></div>;
+      return <div className="flex flex-col items-center justify-center h-full min-h-[200px]"><Loader2 className="w-8 h-8 animate-spin" /> <p className="mt-2 text-muted-foreground">Connecting to station...</p></div>;
     }
     if (error) {
       return <div className="flex flex-col items-center justify-center h-full min-h-[200px] text-destructive"><AlertCircle className="w-8 h-8" /> <p className="mt-2 text-center max-w-sm">{error}</p></div>;
     }
     if (!currentSong) {
-      return <div className="flex flex-col items-center justify-center h-full min-h-[200px]"><Loader2 className="w-8 h-8 animate-spin" /> <p className="mt-2 text-muted-foreground">Selecting track...</p></div>;
+      return <div className="flex flex-col items-center justify-center h-full min-h-[200px]"><Loader2 className="w-8 h-8 animate-spin" /> <p className="mt-2 text-muted-foreground">Station is offline. Starting up...</p></div>;
     }
     
-    const duration = audioRef.current?.duration ?? 0;
+    const duration = audioRef.current?.duration ?? currentSong.duration ?? 0;
     const currentTime = audioRef.current?.currentTime ?? 0;
 
     return (
@@ -79,7 +76,7 @@ export default function LivePlayer() {
                       <span>LIVE BROADCAST</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <p className="text-sm text-muted-foreground hidden md:block">Like to add to favorites</p>
+                    <p className="text-sm text-muted-foreground hidden md:block">Like to add to your favorites playlist</p>
                     <Button variant="ghost" size="icon" onClick={onFavoriteClick} disabled={isFavoriteLoading || !user}>
                         {isFavoriteLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Heart className={cn("w-5 h-5", isFavorited ? "fill-red-500 text-red-500" : "text-muted-foreground")} />}
                     </Button>
@@ -115,6 +112,9 @@ export default function LivePlayer() {
               </div>
 
               <div className="flex items-center justify-center gap-2">
+                  <Button variant="ghost" size="icon" onClick={toggleMute} disabled={isLoading || !!error}>
+                    {isMuted ? <VolumeX className="w-6 h-6" /> : <Volume2 className="w-6 h-6" />}
+                  </Button>
                   <Button 
                     size="lg" 
                     className="rounded-full w-16 h-16 bg-primary hover:bg-primary/90" 
@@ -123,35 +123,14 @@ export default function LivePlayer() {
                   >
                     {isPlaying ? <Pause className="w-8 h-8 fill-primary-foreground" /> : <Play className="w-8 h-8 fill-primary-foreground ml-1" />}
                   </Button>
-                  <Button variant="ghost" size="icon" onClick={() => playNextSong()} disabled={upNextSongs.length < 1}>
+                  <Button variant="ghost" size="icon" onClick={() => advanceNextSong()} disabled={isLoading || !!error}>
                     <SkipForward className="w-6 h-6" />
                   </Button>
               </div>
           </div>
         </div>
         
-        {upNextSongs.length > 0 && (
-          <div className="mt-6 pt-4 border-t">
-              <h3 className="font-semibold text-muted-foreground mb-2 text-sm">Up Next...</h3>
-              <div className="space-y-2">
-                {upNextSongs.map((song) => (
-                  <div key={song.id} className="flex items-center gap-3 p-2 rounded-md hover:bg-muted/50 transition-colors">
-                    <Image
-                      src={song.artistImageUrl || `https://picsum.photos/seed/${song.id}/50/50`}
-                      alt={song.artist}
-                      width={40}
-                      height={40}
-                      className="rounded-md aspect-square object-cover object-top"
-                    />
-                    <div className="flex-1">
-                      <p className="font-medium text-sm text-foreground truncate">{song.title}</p>
-                      <p className="text-xs text-muted-foreground truncate">{song.artist}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-          </div>
-        )}
+        {/* Up Next feature is disabled for live sync mode */}
       </div>
     )
   }

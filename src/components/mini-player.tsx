@@ -14,9 +14,8 @@ export default function MiniPlayer() {
         currentSong, 
         isPlaying, 
         progress,
-        upNextSongs,
         togglePlay,
-        playNextSong,
+        advanceNextSong,
         handleSeek,
     } = usePlayer();
 
@@ -55,8 +54,7 @@ export default function MiniPlayer() {
                         <Button 
                             size="icon" 
                             variant="ghost" 
-                            onClick={() => playNextSong()}
-                            disabled={upNextSongs.length < 1}
+                            onClick={() => advanceNextSong()}
                         >
                             <SkipForward className="w-5 h-5" />
                         </Button>
@@ -75,7 +73,7 @@ export default function MiniPlayer() {
                 </div>
             </div>
              {/* Mobile progress bar */}
-            <div className={cn("absolute bottom-0 left-0 h-1 bg-primary md:hidden", isPlaying && "animate-pulse")} style={{width: `${progress}%`}}></div>
+            <div className={cn("absolute bottom-0 left-0 h-1 bg-primary", isPlaying && "animate-pulse")} style={{width: `${progress}%`}}></div>
         </div>
     );
 }

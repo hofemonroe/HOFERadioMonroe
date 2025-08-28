@@ -1,6 +1,6 @@
 
 import { db, storage } from '@/lib/firebase';
-import { collection, addDoc, getDocs, doc, getDoc, setDoc, deleteDoc, query, where, updateDoc, increment } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, getDoc, setDoc, deleteDoc, query, where, updateDoc, increment, getCountFromServer, limit, startAfter, DocumentSnapshot } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
 
 export interface SongMetadata {
@@ -8,6 +8,7 @@ export interface SongMetadata {
   title: string;
   artist: string;
   url: string;
+  duration?: number; // duration in seconds
   artistImageUrl?: string;
   songPath: string;
   artistImagePath?: string;
@@ -72,6 +73,14 @@ export async function uploadSongWithArtistImage(
   const songPath = `${SONGS_COLLECTION}/${songFile.name}_${Date.now()}`;
   const songUrl = await uploadFile(songFile, songPath, onProgress);
 
+  // Get duration from the audio file
+  const audio = new Audio(songUrl);
+  const duration = await new Promise<number>((resolve) => {
+    audio.addEventListener('loadedmetadata', () => {
+        resolve(audio.duration);
+    });
+  });
+
   let artistImageUrl: string | undefined = undefined;
   let artistImagePath: string | undefined = undefined;
   if (artistImageFile) {
@@ -83,6 +92,7 @@ export async function uploadSongWithArtistImage(
     ...metadata,
     url: songUrl,
     songPath: songPath,
+    duration: duration,
     artistImageUrl: artistImageUrl,
     artistImagePath: artistImagePath,
     fileName: songFile.name,
@@ -107,6 +117,51 @@ export async function getSongs(): Promise<SongMetadata[]> {
 
   return songs;
 }
+
+/**
+ * Fetches a random song from the library, optionally excluding a specific ID.
+ */
+export async function getRandomSong(excludeId?: string): Promise<SongMetadata | null> {
+    const songsColl = collection(db, SONGS_COLLECTION);
+    const snapshot = await getCountFromServer(songsColl);
+    const count = snapshot.data().count;
+
+    if (count === 0) return null;
+    if (count === 1 && excludeId) {
+        const singleSongSnap = await getDocs(query(songsColl, limit(1)));
+        if (!singleSongSnap.empty && singleSongSnap.docs[0].id === excludeId) {
+            return null; // Cannot exclude the only song
+        }
+    }
+
+
+    let randomSong: SongMetadata | null = null;
+    let attempts = 0;
+    while (!randomSong || (randomSong.id === excludeId && count > 1)) {
+        if(attempts > 5) {
+            console.warn("Could not find a different random song after 5 attempts.");
+            break;
+        }
+
+        const randomIndex = Math.floor(Math.random() * count);
+        const randomDocQuery = query(songsColl, limit(1), startAfter(randomIndex > 0 ? (await getDocs(query(songsColl, limit(randomIndex)))).docs[randomIndex-1] : undefined ));
+        
+        let randomDocSnapshot = await getDocs(randomDocQuery);
+        // If we're at the end, wrap around
+        if (randomDocSnapshot.empty) {
+            randomDocSnapshot = await getDocs(query(songsColl, limit(1)));
+        }
+
+        if (!randomDocSnapshot.empty) {
+            const doc = randomDocSnapshot.docs[0];
+            randomSong = { id: doc.id, ...doc.data() } as SongMetadata;
+        }
+        attempts++;
+    }
+    
+    return randomSong;
+}
+
 
 /**
  * Deletes a song from Firestore and its associated files from Storage.

@@ -3,22 +3,24 @@
 
 import React, { createContext, useContext, useEffect, useState, ReactNode, useRef, useCallback } from 'react';
 import { useAuth } from '@/hooks/use-auth';
-import { getSongs, isSongFavorite, SongMetadata, toggleFavoriteSong, incrementStreamCount } from '@/services/music-service';
+import { isSongFavorite, SongMetadata, toggleFavoriteSong, incrementStreamCount } from '@/services/music-service';
 import { useToast } from './use-toast';
+import { LivePlayerState, onPlayerStateChange, advanceToNextSong, getLivePlayerState } from '@/services/player-state-service';
+import { Timestamp } from 'firebase/firestore';
 
 interface PlayerContextType {
-    songs: SongMetadata[];
     currentSong: SongMetadata | null;
-    upNextSongs: SongMetadata[];
     isLoading: boolean;
     error: string | null;
     isPlaying: boolean;
     progress: number;
     isFavorited: boolean;
     isFavoriteLoading: boolean;
+    isMuted: boolean;
     audioRef: React.RefObject<HTMLAudioElement>;
     togglePlay: () => void;
-    playNextSong: (songEnded?: boolean) => void;
+    toggleMute: () => void;
+    advanceNextSong: () => Promise<void>;
     handleFavoriteClick: () => Promise<void>;
     handleSeek: (value: number) => void;
     formatTime: (seconds: number) => string;
@@ -27,130 +29,142 @@ interface PlayerContextType {
 const PlayerContext = createContext<PlayerContextType | undefined>(undefined);
 
 export const PlayerProvider = ({ children }: { children: ReactNode }) => {
-    const [songs, setSongs] = useState<SongMetadata[]>([]);
+    const [playerState, setPlayerState] = useState<LivePlayerState | null>(null);
     const [currentSong, setCurrentSong] = useState<SongMetadata | null>(null);
-    const [upNextSongs, setUpNextSongs] = useState<SongMetadata[]>([]);
+    
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [isPlaying, setIsPlaying] = useState(false);
+    const [isMuted, setIsMuted] = useState(false);
     const [progress, setProgress] = useState(0);
+    
     const [isFavorited, setIsFavorited] = useState(false);
     const [isFavoriteLoading, setIsFavoriteLoading] = useState(false);
-
+    
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const { user } = useAuth();
     const { toast } = useToast();
-
-    // -- SONG FETCHING & QUEUE LOGIC --
-
-    const getNextUniqueSong = useCallback((existingSongs: (SongMetadata | null)[]) => {
-        const existingIds = new Set(existingSongs.map(s => s?.id).filter(Boolean));
-        let availableSongs = songs.filter(s => !existingIds.has(s.id));
-        
-        // If all songs have been played recently, reset the pool but still avoid picking the same song twice in a row
-        if (availableSongs.length === 0) {
-            availableSongs = songs.filter(s => s.id !== currentSong?.id);
-        }
-        if (availableSongs.length === 0) {
-             return songs[0] || null; // Fallback if there's only one song
-        }
-
-        return availableSongs[Math.floor(Math.random() * availableSongs.length)];
-    }, [songs, currentSong]);
-
-
-    const playNextSong = useCallback((songEnded: boolean = false) => {
-        if (songEnded && currentSong) {
-            incrementStreamCount(currentSong.id);
-        }
-
-        if (upNextSongs.length > 0) {
-            const nextSong = upNextSongs[0];
-            const remainingUpNext = upNextSongs.slice(1);
-            
-            // Add a new random song to the end of the queue
-            const newUpNextSong = getNextUniqueSong([nextSong, ...remainingUpNext]);
-            const newQueue = [...remainingUpNext];
-            if (newUpNextSong) {
-                newQueue.push(newUpNextSong);
-            }
-            
-            setCurrentSong(nextSong);
-            setUpNextSongs(newQueue);
-        } else if (songs.length > 0) {
-            // This case handles when the queue is empty
-            const nextSong = getNextUniqueSong([currentSong]);
-            setCurrentSong(nextSong);
-        }
-    }, [upNextSongs, songs, currentSong, getNextUniqueSong]);
     
+    const songStartedAtRef = useRef<Timestamp | null>(null);
+
+    // -- SYNCHRONIZED PLAYER STATE LOGIC --
+
     useEffect(() => {
-        const fetchSongs = async () => {
-          setIsLoading(true);
-          setError(null);
-          try {
-            const fetchedSongs = await getSongs();
-            if (fetchedSongs.length === 0) {
-              setError("No songs in library. Please upload songs via the admin page.");
-              setSongs([]);
-            } else {
-                setSongs(fetchedSongs);
-                // Initialize player with a random song and up next queue
-                const shuffled = [...fetchedSongs].sort(() => 0.5 - Math.random());
-                const initialSong = shuffled.pop() || null;
-                setCurrentSong(initialSong);
-    
-                const initialUpNext = shuffled.slice(0, 3);
-                setUpNextSongs(initialUpNext);
-            }
-          } catch (e) {
-            console.error("Failed to fetch songs:", e);
-            setError("Could not fetch song library. Check backend permissions.");
-          } finally {
+        const handleStateChange = (newState: LivePlayerState | null) => {
             setIsLoading(false);
-          }
+            if (!newState || !newState.currentSong) {
+                setError("Station is currently offline.");
+                setCurrentSong(null);
+                setPlayerState(null);
+                if (isPlaying) setIsPlaying(false);
+                return;
+            }
+            
+            setError(null);
+            
+            const isNewSong = currentSong?.id !== newState.currentSong.id;
+
+            setPlayerState(newState);
+            setCurrentSong(newState.currentSong);
+            songStartedAtRef.current = newState.startedAt;
+
+            if (isNewSong) {
+                if (audioRef.current) {
+                    audioRef.current.src = newState.currentSong.url;
+                    audioRef.current.load(); // Important: load the new source
+                }
+                if (isPlaying) {
+                    // If the player was already playing, try to play the new song
+                    audioRef.current?.play().catch(e => console.error("Autoplay failed for new song:", e));
+                }
+            }
         };
-        fetchSongs();
-    }, []);
 
+        const unsubscribe = onPlayerStateChange(handleStateChange, (err) => {
+            console.error("Firestore listener error:", err);
+            setError("Connection to radio station lost.");
+            setIsLoading(false);
+        });
+
+        // Fetch initial state in case the listener takes time
+        getLivePlayerState().then(handleStateChange).catch(e => {
+             setError("Could not connect to station.");
+             setIsLoading(false);
+        });
+
+
+        return () => unsubscribe();
+    }, [currentSong?.id, isPlaying]);
+
+
+    const advanceNextSong = async () => {
+        await advanceToNextSong(currentSong?.id);
+    }
+    
     // -- AUDIO PLAYBACK & CONTROLS --
-
-    useEffect(() => {
-        const audioElement = audioRef.current;
-        if (!audioElement) return;
-
-        if (isPlaying) {
-            audioElement.play().catch(console.error);
-        } else {
-            audioElement.pause();
-        }
-    }, [isPlaying, currentSong]);
     
     const togglePlay = () => {
-      if (currentSong) {
-        setIsPlaying(!isPlaying);
+      if (currentSong && !error) {
+          const audioElement = audioRef.current;
+          if (!audioElement) return;
+
+          if (audioElement.paused) {
+            audioElement.play().then(() => setIsPlaying(true)).catch(e => console.error("Play error:", e));
+          } else {
+            audioElement.pause();
+            setIsPlaying(false);
+          }
       }
     };
     
-    const handleTimeUpdate = () => {
-        if (audioRef.current) {
-            const value = (audioRef.current.currentTime / audioRef.current.duration) * 100;
-            setProgress(isNaN(value) ? 0 : value);
+     const toggleMute = () => {
+        if(audioRef.current) {
+            audioRef.current.muted = !audioRef.current.muted;
+            setIsMuted(audioRef.current.muted);
         }
     };
 
+    const handleTimeUpdate = () => {
+        const audioElement = audioRef.current;
+        if (!audioElement) return;
+
+        let calculatedTime = audioElement.currentTime;
+        
+        // If we have a sync time from the server, adjust current time
+        if (songStartedAtRef.current) {
+            const serverStartTime = songStartedAtRef.current.toDate().getTime();
+            const now = Date.now();
+            const elapsed = (now - serverStartTime) / 1000;
+            
+            // Only sync if the difference is significant to avoid stutter
+            if (Math.abs(elapsed - audioElement.currentTime) > 2) {
+                 audioElement.currentTime = elapsed;
+            }
+            calculatedTime = elapsed;
+        }
+
+        const duration = audioElement.duration;
+        const value = (calculatedTime / duration) * 100;
+        setProgress(isNaN(value) ? 0 : value);
+    };
+
     const handleSongEnd = () => {
-        playNextSong(true);
+        // The first client to finish the song will advance it for everyone
+        if (currentSong) {
+            incrementStreamCount(currentSong.id);
+            advanceToNextSong(currentSong.id);
+        }
     };
 
     const handleSeek = (value: number) => {
-      if (audioRef.current && !isNaN(audioRef.current.duration)) {
-        audioRef.current.currentTime = (value / 100) * audioRef.current.duration;
+      const audioElement = audioRef.current;
+      if (audioElement && !isNaN(audioElement.duration)) {
+        audioElement.currentTime = (value / 100) * audioElement.duration;
       }
     };
     
     const formatTime = (seconds: number) => {
-        if (isNaN(seconds)) return '0:00';
+        if (isNaN(seconds) || seconds < 0) return '0:00';
         const floored = Math.floor(seconds);
         const min = Math.floor(floored / 60);
         const sec = floored % 60;
@@ -179,12 +193,14 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         try {
             const newFavoriteStatus = await toggleFavoriteSong(user.uid, currentSong.id);
             setIsFavorited(newFavoriteStatus);
+            
              // Optimistically update the song's like count in the local state
             const updatedSong = {
                 ...currentSong,
                 likeCount: (currentSong.likeCount || 0) + (newFavoriteStatus ? 1 : -1)
             };
             setCurrentSong(updatedSong);
+
             toast({
                 title: newFavoriteStatus ? "Added to favorites" : "Removed from favorites",
             });
@@ -198,36 +214,31 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
     return (
         <PlayerContext.Provider value={{ 
-            songs,
             currentSong,
-            upNextSongs,
             isLoading,
             error,
             isPlaying,
+            isMuted,
             progress,
             isFavorited,
             isFavoriteLoading,
             audioRef,
             togglePlay,
-            playNextSong,
+            toggleMute,
+            advanceNextSong,
             handleFavoriteClick,
             handleSeek,
             formatTime,
         }}>
             {children}
-            {/* The single audio element for the entire app */}
             <audio 
               ref={audioRef}
-              key={currentSong?.id}
               src={currentSong?.url} 
               crossOrigin="anonymous" 
               onTimeUpdate={handleTimeUpdate}
               onEnded={handleSongEnd}
-              onCanPlay={() => {
-                  if (isPlaying) {
-                      audioRef.current?.play().catch(console.error);
-                  }
-              }}
+              onPlay={() => setIsPlaying(true)}
+              onPause={() => setIsPlaying(false)}
             />
         </PlayerContext.Provider>
     );
