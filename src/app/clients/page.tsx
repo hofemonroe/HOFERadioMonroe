@@ -270,10 +270,10 @@ export default function ClientsPage() {
                 <Header />
                 <main className="flex-1">
                     <section id="studio-artists" className="text-center py-12 md:py-20 px-4 bg-secondary/50">
-                        <h1 className="text-3xl md:text-4xl font-bold text-primary">Studio Artist Packages</h1>
+                        <h1 className="text-3xl md:text-4xl font-bold text-primary">Song Submission Packages</h1>
                         <p className="mt-3 max-w-2xl mx-auto text-md text-muted-foreground">
-                           These packages are exclusively for artists who record their music at HOFE Radio Studios.
-                           Choose the rotation plan that best fits your promotional needs.
+                           Our song rotation is newly populated each month with new artists and those who renew their songs. 
+                           These packages are for artists who record at HOFE Radio Studios.
                         </p>
                     </section>
 
@@ -311,3 +311,5 @@ export default function ClientsPage() {
         </Dialog>
     );
 }
+
+    

@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { Menu, UserCircle, LogOut, ShieldCheck, CalendarCog, Award, Radio } from "lucide-react";
+import { Menu, UserCircle, LogOut, ShieldCheck, CalendarCog, Award, Radio, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "./logo";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
@@ -63,13 +63,14 @@ export default function Header() {
             <nav className="flex flex-col gap-4 text-lg font-medium mt-8 flex-1">
                 <Link href="/" className="transition-colors hover:text-foreground">Home</Link>
                 <Link href="/events" className="transition-colors hover:text-foreground">Events</Link>
-                <Link href="/clients" className="transition-colors hover:text-foreground">Studio Artist</Link>
+                <Link href="/clients" className="transition-colors hover:text-foreground">Submit Song</Link>
                 {user && user.email === ADMIN_EMAIL && (
                     <>
                         <Link href="/upload" className="transition-colors hover:text-foreground">Admin Upload</Link>
                         <Link href="/admin/events" className="transition-colors hover:text-foreground">Manage Events</Link>
                         <Link href="/admin/athlete" className="transition-colors hover:text-foreground">Manage Athlete</Link>
                         <Link href="/admin/player" className="transition-colors hover:text-foreground">Player Control</Link>
+                        <Link href="/admin/notifications" className="transition-colors hover:text-foreground">Notifications</Link>
                     </>
                 )}
             </nav>
@@ -162,6 +163,12 @@ export default function Header() {
                     <span>Player Control</span>
                 </Link>
               </DropdownMenuItem>
+               <DropdownMenuItem asChild>
+                <Link href="/admin/notifications">
+                    <Send className="mr-2 h-4 w-4" />
+                    <span>Notifications</span>
+                </Link>
+              </DropdownMenuItem>
             </>
           )}
           <DropdownMenuSeparator />
@@ -183,7 +190,7 @@ export default function Header() {
             <nav className="hidden md:flex items-center gap-4 text-sm font-medium text-muted-foreground ml-6">
                 <Link href="/" className="transition-colors hover:text-foreground text-primary">Home</Link>
                 <Link href="/events" className="transition-colors hover:text-foreground">Events</Link>
-                <Link href="/clients" className="transition-colors hover:text-foreground">Studio Artist</Link>
+                <Link href="/clients" className="transition-colors hover:text-foreground">Submit Song</Link>
             </nav>
         </div>
         
@@ -199,3 +206,5 @@ export default function Header() {
     </header>
   );
 }
+
+    
