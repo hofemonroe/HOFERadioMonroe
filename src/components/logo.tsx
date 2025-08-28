@@ -11,7 +11,7 @@ export function Logo({ className, iconClassName }: LogoProps) {
     <div className={cn("flex items-center gap-2", className)}>
       <Radio className={cn("h-6 w-6 text-primary", iconClassName)} />
       <span className="text-xl font-bold tracking-tight text-foreground">
-        HOFE Radio
+        HOFE Radio Monroe
       </span>
     </div>
   );
