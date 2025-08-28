@@ -28,7 +28,7 @@ const SubmissionEmailInputSchema = z.object({
   tierName: z.string().describe("The name of the package/tier the artist is submitting for."),
   artistName: z.string().describe("The name of the artist."),
   artistEmail: z.string().describe("The contact email of the artist."),
-  trackLinks: z.string().describe("A string containing the URLs to the artist's tracks."),
+  trackLinks: z.string().describe("A string containing the names of the files uploaded by the user."),
 });
 export type SubmissionEmailInput = z.infer<typeof SubmissionEmailInputSchema>;
 
@@ -54,10 +54,10 @@ Tier: ${tierName}
 Artist Name: ${artistName}
 Artist Email: ${artistEmail}
 
-Track Links:
+Uploaded Files:
 ${trackLinks}
 
-Next steps: Review the tracks and reply to the artist at ${artistEmail} with payment instructions.
+Next steps: Review the submission and reply to the artist at ${artistEmail} with payment instructions. The files will need to be retrieved from the designated upload location.
     `;
     
     await sendEmail(adminEmail, subject, body);

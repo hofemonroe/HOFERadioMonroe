@@ -1,15 +1,14 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, ChangeEvent } from 'react';
 import Header from '@/components/header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Check, Headphones, Mic, Music, Loader2 } from 'lucide-react';
+import { Check, Headphones, Mic, Music, Loader2, FileMusic } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { sendSubmissionEmail } from '@/ai/flows/send-submission-email-flow';
 
@@ -29,6 +28,7 @@ const studioTiers = [
         cta: 'Get Started',
         featured: true,
         tierId: 'studio_multi_track',
+        trackCount: 3,
     },
     {
         name: 'Single Track Focus',
@@ -45,11 +45,12 @@ const studioTiers = [
         cta: 'Submit Your Track',
         featured: false,
         tierId: 'studio_single_track',
+        trackCount: 1,
     },
 ];
 
 const nonStudioTiers = [
-    {
+     {
         name: 'Multi-Track Submission',
         price: '$200',
         priceDescription: 'submission & mixing fee',
@@ -64,6 +65,7 @@ const nonStudioTiers = [
         cta: 'Submit Tracks',
         featured: true,
         tierId: 'non_studio_multi_track',
+        trackCount: 3,
     },
     {
         name: 'Single Track Submission',
@@ -80,15 +82,34 @@ const nonStudioTiers = [
         cta: 'Submit Track',
         featured: false,
         tierId: 'non_studio_single_track',
+        trackCount: 1,
     },
 ];
 
 type Tier = typeof studioTiers[0];
 
+
 const SubmissionForm = ({ tier, onFormSubmit, isSubmitting }: { tier: Tier, onFormSubmit: (formData: FormData) => void, isSubmitting: boolean }) => {
+    const [fileNames, setFileNames] = useState<string[]>(Array(tier.trackCount).fill(''));
+
+    const handleFileChange = (e: ChangeEvent<HTMLInputElement>, index: number) => {
+        const newFileNames = [...fileNames];
+        newFileNames[index] = e.target.files?.[0]?.name || '';
+        setFileNames(newFileNames);
+    };
+
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const formData = new FormData(e.currentTarget);
+        // This is a placeholder for actual file upload handling.
+        // In a real scenario, you'd upload files to a server/storage first.
+        const uploadedFileNames = Array.from(formData.entries())
+            .filter(([key, value]) => value instanceof File && value.name)
+            .map(([key, value]) => (value as File).name)
+            .join(', ');
+        
+        formData.append('trackLinks', `Files submitted: ${uploadedFileNames || 'No files selected'}`);
+        
         onFormSubmit(formData);
     };
 
@@ -103,17 +124,31 @@ const SubmissionForm = ({ tier, onFormSubmit, isSubmitting }: { tier: Tier, onFo
                 <Label htmlFor="artistEmail">Contact Email</Label>
                 <Input id="artistEmail" name="artistEmail" type="email" required disabled={isSubmitting} />
             </div>
-            <div className="space-y-2">
-                <Label htmlFor="trackLinks">Links to Your Track(s)</Label>
-                <Textarea 
-                    id="trackLinks" 
-                    name="trackLinks" 
-                    placeholder="Provide Dropbox, Google Drive, or other links to your audio files." 
-                    required 
-                    disabled={isSubmitting} 
-                    rows={4}
-                />
-                <p className="text-xs text-muted-foreground">Payment will be requested after we review your submission.</p>
+             <div className="space-y-2">
+                <Label>Your Track(s)</Label>
+                <div className="space-y-3">
+                    {Array.from({ length: tier.trackCount }).map((_, index) => (
+                         <div key={index} className="flex flex-col gap-1.5">
+                            <Label htmlFor={`track-${index}`} className="text-xs text-muted-foreground">Track {index + 1}</Label>
+                            <Input
+                                id={`track-${index}`}
+                                name={`track-${index}`}
+                                type="file"
+                                accept="audio/mpeg, audio/wav"
+                                required
+                                disabled={isSubmitting}
+                                onChange={(e) => handleFileChange(e, index)}
+                            />
+                             {fileNames[index] && (
+                                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                    <FileMusic className="w-3 h-3"/>
+                                    <span>{fileNames[index]}</span>
+                                </div>
+                            )}
+                        </div>
+                    ))}
+                </div>
+                 <p className="text-xs text-muted-foreground pt-2">Payment will be requested after we review your submission.</p>
             </div>
             <DialogFooter>
                 <DialogClose asChild>
@@ -142,6 +177,8 @@ export default function ClientsPage() {
             const artistEmail = formData.get('artistEmail') as string;
             const trackLinks = formData.get('trackLinks') as string;
             
+            // This flow now gets a summary of file names, not direct links.
+            // The next step would be to implement a file upload service.
             await sendSubmissionEmail({ tierName, artistName, artistEmail, trackLinks });
 
             toast({
