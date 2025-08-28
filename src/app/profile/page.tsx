@@ -23,7 +23,7 @@ export default function ProfilePage() {
   const [favoriteSongs, setFavoriteSongs] = useState<SongMetadata[]>([]);
   const [loadingSongs, setLoadingSongs] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
-  const [displayName, setDisplayName] = useState('');
+  const [displayName, setDisplayName] = useState(user?.displayName || '');
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const router = useRouter();
@@ -43,6 +43,7 @@ export default function ProfilePage() {
     if (user) {
       setDisplayName(user.displayName || '');
       const fetchFavorites = async () => {
+        setLoadingSongs(true);
         try {
           const songs = await getFavoriteSongs(user.uid);
           setFavoriteSongs(songs);
@@ -56,14 +57,14 @@ export default function ProfilePage() {
     }
   }, [user]);
 
-  // This effect will run when the user in the auth context changes.
-  // This is a more reliable way to clear the avatar file after the update is complete.
+  // This effect resets the local form state when editing is cancelled or finished.
   useEffect(() => {
-      if (avatarFile && user?.photoURL && user.photoURL !== URL.createObjectURL(avatarFile)) {
-          setAvatarFile(null);
-      }
-  }, [user?.photoURL, avatarFile]);
-  
+    if (!isEditing && user) {
+        setDisplayName(user.displayName || '');
+        setAvatarFile(null); // Clear the staged file
+    }
+  }, [isEditing, user]);
+
   const handleAvatarChange = (e: ChangeEvent<HTMLInputElement>) => {
     if(e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
@@ -86,17 +87,23 @@ export default function ProfilePage() {
 
   const handleProfileSave = async () => {
     if (!user) return;
+    
+    // Only proceed if there are actual changes
+    if (displayName === user.displayName && !avatarFile) {
+        setIsEditing(false);
+        return;
+    }
+
     setIsSaving(true);
     try {
       const updatedUser = await updateUserProfile(user, {
         displayName: displayName,
         photoFile: avatarFile
       });
-      // By setting the user in the context, the useEffect above will trigger
-      // when the photoURL has been updated, clearing the local file state.
+      // This updates the central user state. The UI will react to this change.
       setUser(updatedUser); 
       toast({ title: "Profile Updated", description: "Your changes have been saved." });
-      setIsEditing(false);
+      setIsEditing(false); // This will trigger the useEffect to clean up the form state.
     } catch(error) {
       console.error("Failed to update profile", error);
       toast({ variant: 'destructive', title: "Update Failed", description: "Could not save your profile." });
@@ -106,10 +113,6 @@ export default function ProfilePage() {
   };
   
   const handleCancelEdit = () => {
-    if (user) {
-      setDisplayName(user.displayName || '');
-    }
-    setAvatarFile(null);
     setIsEditing(false);
   };
 
@@ -122,8 +125,8 @@ export default function ProfilePage() {
   }
   
   // Logic to determine the avatar to display.
-  // 1. If a new avatar file is staged, show its local preview.
-  // 2. Otherwise, show the user's photoURL from the auth context.
+  // 1. If a new avatar file is staged for upload, show its local preview.
+  // 2. Otherwise, show the user's current photoURL from the auth context.
   const currentAvatar = avatarFile ? URL.createObjectURL(avatarFile) : user.photoURL;
 
   return (
