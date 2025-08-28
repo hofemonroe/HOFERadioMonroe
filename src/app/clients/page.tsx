@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, ChangeEvent } from 'react';
+import { useRouter } from 'next/navigation';
 import Header from '@/components/header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Check, Headphones, Mic, Music, Loader2, FileMusic } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { sendSubmissionEmail } from '@/ai/flows/send-submission-email-flow';
+import { useAuth } from '@/hooks/use-auth';
 
 const studioTiers = [
     {
@@ -89,7 +91,7 @@ const nonStudioTiers = [
 type Tier = typeof studioTiers[0];
 
 
-const SubmissionForm = ({ tier, onFormSubmit, isSubmitting }: { tier: Tier, onFormSubmit: (formData: FormData) => void, isSubmitting: boolean }) => {
+const SubmissionForm = ({ tier, onFormSubmit, isSubmitting, userEmail }: { tier: Tier, onFormSubmit: (formData: FormData) => void, isSubmitting: boolean, userEmail: string }) => {
     const [fileNames, setFileNames] = useState<string[]>(Array(tier.trackCount).fill(''));
 
     const handleFileChange = (e: ChangeEvent<HTMLInputElement>, index: number) => {
@@ -101,8 +103,6 @@ const SubmissionForm = ({ tier, onFormSubmit, isSubmitting }: { tier: Tier, onFo
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const formData = new FormData(e.currentTarget);
-        // This is a placeholder for actual file upload handling.
-        // In a real scenario, you'd upload files to a server/storage first.
         const uploadedFileNames = Array.from(formData.entries())
             .filter(([key, value]) => value instanceof File && value.name)
             .map(([key, value]) => (value as File).name)
@@ -122,7 +122,7 @@ const SubmissionForm = ({ tier, onFormSubmit, isSubmitting }: { tier: Tier, onFo
             </div>
             <div className="space-y-2">
                 <Label htmlFor="artistEmail">Contact Email</Label>
-                <Input id="artistEmail" name="artistEmail" type="email" required disabled={isSubmitting} />
+                <Input id="artistEmail" name="artistEmail" type="email" value={userEmail} required disabled />
             </div>
              <div className="space-y-2">
                 <Label>Your Track(s)</Label>
@@ -166,8 +166,23 @@ const SubmissionForm = ({ tier, onFormSubmit, isSubmitting }: { tier: Tier, onFo
 
 export default function ClientsPage() {
     const { toast } = useToast();
+    const { user } = useAuth();
+    const router = useRouter();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [selectedTier, setSelectedTier] = useState<Tier | null>(null);
+
+    const handleTierSelect = (tier: Tier) => {
+        if (!user) {
+            toast({
+                title: 'Please Log In',
+                description: 'You need to be logged in to submit music.',
+                variant: 'destructive',
+            });
+            router.push('/login');
+        } else {
+            setSelectedTier(tier);
+        }
+    };
 
     const handleFormSubmit = async (formData: FormData) => {
         setIsSubmitting(true);
@@ -177,15 +192,13 @@ export default function ClientsPage() {
             const artistEmail = formData.get('artistEmail') as string;
             const trackLinks = formData.get('trackLinks') as string;
             
-            // This flow now gets a summary of file names, not direct links.
-            // The next step would be to implement a file upload service.
             await sendSubmissionEmail({ tierName, artistName, artistEmail, trackLinks });
 
             toast({
                 title: 'Submission Sent!',
                 description: "We've received your submission and will be in touch shortly.",
             });
-            setSelectedTier(null); // Close the dialog
+            setSelectedTier(null);
         } catch (error) {
             console.error('Failed to send submission email:', error);
             toast({
@@ -224,16 +237,14 @@ export default function ClientsPage() {
                 </ul>
             </CardContent>
             <CardFooter className="p-6">
-                 <DialogTrigger asChild>
-                    <Button 
-                        className="w-full" 
-                        size="lg" 
-                        variant={tier.featured ? 'default' : 'outline'}
-                        onClick={() => setSelectedTier(tier)}
-                    >
-                        {tier.cta}
-                    </Button>
-                </DialogTrigger>
+                 <Button 
+                    className="w-full" 
+                    size="lg" 
+                    variant={tier.featured ? 'default' : 'outline'}
+                    onClick={() => handleTierSelect(tier)}
+                >
+                    {tier.cta}
+                </Button>
             </CardFooter>
         </Card>
     );
@@ -243,7 +254,6 @@ export default function ClientsPage() {
             <div className="flex flex-col min-h-screen bg-background">
                 <Header />
                 <main className="flex-1">
-                    {/* Studio Artists Section */}
                     <section id="studio-artists" className="text-center py-12 md:py-20 px-4 bg-secondary/50">
                         <h1 className="text-3xl md:text-4xl font-bold text-primary">Studio Artist Packages</h1>
                         <p className="mt-3 max-w-2xl mx-auto text-md text-muted-foreground">
@@ -258,7 +268,6 @@ export default function ClientsPage() {
                         </div>
                     </section>
                     
-                    {/* Non-Studio Artist Section */}
                     <section id="non-studio-artists" className="text-center py-12 md:py-20 px-4 border-t">
                         <h2 className="text-3xl font-bold">Non-Studio Artist</h2>
                         <p className="mt-4 max-w-2xl mx-auto text-muted-foreground">
@@ -271,7 +280,7 @@ export default function ClientsPage() {
                     </section>
                 </main>
             </div>
-             {selectedTier && (
+             {selectedTier && user && (
                  <DialogContent>
                     <DialogHeader>
                         <DialogTitle>Submission for: {selectedTier.name}</DialogTitle>
@@ -280,6 +289,7 @@ export default function ClientsPage() {
                         tier={selectedTier}
                         onFormSubmit={handleFormSubmit}
                         isSubmitting={isSubmitting}
+                        userEmail={user.email || ''}
                     />
                 </DialogContent>
             )}
