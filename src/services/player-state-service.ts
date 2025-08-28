@@ -1,8 +1,7 @@
 
 import { db } from '@/lib/firebase';
-import { doc, onSnapshot, getDoc, setDoc, Timestamp, runTransaction } from "firebase/firestore";
-import { SongMetadata } from './music-service';
-import { getNextSongInPlaylist } from './playlist-service';
+import { doc, onSnapshot, getDoc, setDoc, Timestamp } from "firebase/firestore";
+import { SongMetadata, getRandomSong } from './music-service';
 
 const PLAYER_STATE_COLLECTION = 'playerState';
 
@@ -41,7 +40,6 @@ export function onPlayerStateChange(
                     });
                 } else {
                     console.warn(`Song ${data.currentSongId} not found for station ${stationId}.`);
-                    // The player hook will handle advancing.
                     onStateChange({ ...data, currentSong: null }); 
                 }
             } else {
@@ -66,14 +64,14 @@ export async function getLivePlayerState(stationId: string): Promise<LivePlayerS
     const docSnap = await getDoc(docRef);
 
     if (docSnap.exists()) {
-        const data = docSnap.data();
+        const data = docSnap.data() as Omit<LivePlayerState, 'currentSong'>;
          if (data.currentSongId) {
             const songDocRef = doc(db, 'songs', data.currentSongId);
             const songSnap = await getDoc(songDocRef);
             if (songSnap.exists()) {
                 return {
                     ...data,
-                    currentSong: { id: songSnap.id, ...docSnap.data() } as SongMetadata,
+                    currentSong: { id: songSnap.id, ...songSnap.data() } as SongMetadata,
                 } as LivePlayerState
             }
          }
@@ -83,22 +81,21 @@ export async function getLivePlayerState(stationId: string): Promise<LivePlayerS
 }
 
 /**
- * Advances a station to its next song.
- * This is now simplified and directly sets the next song based on the playlist.
+ * Advances a station to the next song, which is chosen randomly.
  * @param stationId The ID of the station to advance.
- * @param finishedSongId The ID of the song that just finished.
+ * @param finishedSongId The ID of the song that just finished, to avoid repeats.
  */
-export async function advanceToNextSong(stationId: string, finishedSongId?: string): Promise<void> {
+export async function advanceToNextSong(stationId: string, finishedSongId?: string | null): Promise<void> {
     const stateDocRef = doc(db, PLAYER_STATE_COLLECTION, stationId);
      try {
-        const nextSong = await getNextSongInPlaylist(stationId, finishedSongId);
+        const nextSong = await getRandomSong(finishedSongId || undefined);
         if (nextSong) {
             await setDoc(stateDocRef, {
                 currentSongId: nextSong.id,
                 startedAt: Timestamp.now(),
             });
         } else {
-            console.warn(`No next song found for station ${stationId}. Playlist may be empty.`);
+            console.warn(`No next song found for station ${stationId}. Library may be empty.`);
             await setDoc(stateDocRef, { currentSongId: null, startedAt: Timestamp.now() });
         }
     } catch (error) {

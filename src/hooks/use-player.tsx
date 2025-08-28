@@ -74,6 +74,18 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     }, []);
 
 
+    const handleSongEnd = useCallback(async () => {
+        if (stationId) {
+            try {
+                await advanceToNextSong(stationId, currentSong?.id);
+            } catch (error) {
+                console.error("Failed to advance to next song automatically", error);
+                setError("Could not advance to the next song.");
+            }
+        }
+    }, [stationId, currentSong]);
+
+
     // Main player state synchronization logic
     useEffect(() => {
         if (!stationId) {
@@ -91,6 +103,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             setIsLoading(false);
 
             if (!newState) {
+                console.log(`No state for station ${stationId}, attempting to start...`);
                 setError(`Station "${stationId}" is starting up...`);
                 advanceToNextSong(stationId); // Attempt to start the station.
                 return;
@@ -99,11 +112,14 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             if (!newState.currentSong) {
                  if (newState.currentSongId) {
                     // Song ID exists but song data doesn't - likely a deleted song.
+                    console.log(`Current song ${newState.currentSongId} not found, advancing.`);
                     setError(`Could not load current song. Advancing playlist...`);
                     advanceToNextSong(stationId, newState.currentSongId);
                 } else {
                     // Playlist might be empty.
+                     console.log(`Playlist for ${stationId} is empty or offline, trying to advance.`);
                     setError(`Station "${stationId}" is offline or the playlist is empty.`);
+                    advanceToNextSong(stationId); // Attempt to kickstart it
                 }
                 setCurrentSong(null);
                 if (audioRef.current) audioRef.current.src = "";
@@ -123,7 +139,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             
             if (isNewSong && audioRef.current) {
                 audioRef.current.src = newState.currentSong.url;
-                audioRef.current.load();
+                audioRef.current.load(); // Important to load new src
                 if (interactionRef.current) {
                     audioRef.current.play().catch(e => {
                         console.warn("Autoplay was prevented by the browser.");
@@ -145,12 +161,13 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         
         // Fetch initial state as well
         getLivePlayerState(stationId).then(handleStateChange).catch(e => {
+             console.error(`Failed to get initial state for ${stationId}:`, e);
              setError("Could not connect to station.");
              setIsLoading(false);
         });
 
         return () => unsubscribe();
-    }, [stationId, currentSong]);
+    }, [stationId, currentSong?.id]); // Re-run effect if stationId changes
     
     // -- AUDIO PLAYBACK & CONTROLS --
     
@@ -163,7 +180,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
     const handleTimeUpdate = () => {
         const audioElement = audioRef.current;
-        if (!audioElement || !songStartedAtRef.current) return;
+        if (!audioElement || !songStartedAtRef.current || !audioElement.src) return;
 
         // Sync with server time
         const serverStartTime = songStartedAtRef.current.toDate().getTime();
@@ -176,8 +193,8 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         }
 
         // Persistent play: If the audio is paused but should be playing, play it.
-        if (interactionRef.current && audioElement.paused && audioElement.src && !isMuted && !audioElement.ended) {
-             audioElement.play().catch(e => {}); // Ignore play errors here, they are expected sometimes.
+        if (interactionRef.current && audioElement.paused && !isMuted && !audioElement.ended) {
+             audioElement.play().catch(e => { /* Ignore play errors here, they are expected sometimes. */ });
         }
 
         const duration = audioElement.duration;
@@ -188,12 +205,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         if (currentSong && !hasIncrementedStreamCount.current && audioElement.currentTime > 30) {
             incrementStreamCount(currentSong.id);
             hasIncrementedStreamCount.current = true;
-        }
-    };
-
-    const handleSongEnd = () => {
-        if (stationId) {
-            advanceToNextSong(stationId, currentSong?.id);
         }
     };
     
