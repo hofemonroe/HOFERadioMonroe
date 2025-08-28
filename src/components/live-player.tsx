@@ -79,7 +79,7 @@ export default function LivePlayer() {
               <div>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-sm text-primary font-semibold uppercase">
-                      <Radio className="w-4 h-4 animate-pulse" />
+                      <Radio className={cn("w-4 h-4", isPlaying && !isMuted && "animate-pulse")} />
                       <span>Live on {stationId}</span>
                   </div>
                   <div className="flex items-center">

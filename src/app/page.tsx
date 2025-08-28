@@ -13,6 +13,7 @@ import { Athlete, getAthleteOfTheWeek } from "@/services/athlete-service";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import PwaInstallGuide from "@/components/pwa-install-guide";
+import { usePlayer } from "@/hooks/use-player";
 
 
 const AthleteOfTheWeek = () => {
@@ -127,6 +128,12 @@ const AthleteOfTheWeek = () => {
 
 
 export default function Home() {
+  const { setStationId } = usePlayer();
+
+  useEffect(() => {
+    setStationId('monroe');
+  }, [setStationId]);
+
   return (
     <div className="flex flex-col min-h-screen bg-background font-sans antialiased">
       <Header />
@@ -136,7 +143,7 @@ export default function Home() {
             <LivePlayer />
           </div>
           <div className="md:col-span-1 flex flex-col gap-8">
-            <LiveChat />
+            <LiveChat stationId="monroe" />
             <AthleteOfTheWeek />
             <PwaInstallGuide />
           </div>

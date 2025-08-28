@@ -14,7 +14,7 @@ export default function MiniPlayer() {
         currentSong, 
         isPlaying, 
         progress,
-        handleSeek,
+        handleSeek, // This is now a no-op function for listeners
     } = usePlayer();
 
     if (!currentSong) {
@@ -40,25 +40,24 @@ export default function MiniPlayer() {
                         </div>
                     </div>
                     
-                    {/* Player Controls */}
+                    {/* Player Controls - Removed for listen-only experience */}
                     <div className="flex items-center justify-center gap-2 flex-2 md:w-1/2">
-                         {/* Play/pause button removed for continuous play */}
                     </div>
 
-                    {/* Progress Bar (optional, good for desktop) */}
+                    {/* Progress Bar (Desktop) - Disabled */}
                      <div className="hidden md:flex items-center gap-2 flex-1 w-1/4">
                          <Slider 
                             value={[progress]} 
                             max={100} 
                             step={1} 
-                            onValueChange={(value) => handleSeek(value[0])}
+                            disabled
                             className="w-full"
                         />
                     </div>
                 </div>
             </div>
              {/* Mobile progress bar */}
-            <div className={cn("absolute bottom-0 left-0 h-1 bg-primary", isPlaying && "animate-pulse")} style={{width: `${progress}%`}}></div>
+            <div className={cn("absolute bottom-0 left-0 h-1 bg-primary", isPlaying && !isMuted && "animate-pulse")} style={{width: `${progress}%`}}></div>
         </div>
     );
 }
