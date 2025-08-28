@@ -5,7 +5,8 @@ import React, { createContext, useContext, useEffect, useState, ReactNode, useRe
 import { useAuth } from '@/hooks/use-auth';
 import { isSongFavorite, SongMetadata, toggleFavoriteSong, incrementStreamCount } from '@/services/music-service';
 import { useToast } from './use-toast';
-import { LivePlayerState, onPlayerStateChange, advanceToNextSong, getLivePlayerState } from '@/services/player-state-service';
+import { LivePlayerState, onPlayerStateChange, getLivePlayerState } from '@/services/player-state-service';
+import { getNextSongInPlaylist, Playlist } from '@/services/playlist-service';
 import { Timestamp } from 'firebase/firestore';
 
 interface PlayerContextType {
@@ -22,7 +23,6 @@ interface PlayerContextType {
     audioRef: React.RefObject<HTMLAudioElement>;
     toggleMute: () => void;
     handleFavoriteClick: () => Promise<void>;
-    handleSeek: (value: number) => void;
     formatTime: (seconds: number) => string;
 }
 
@@ -50,13 +50,40 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const hasIncrementedStreamCount = useRef(false);
     const isSeekingRef = useRef(false);
     const interactionRef = useRef(false);
+    const stationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+    
+    const advanceToNextSong = async (currentStationId: string, finishedSongId?: string) => {
+        try {
+            const nextSong = await getNextSongInPlaylist(currentStationId, finishedSongId);
+            if (nextSong) {
+                 await setDoc(doc(db, 'playerState', currentStationId), {
+                    currentSongId: nextSong.id,
+                    startedAt: Timestamp.now(),
+                 });
+            } else {
+                 console.warn(`No next song found for station ${currentStationId}. Playlist may have ended or is empty.`);
+                 await setDoc(doc(db, 'playerState', currentStationId), {
+                    currentSongId: null,
+                    startedAt: Timestamp.now(),
+                 });
+            }
+        } catch (e) {
+            console.error(`Failed to advance to next song for station ${currentStationId}:`, e);
+            setError(`Could not retrieve next song for ${currentStationId}.`);
+        }
+    };
+
 
     // Effect to handle user interaction for autoplay
     useEffect(() => {
         const handleFirstInteraction = () => {
+            if (interactionRef.current) return;
             interactionRef.current = true;
-            if (audioRef.current && audioRef.current.paused) {
-                audioRef.current.play().catch(e => console.warn("Autoplay still prevented after interaction.", e));
+            if (audioRef.current && audioRef.current.paused && audioRef.current.src) {
+                 // We don't want to log a warning if the user hasn't selected a station yet.
+                if (stationId) {
+                    audioRef.current.play().catch(e => console.warn("Autoplay was prevented by the browser even after interaction.", e));
+                }
             }
             window.removeEventListener('click', handleFirstInteraction, true);
             window.removeEventListener('keydown', handleFirstInteraction, true);
@@ -69,27 +96,40 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             window.removeEventListener('click', handleFirstInteraction, true);
             window.removeEventListener('keydown', handleFirstInteraction, true);
         }
-    }, []);
+    }, [stationId]);
 
 
     // -- SYNCHRONIZED PLAYER STATE LOGIC --
     useEffect(() => {
         if (!stationId) {
             setIsLoading(false);
-            setError("No station selected.");
+            if(audioRef.current) audioRef.current.pause();
+            setCurrentSong(null);
+            setError(null);
             return;
         }
 
         setIsLoading(true);
         setError(null);
-        
+        setCurrentSong(null);
+        if(audioRef.current) {
+            audioRef.current.src = "";
+            audioRef.current.pause();
+        }
+
         const handleStateChange = (newState: LivePlayerState | null) => {
+            if (stationTimeoutRef.current) clearTimeout(stationTimeoutRef.current);
+            
             setIsLoading(false);
             if (!newState || !newState.currentSong) {
-                setError(`Station "${stationId}" is currently offline or has no music.`);
+                setError(`Station "${stationId}" is currently offline. Trying to start it...`);
                 setCurrentSong(null);
                 setPlayerState(null);
                 if (audioRef.current) audioRef.current.pause();
+                
+                // Attempt to start the station if it's offline
+                advanceToNextSong(stationId);
+
                 return;
             }
             
@@ -129,8 +169,11 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
              setIsLoading(false);
         });
 
-        return () => unsubscribe();
-    }, [stationId, currentSong?.id]);
+        return () => {
+            unsubscribe();
+             if (stationTimeoutRef.current) clearTimeout(stationTimeoutRef.current);
+        }
+    }, [stationId]);
     
     // -- AUDIO PLAYBACK & CONTROLS --
     
@@ -154,9 +197,8 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
              audioElement.currentTime = elapsed;
         }
 
-        // Always try to play if we're not muted and there's a source.
-        if (!audioElement.muted && audioElement.paused && audioElement.src) {
-             audioElement.play().catch(e => {}); // Ignore play errors here as they are expected before user interaction
+        if (interactionRef.current && audioElement.paused && audioElement.src && !isMuted) {
+             audioElement.play().catch(e => {}); // Ignore play errors here as they are expected sometimes
         }
 
         const duration = audioElement.duration;
@@ -170,14 +212,9 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     };
 
     const handleSongEnd = () => {
-        if (stationId && currentSong) {
-            advanceToNextSong(stationId, currentSong.id);
+        if (stationId) {
+            advanceToNextSong(stationId, currentSong?.id);
         }
-    };
-
-    // Seeking is now disabled for listeners
-    const handleSeek = (value: number) => {
-        return; 
     };
     
     const formatTime = (seconds: number) => {
@@ -243,20 +280,18 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             audioRef,
             toggleMute,
             handleFavoriteClick,
-            handleSeek,
             formatTime,
         }}>
             {children}
             <audio 
               ref={audioRef}
-              src={currentSong?.url} 
               crossOrigin="anonymous" 
               onTimeUpdate={handleTimeUpdate}
               onEnded={handleSongEnd}
               onPlay={() => setIsPlaying(true)}
               onPause={() => setIsPlaying(false)}
               onCanPlay={() => {
-                if (audioRef.current && audioRef.current.paused) {
+                if (audioRef.current && audioRef.current.paused && interactionRef.current) {
                   audioRef.current.play().catch(e => {});
                 }
               }}

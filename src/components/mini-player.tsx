@@ -3,8 +3,6 @@
 
 import { usePlayer } from "@/hooks/use-player";
 import Image from "next/image";
-import { Button } from "./ui/button";
-import { Pause, Play } from "lucide-react";
 import { Slider } from "./ui/slider";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -15,7 +13,6 @@ export default function MiniPlayer() {
         isPlaying, 
         progress,
         isMuted,
-        handleSeek, // This is now a no-op function for listeners
     } = usePlayer();
 
     if (!currentSong) {

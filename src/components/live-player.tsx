@@ -5,12 +5,59 @@ import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { Radio, Heart, Loader2, AlertCircle, User, PlayCircle, Volume2, VolumeX, Mic2 } from "lucide-react";
+import { Radio, Heart, Loader2, AlertCircle, User, PlayCircle, Volume2, VolumeX, Mic2, Music } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { usePlayer } from "@/hooks/use-player";
+import { SongMetadata } from "@/services/music-service";
+import { getUpNextSong } from "@/services/playlist-service";
+import { useEffect, useState } from "react";
+import { Separator } from "./ui/separator";
+
+const UpNextDisplay = ({ stationId, currentSongId }: { stationId: string, currentSongId: string | undefined }) => {
+    const [nextSong, setNextSong] = useState<SongMetadata | null>(null);
+
+    useEffect(() => {
+        const fetchNextSong = async () => {
+            if (stationId && currentSongId) {
+                const upNext = await getUpNextSong(stationId, currentSongId);
+                setNextSong(upNext);
+            }
+        };
+
+        fetchNextSong();
+    }, [stationId, currentSongId]);
+
+    if (!nextSong) {
+        return null;
+    }
+
+    return (
+        <>
+            <Separator className="my-4" />
+            <div className="flex items-center gap-3 px-2">
+                <Music className="w-5 h-5 text-muted-foreground" />
+                <div className="flex-1">
+                    <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider">Up Next</p>
+                    <p className="text-sm font-medium text-foreground truncate">{nextSong.title}</p>
+                    <p className="text-sm text-muted-foreground truncate">{nextSong.artist}</p>
+                </div>
+                 {nextSong.artistImageUrl && (
+                    <Image
+                        src={nextSong.artistImageUrl}
+                        alt={nextSong.artist}
+                        width={40}
+                        height={40}
+                        className="rounded-md aspect-square object-cover"
+                    />
+                )}
+            </div>
+        </>
+    );
+};
+
 
 export default function LivePlayer() {
   const { 
@@ -83,7 +130,7 @@ export default function LivePlayer() {
                       <span>Live on {stationId}</span>
                   </div>
                   <div className="flex items-center">
-                    <p className="text-sm text-muted-foreground hidden md:block mr-2">Like to add to your favorites playlist</p>
+                    <p className="text-sm text-muted-foreground hidden md:block mr-4">Like to add to your favorites playlist</p>
                     <Button variant="ghost" size="icon" onClick={onFavoriteClick} disabled={isFavoriteLoading || !user}>
                         {isFavoriteLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Heart className={cn("w-5 h-5", isFavorited ? "fill-red-500 text-red-500" : "text-muted-foreground")} />}
                     </Button>
@@ -128,6 +175,7 @@ export default function LivePlayer() {
               </div>
           </div>
         </div>
+        {stationId && <UpNextDisplay stationId={stationId} currentSongId={currentSong.id} />}
       </div>
     )
   }
