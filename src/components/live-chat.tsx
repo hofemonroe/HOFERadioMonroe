@@ -68,10 +68,13 @@ const ChatRoom: FC<{ initialMessages: Message[] }> = ({ initialMessages }) => {
                 <div className="space-y-4">
                     {messages.map((msg, index) => (
                     <div key={index} className="flex items-start gap-3">
-                        <Avatar className="w-8 h-8">
-                            <AvatarImage src={msg.avatar} data-ai-hint="profile picture"/>
-                            <AvatarFallback>{msg.user.charAt(0)}</AvatarFallback>
-                        </Avatar>
+                        <div className="relative">
+                            <Avatar className="w-8 h-8">
+                                <AvatarImage src={msg.avatar} data-ai-hint="profile picture"/>
+                                <AvatarFallback>{msg.user.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                            <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-background"/>
+                        </div>
                         <div className="flex-1">
                             <div className="flex items-center gap-2">
                                 <p className={`text-sm font-semibold ${msg.isBroadcaster ? 'text-primary' : 'text-foreground'}`}>
