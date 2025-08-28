@@ -2,11 +2,10 @@
 "use client";
 
 import Link from "next/link";
-import { Menu, UserCircle, LogOut, UploadCloud, ShieldCheck } from "lucide-react";
+import { Menu, UserCircle, LogOut, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "./logo";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
-import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { useAuth } from "@/hooks/use-auth";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -14,7 +13,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 const ADMIN_EMAIL = "admin@hofe.radio";
 
 export default function Header() {
-  const { user, signOut } = useAuth();
+  const { user, signOut, loading } = useAuth();
 
   const handleLogout = async () => {
     try {
@@ -34,29 +33,43 @@ export default function Header() {
       </SheetTrigger>
       <SheetContent side="right">
         <SheetHeader>
-          <SheetTitle><VisuallyHidden>Navigation Menu</VisuallyHidden></SheetTitle>
-          <SheetDescription><VisuallyHidden>Navigate to different sections of the application.</VisuallyHidden></SheetDescription>
+            <Logo />
+            <SheetTitle className="sr-only">Menu</SheetTitle>
+            <SheetDescription className="sr-only">Navigate to different sections of the application.</SheetDescription>
         </SheetHeader>
-        <nav className="flex flex-col gap-4 text-lg font-medium mt-8">
-          <Link href="/" className="transition-colors hover:text-foreground">Home</Link>
-          <Link href="#" className="transition-colors hover:text-foreground text-muted-foreground">Browse</Link>
-          <Link href="/clients" className="transition-colors hover:text-foreground">For Clients</Link>
-          {user && (
-              <>
-                <DropdownMenuSeparator />
-                <Link href="/profile" className="transition-colors hover:text-foreground">Profile</Link>
-                {user.email === ADMIN_EMAIL && (
-                  <Link href="/upload" className="transition-colors hover:text-foreground">Admin Upload</Link>
+        <div className="flex flex-col h-full">
+            <nav className="flex flex-col gap-4 text-lg font-medium mt-8 flex-1">
+                <Link href="/" className="transition-colors hover:text-foreground">Home</Link>
+                <Link href="#" className="transition-colors hover:text-foreground text-muted-foreground">Browse</Link>
+                <Link href="/clients" className="transition-colors hover:text-foreground">For Clients</Link>
+                {user && user.email === ADMIN_EMAIL && (
+                    <Link href="/upload" className="transition-colors hover:text-foreground">Admin Upload</Link>
                 )}
-                <button onClick={handleLogout} className="text-left transition-colors hover:text-foreground">Logout</button>
-              </>
-          )}
-        </nav>
+            </nav>
+            <div className="mt-auto pb-4">
+                {user ? (
+                    <div className="flex flex-col gap-2">
+                         <DropdownMenuSeparator />
+                         <Link href="/profile" className="flex items-center gap-2 transition-colors hover:text-foreground"><UserCircle /> Profile</Link>
+                         <button onClick={handleLogout} className="flex items-center gap-2 text-left transition-colors hover:text-foreground"><LogOut/> Logout</button>
+                    </div>
+                ) : (
+                    <div className="flex flex-col gap-2">
+                        <Button asChild><Link href="/login">Log In</Link></Button>
+                        <Button variant="secondary" asChild><Link href="/signup">Sign Up</Link></Button>
+                    </div>
+                )}
+            </div>
+        </div>
       </SheetContent>
     </Sheet>
   );
 
   const UserMenu = () => {
+    if (loading) {
+      return null;
+    }
+
     if (!user) {
       return (
         <div className="flex items-center gap-2">
@@ -75,13 +88,10 @@ export default function Header() {
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" className="relative h-8 w-8 rounded-full">
             <Avatar className="h-8 w-8">
-              {user.photoURL ? (
-                <AvatarImage src={user.photoURL} alt={user.displayName || "User"} />
-              ) : (
-                <AvatarFallback>
-                  <UserCircle className="w-6 h-6" />
-                </AvatarFallback>
-              )}
+              <AvatarImage src={user.photoURL || undefined} alt={user.displayName || "User"} />
+              <AvatarFallback>
+                <UserCircle className="w-6 h-6" />
+              </AvatarFallback>
             </Avatar>
           </Button>
         </DropdownMenuTrigger>
@@ -120,24 +130,27 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container flex h-14 max-w-screen-2xl items-center justify-between">
-        <Logo />
-        <div className="flex items-center gap-4">
-          <nav className="hidden md:flex items-center gap-4 text-sm font-medium text-muted-foreground">
-            <Link href="/" className="transition-colors hover:text-foreground text-primary">Home</Link>
-            <Link href="#" className="transition-colors hover:text-foreground">Browse</Link>
-            <Link href="/clients" className="transition-colors hover:text-foreground">For Clients</Link>
-          </nav>
-          
-          <div className="hidden md:flex">
-            <UserMenu />
-          </div>
-          
-          <div className="md:hidden">
-            <MobileNav />
-          </div>
+      <div className="container flex h-14 max-w-screen-2xl items-center">
+        <div className="flex-1 flex items-center">
+            <Logo />
+            <nav className="hidden md:flex items-center gap-4 text-sm font-medium text-muted-foreground ml-6">
+                <Link href="/" className="transition-colors hover:text-foreground text-primary">Home</Link>
+                <Link href="#" className="transition-colors hover:text-foreground">Browse</Link>
+                <Link href="/clients" className="transition-colors hover:text-foreground">For Clients</Link>
+            </nav>
+        </div>
+        
+        <div className="flex items-center justify-end">
+            <div className="hidden md:flex">
+                <UserMenu />
+            </div>
+            <div className="md:hidden">
+                <MobileNav />
+            </div>
         </div>
       </div>
     </header>
   );
 }
+
+    

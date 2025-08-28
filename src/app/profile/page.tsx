@@ -5,7 +5,7 @@ import { useEffect, useState, ChangeEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
 import { getFavoriteSongs, SongMetadata } from '@/services/music-service';
-import { updateUserProfile } from '@/services/user-service'; // New service
+import { updateUserProfile } from '@/services/user-service';
 import Header from '@/components/header';
 import { Loader2, Music, UserCircle, Edit, Save, UploadCloud } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';

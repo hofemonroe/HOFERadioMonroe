@@ -42,14 +42,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     router.push('/');
   };
   
-  if (loading) {
-    return (
-        <div className="flex h-screen items-center justify-center">
-            <Loader2 className="h-12 w-12 animate-spin text-primary" />
-        </div>
-    )
-  }
-
+  // No full-screen loader here to avoid layout shift on every page load.
+  // The loading state is now handled in components that need it.
+  
   return (
     <AuthContext.Provider value={{ user, loading, signOut, auth, setUser }}>
       {children}

@@ -15,6 +15,8 @@ import { Loader2 } from 'lucide-react';
 import Header from '@/components/header';
 import { Logo } from '@/components/logo';
 import { Separator } from '@/components/ui/separator';
+import { sendWelcomeEmail } from '@/ai/flows/send-welcome-email';
+
 
 const GoogleIcon = (props: React.SVGProps<SVGSVGElement>) => (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="24px" height="24px" {...props}>
@@ -81,7 +83,11 @@ export default function LoginPage() {
     }
     const provider = new GoogleAuthProvider();
     try {
-        await signInWithPopup(auth, provider);
+        const result = await signInWithPopup(auth, provider);
+        const user = result.user;
+        if (user && user.email) {
+          await sendWelcomeEmail({ userEmail: user.email });
+        }
         router.push('/');
     } catch (error) {
         console.error("Google Sign-In Error", error);

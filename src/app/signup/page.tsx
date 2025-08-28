@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import Header from '@/components/header';
 import { Logo } from '@/components/logo';
+import { sendWelcomeEmail } from '@/ai/flows/send-welcome-email';
 
 export default function SignupPage() {
   const [email, setEmail] = useState('');
@@ -36,6 +37,10 @@ export default function SignupPage() {
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(userCredential.user, { displayName });
+      
+      // Send welcome email
+      await sendWelcomeEmail({ userEmail: email });
+
       router.push('/');
       toast({
         title: 'Welcome!',
