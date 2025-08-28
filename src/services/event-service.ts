@@ -78,25 +78,36 @@ export async function updateEvent(
 ): Promise<void> {
     const eventRef = doc(db, EVENTS_COLLECTION, eventId);
     
-    let imageUrl = (await getDoc(eventRef)).data()?.imageUrl;
-    let imagePath = (await getDoc(eventRef)).data()?.imagePath;
+    let imageUrl;
+    let imagePath;
 
-    if (newImageFile) {
-        // If there's an old image, delete it first
-        if (imagePath) {
-            await deleteObject(ref(storage, imagePath));
+    // Check if a new image file is provided.
+    if (newImageFile && newImageFile.size > 0) {
+        // Fetch the current event doc to get the old image path for deletion.
+        const eventSnap = await getDoc(eventRef);
+        const oldImagePath = eventSnap.data()?.imagePath;
+        
+        // If there's an old image, delete it first.
+        if (oldImagePath) {
+            try {
+                await deleteObject(ref(storage, oldImagePath));
+            } catch (error) {
+                console.warn("Could not delete old event image, it might not exist:", error);
+            }
         }
-        // Upload the new one
+        
+        // Upload the new image.
         const newImagePath = `event-images/${Date.now()}_${newImageFile.name}`;
         imageUrl = await uploadFile(newImageFile, newImagePath, onProgress);
         imagePath = newImagePath;
     }
 
-    await updateDoc(eventRef, {
-        ...eventData,
-        ...(imageUrl && { imageUrl }),
-        ...(imagePath && { imagePath }),
-    });
+    // Construct the data object for the update.
+    const dataToUpdate: { [key: string]: any } = { ...eventData };
+    if (imageUrl) dataToUpdate.imageUrl = imageUrl;
+    if (imagePath) dataToUpdate.imagePath = imagePath;
+
+    await updateDoc(eventRef, dataToUpdate);
 }
 
 /**
