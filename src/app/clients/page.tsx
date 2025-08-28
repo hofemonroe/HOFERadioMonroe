@@ -26,17 +26,17 @@ const studioTiers = [
 
 const nonStudioTiers = [
      {
-        name: 'Single Track Debut',
-        price: '$125',
-        priceDescription: 'one-time fee',
+        name: 'Single Track Submission',
+        price: '$75',
+        priceDescription: 'submission fee',
         icon: Headphones,
         features: [
-            'One-time professional mixing & mastering ($50 value)',
-            'One track submitted into rotation ($75 value)',
+            'One track professionally mixed & mastered',
+            'Your song submitted into our radio rotation',
             'Guaranteed radio play for one month',
-            'Requires a $50/month renewal to stay in rotation',
+            'Requires a $50/month renewal to stay in rotation after the first month',
         ],
-        cta: 'Debut Your Track',
+        cta: 'Submit Your Track',
     },
     {
         name: 'Pro Mix & Master',
@@ -89,8 +89,8 @@ export default function ClientsPage() {
                                 <CardContent className="flex-1 p-6 pt-0">
                                     <ul className="space-y-3">
                                         {tier.features.map((feature) => (
-                                            <li key={feature} className="flex items-center gap-3 text-sm">
-                                                <Check className="w-4 h-4 text-green-500 flex-shrink-0" />
+                                            <li key={feature} className="flex items-start gap-3 text-sm">
+                                                <Check className="w-4 h-4 text-green-500 flex-shrink-0 mt-1" />
                                                 <span className="text-muted-foreground">{feature}</span>
                                             </li>
                                         ))}
@@ -115,7 +115,7 @@ export default function ClientsPage() {
                                          {tier.icon && <tier.icon className="w-5 h-5" />}
                                         {tier.name}
                                     </CardTitle>
-                                    <CardDescription>
+                                     <CardDescription>
                                         <span className="text-3xl font-bold">{tier.price}</span>
                                         {tier.priceDescription && <span className="text-sm text-muted-foreground">{tier.priceDescription}</span>}
                                     </CardDescription>
@@ -123,8 +123,8 @@ export default function ClientsPage() {
                                 <CardContent className="flex-1 p-6 pt-0">
                                     <ul className="space-y-3">
                                         {tier.features.map((feature) => (
-                                            <li key={feature} className="flex items-center gap-3 text-sm">
-                                                <Check className="w-4 h-4 text-green-500 flex-shrink-0" />
+                                            <li key={feature} className="flex items-start gap-3 text-sm">
+                                                <Check className="w-4 h-4 text-green-500 flex-shrink-0 mt-1" />
                                                 <span className="text-muted-foreground">{feature}</span>
                                             </li>
                                         ))}
