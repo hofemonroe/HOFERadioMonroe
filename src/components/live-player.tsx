@@ -82,7 +82,7 @@ export default function LivePlayer() {
               <div className="flex flex-col gap-2">
                 <div className="flex items-center gap-2 text-sm text-primary font-semibold uppercase">
                     <Radio className={cn("w-4 h-4", isPlaying && !isMuted && "animate-pulse")} />
-                    <span>Live Broadcasting</span>
+                    <span>Local Music</span>
                 </div>
                 <h2 className="text-3xl md:text-4xl font-bold text-foreground">{currentSong.title}</h2>
                 <div className="flex items-center gap-2">
