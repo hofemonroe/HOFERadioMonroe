@@ -4,39 +4,44 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
   
-    // Helper function to check if a user is the logged-in admin
-    function isAdmin() {
-      return request.auth.token.email == "admin@hofe.radio" || request.auth.token.email == "hofemonroe@gmail.com";
+    function isAuthenticated() {
+      return request.auth != null;
     }
-    
-    // Helper function to check if the user is the owner of the data
+
     function isOwner(userId) {
       return request.auth.uid == userId;
     }
-
-    // Allow public read access to all files
-    match /{allPaths=**} {
+    
+    // Allow anyone to read public images (events, artists, athletes)
+    match /artist-images/{allPaths=**} {
       allow read: if true;
+      allow write: if false; // Managed by admin
+    }
+    match /event-images/{allPaths=**} {
+      allow read: if true;
+      allow write: if false; // Managed by admin
+    }
+    match /athlete-images/{allPaths=**} {
+      allow read: if true;
+      allow write: if false; // Managed by admin
     }
     
-    // Restrict writes to specific folders
-    
-    // Admins can upload songs and event images
-    match /songs/{fileName} {
-      allow write: if isAdmin();
-    }
-    
-    match /event-images/{fileName} {
-      allow write: if isAdmin();
-    }
-    
-    match /athlete-images/{fileName} {
-        allow write: if isAdmin();
-    }
-    
-    // Authenticated users can upload their own avatars into a user-specific folder
-    match /avatars/{userId}/{fileName} {
+    // Allow users to manage their own avatar
+    match /avatars/{userId}/{allPaths=**} {
+      allow read: if true;
       allow write: if isOwner(userId);
+    }
+    
+    // Allow users to manage their own photo gallery
+    match /profile-pictures/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isOwner(userId);
+    }
+    
+    // Disallow write access to song files for clients
+    match /songs/{allPaths=**} {
+      allow read: if isAuthenticated();
+      allow write: if false;
     }
   }
 }
