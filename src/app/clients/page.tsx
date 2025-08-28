@@ -124,9 +124,9 @@ export default function ClientsPage() {
                     </div>
                 </section>
                 
-                {/* Non-Studio Artists Section */}
+                {/* non-studio artist Section */}
                 <section id="non-studio-artists" className="text-center py-12 md:py-20 px-4 border-t">
-                    <h2 className="text-3xl font-bold">Not a Studio Artist?</h2>
+                    <h2 className="text-3xl font-bold">non-studio artist</h2>
                     <p className="mt-4 max-w-2xl mx-auto text-muted-foreground">
                         To ensure broadcast quality, all tracks submitted for rotation must be professionally mixed and mastered by our studio engineers. 
                         This is a required first step before your music can be considered for airplay.
