@@ -1,6 +1,6 @@
 
 import { db, storage } from '@/lib/firebase';
-import { collection, addDoc, getDocs, doc, getDoc, setDoc, deleteDoc, query, where } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, getDoc, setDoc, deleteDoc, query, where, updateDoc, increment } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
 
 export interface SongMetadata {
@@ -11,6 +11,8 @@ export interface SongMetadata {
   artistImageUrl?: string;
   songPath: string;
   artistImagePath?: string;
+  likeCount?: number;
+  streamCount?: number;
 }
 
 const SONGS_COLLECTION = 'songs';
@@ -84,6 +86,8 @@ export async function uploadSongWithArtistImage(
     artistImageUrl: artistImageUrl,
     artistImagePath: artistImagePath,
     fileName: songFile.name,
+    likeCount: 0,
+    streamCount: 0,
   });
 }
 
@@ -124,27 +128,30 @@ export async function deleteSong(song: SongMetadata): Promise<void> {
 }
 
 /**
- * Adds or removes a song from a user's favorites.
+ * Adds or removes a song from a user's favorites and updates the like count.
  * @param userId The ID of the user.
  * @param songId The ID of the song.
  */
 export async function toggleFavoriteSong(userId: string, songId: string): Promise<boolean> {
   const favoriteDocRef = doc(db, USERS_COLLECTION, userId, FAVORITES_COLLECTION, songId);
+  const songDocRef = doc(db, SONGS_COLLECTION, songId);
   const docSnap = await getDoc(favoriteDocRef);
 
   if (docSnap.exists()) {
     await deleteDoc(favoriteDocRef);
+    await updateDoc(songDocRef, { likeCount: increment(-1) });
     return false; // Song was removed
   } else {
-    const songDocRef = doc(db, SONGS_COLLECTION, songId);
     const songSnap = await getDoc(songDocRef);
     if (!songSnap.exists()) {
       throw new Error("Song does not exist!");
     }
     await setDoc(favoriteDocRef, songSnap.data());
+    await updateDoc(songDocRef, { likeCount: increment(1) });
     return true; // Song was added
   }
 }
+
 
 /**
  * Checks if a song is in a user's favorites.
@@ -172,4 +179,21 @@ export async function getFavoriteSongs(userId: string): Promise<SongMetadata[]> 
         id: doc.id,
         ...doc.data()
     } as SongMetadata));
+}
+
+/**
+ * Increments the stream count for a given song.
+ * @param songId The ID of the song to update.
+ */
+export async function incrementStreamCount(songId: string): Promise<void> {
+    if (!songId) return;
+    const songDocRef = doc(db, SONGS_COLLECTION, songId);
+    try {
+        await updateDoc(songDocRef, {
+            streamCount: increment(1)
+        });
+    } catch (error) {
+        // It's possible the doc doesn't exist, so we can ignore the error
+        console.warn(`Could not increment stream count for song ${songId}:`, error);
+    }
 }

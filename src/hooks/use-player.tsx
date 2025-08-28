@@ -3,7 +3,7 @@
 
 import React, { createContext, useContext, useEffect, useState, ReactNode, useRef, useCallback } from 'react';
 import { useAuth } from '@/hooks/use-auth';
-import { getSongs, isSongFavorite, SongMetadata, toggleFavoriteSong } from '@/services/music-service';
+import { getSongs, isSongFavorite, SongMetadata, toggleFavoriteSong, incrementStreamCount } from '@/services/music-service';
 import { useToast } from './use-toast';
 
 interface PlayerContextType {
@@ -18,7 +18,7 @@ interface PlayerContextType {
     isFavoriteLoading: boolean;
     audioRef: React.RefObject<HTMLAudioElement>;
     togglePlay: () => void;
-    playNextSong: () => void;
+    playNextSong: (songEnded?: boolean) => void;
     handleFavoriteClick: () => Promise<void>;
     handleSeek: (value: number) => void;
     formatTime: (seconds: number) => string;
@@ -44,27 +44,41 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     // -- SONG FETCHING & QUEUE LOGIC --
 
     const getNextUniqueSong = useCallback((existingSongs: (SongMetadata | null)[]) => {
-        if (songs.length <= existingSongs.length) return null;
         const existingIds = new Set(existingSongs.map(s => s?.id).filter(Boolean));
-        const availableSongs = songs.filter(s => !existingIds.has(s.id));
-        if (availableSongs.length === 0) return songs[Math.floor(Math.random() * songs.length)] || null; // Fallback
-        return availableSongs[Math.floor(Math.random() * availableSongs.length)];
-    }, [songs]);
+        let availableSongs = songs.filter(s => !existingIds.has(s.id));
+        
+        // If all songs have been played recently, reset the pool but still avoid picking the same song twice in a row
+        if (availableSongs.length === 0) {
+            availableSongs = songs.filter(s => s.id !== currentSong?.id);
+        }
+        if (availableSongs.length === 0) {
+             return songs[0] || null; // Fallback if there's only one song
+        }
 
-    const playNextSong = useCallback(() => {
+        return availableSongs[Math.floor(Math.random() * availableSongs.length)];
+    }, [songs, currentSong]);
+
+
+    const playNextSong = useCallback((songEnded: boolean = false) => {
+        if (songEnded && currentSong) {
+            incrementStreamCount(currentSong.id);
+        }
+
         if (upNextSongs.length > 0) {
             const nextSong = upNextSongs[0];
             const remainingUpNext = upNextSongs.slice(1);
+            
+            // Add a new random song to the end of the queue
             const newUpNextSong = getNextUniqueSong([nextSong, ...remainingUpNext]);
-
-            setCurrentSong(nextSong);
-
             const newQueue = [...remainingUpNext];
             if (newUpNextSong) {
                 newQueue.push(newUpNextSong);
             }
+            
+            setCurrentSong(nextSong);
             setUpNextSongs(newQueue);
         } else if (songs.length > 0) {
+            // This case handles when the queue is empty
             const nextSong = getNextUniqueSong([currentSong]);
             setCurrentSong(nextSong);
         }
@@ -126,7 +140,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     };
 
     const handleSongEnd = () => {
-        playNextSong();
+        playNextSong(true);
     };
 
     const handleSeek = (value: number) => {
@@ -165,6 +179,12 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         try {
             const newFavoriteStatus = await toggleFavoriteSong(user.uid, currentSong.id);
             setIsFavorited(newFavoriteStatus);
+             // Optimistically update the song's like count in the local state
+            const updatedSong = {
+                ...currentSong,
+                likeCount: (currentSong.likeCount || 0) + (newFavoriteStatus ? 1 : -1)
+            };
+            setCurrentSong(updatedSong);
             toast({
                 title: newFavoriteStatus ? "Added to favorites" : "Removed from favorites",
             });

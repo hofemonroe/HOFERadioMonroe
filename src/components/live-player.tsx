@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { Play, Pause, SkipForward, Radio, Heart, Loader2, AlertCircle, User } from "lucide-react";
+import { Play, Pause, SkipForward, Radio, Heart, Loader2, AlertCircle, User, PlayCircle, Eye } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
@@ -89,6 +89,17 @@ export default function LivePlayer() {
                       <AvatarFallback><User className="w-4 h-4"/></AvatarFallback>
                   </Avatar>
                   <p className="text-lg text-muted-foreground">by {currentSong.artist}</p>
+                </div>
+
+                <div className="flex items-center gap-4 text-sm text-muted-foreground mt-2">
+                    <div className="flex items-center gap-1.5">
+                        <Heart className="w-4 h-4"/>
+                        <span>{currentSong.likeCount ?? 0}</span>
+                    </div>
+                     <div className="flex items-center gap-1.5">
+                        <PlayCircle className="w-4 h-4"/>
+                        <span>{currentSong.streamCount ?? 0}</span>
+                    </div>
                 </div>
               </div>
               
