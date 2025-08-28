@@ -11,7 +11,7 @@ export default function PwaInstallGuide() {
                     Get the App Experience
                 </CardTitle>
                 <CardDescription>
-                    Watch this short video to learn how to add HOFE Radio to your home screen for easy access.
+                    Watch this short video to learn how to add the HOFE Radio App to your home screen.
                 </CardDescription>
             </CardHeader>
             <CardContent>
