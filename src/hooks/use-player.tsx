@@ -22,6 +22,7 @@ interface PlayerContextType {
     isMuted: boolean;
     audioRef: React.RefObject<HTMLAudioElement>;
     toggleMute: () => void;
+    togglePlayPause: () => void;
     handleFavoriteClick: () => Promise<void>;
     handleSkip: () => Promise<void>;
     formatTime: (seconds: number) => string;
@@ -54,14 +55,9 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     // Effect to handle user interaction for autoplay
     useEffect(() => {
         const handleFirstInteraction = () => {
-            if (interactionRef.current || !audioRef.current) return;
             interactionRef.current = true;
-             // Attempt to play if there's a source and it's paused.
-            if (audioRef.current.paused && audioRef.current.src) {
-                audioRef.current.play().catch(e => {
-                    // This warning is expected on some browsers before user interaction.
-                    console.warn("Autoplay was prevented by the browser.", e)
-                });
+            if (audioRef.current && audioRef.current.paused && audioRef.current.src) {
+                audioRef.current.play().catch(e => console.warn("Autoplay was prevented.", e));
             }
             window.removeEventListener('click', handleFirstInteraction, true);
             window.removeEventListener('keydown', handleFirstInteraction, true);
@@ -75,6 +71,28 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             window.removeEventListener('keydown', handleFirstInteraction, true);
         }
     }, []);
+
+    const togglePlayPause = useCallback(() => {
+        const audio = audioRef.current;
+        if (!audio) return;
+        
+        if (audio.paused) {
+             // Re-sync before playing
+            if (songStartedAtRef.current) {
+                const elapsed = (Date.now() - songStartedAtRef.current.toDate().getTime()) / 1000;
+                if (audio.duration && elapsed < audio.duration) {
+                    audio.currentTime = elapsed;
+                }
+            }
+            audio.play().catch(e => {
+                console.error("Play error:", e);
+                toast({ variant: 'destructive', title: "Playback Error", description: "Could not play audio." });
+            });
+        } else {
+            audio.pause();
+        }
+    }, [toast]);
+
 
     const handleSkip = useCallback(async () => {
         if (stationId) {
@@ -142,7 +160,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
             // Fetch up next songs details
             if (newState.upNextQueue && newState.upNextQueue.length > 0) {
-                const upNextData = await getSongsByIds(newState.upNextQueue);
+                const upNextData = await getSongsByIds(newState.upNextQueue.slice(0, 3));
                 setUpNextSongs(upNextData);
             } else {
                 setUpNextSongs([]);
@@ -151,7 +169,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             if (isNewSong && audioRef.current && newCurrentSong) {
                 audioRef.current.src = newCurrentSong.url;
                 audioRef.current.load(); // Important to load new src
-                if (interactionRef.current) {
+                if (interactionRef.current && !audioRef.current.paused) {
                     audioRef.current.play().catch(e => {
                         console.warn("Autoplay was prevented by the browser.");
                         setIsPlaying(false);
@@ -202,21 +220,14 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         const now = Date.now();
         const elapsed = (now - serverStartTime) / 1000;
         
-        // Only seek if the difference is significant (e.g., > 2.5s) to avoid jitter
         if (audioElement.duration && Math.abs(elapsed - audioElement.currentTime) > 2.5 && elapsed < audioElement.duration) {
              audioElement.currentTime = elapsed;
-        }
-
-        // Persistent play: If the audio is paused but should be playing, play it.
-        if (interactionRef.current && audioElement.paused && !isMuted && !audioElement.ended) {
-             audioElement.play().catch(e => { /* Ignore play errors here, they are expected sometimes. */ });
         }
 
         const duration = audioElement.duration;
         const value = (audioElement.currentTime / duration) * 100;
         setProgress(isNaN(value) ? 0 : value);
 
-        // Increment stream count after 30 seconds of playback
         if (currentSong && !hasIncrementedStreamCount.current && audioElement.currentTime > 30) {
             incrementStreamCount(currentSong.id);
             hasIncrementedStreamCount.current = true;
@@ -254,7 +265,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             const newFavoriteStatus = await toggleFavoriteSong(user.uid, currentSong.id);
             setIsFavorited(newFavoriteStatus);
             
-            // Optimistically update the UI
             const updatedSong = {
                 ...currentSong,
                 likeCount: (currentSong.likeCount || 0) + (newFavoriteStatus ? 1 : -1)
@@ -287,6 +297,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             isFavoriteLoading,
             audioRef,
             toggleMute,
+            togglePlayPause,
             handleFavoriteClick,
             handleSkip,
             formatTime,

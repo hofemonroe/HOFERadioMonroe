@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { Radio, Heart, Loader2, AlertCircle, User, PlayCircle, Volume2, VolumeX, SkipForward, Music, Play, BarChart2 } from "lucide-react";
+import { Radio, Heart, Loader2, AlertCircle, User, PlayCircle, Volume2, VolumeX, SkipForward, Music, Play, BarChart2, Pause } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
@@ -30,6 +30,7 @@ export default function LivePlayer() {
     formatTime,
     stationId,
     isPlaying,
+    togglePlayPause,
   } = usePlayer();
 
   const { toast } = useToast();
@@ -70,12 +71,6 @@ export default function LivePlayer() {
                 height={200}
                 className="rounded-lg aspect-square object-cover object-top"
               />
-              {isMuted && (
-                <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center rounded-lg">
-                  <VolumeX className="w-12 h-12 text-white/70" />
-                  <span className="mt-2 text-white/70 font-semibold">Muted</span>
-                </div>
-              )}
             </div>
 
             <div className="flex flex-col flex-1 justify-between gap-4 min-h-[200px]">
@@ -106,7 +101,6 @@ export default function LivePlayer() {
                         </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <p className="text-sm text-muted-foreground hidden md:block">Like to add to your favorites playlist</p>
                       <Button variant="ghost" size="icon" onClick={onFavoriteClick} disabled={isFavoriteLoading || !user}>
                           {isFavoriteLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Heart className={cn("w-5 h-5", isFavorited ? "fill-red-500 text-red-500" : "text-muted-foreground")} />}
                       </Button>
@@ -122,14 +116,16 @@ export default function LivePlayer() {
                 </div>
               </div>
 
-               <div className="flex items-center justify-between gap-4">
+               <div className="flex items-center justify-center gap-4">
                   <Button variant="ghost" size="icon" onClick={toggleMute} disabled={isLoading || !!error}>
                     {isMuted ? <VolumeX className="w-6 h-6" /> : <Volume2 className="w-6 h-6" />}
                   </Button>
-                  <Button size="icon" className="w-16 h-16 rounded-full shadow-lg" onClick={handleSkip}>
-                      <SkipForward className="w-8 h-8"/>
+                  <Button size="icon" className="w-16 h-16 rounded-full shadow-lg" onClick={togglePlayPause}>
+                      {isPlaying ? <Pause className="w-8 h-8"/> : <Play className="w-8 h-8 ml-1"/>}
                   </Button>
-                  <div className="w-10 h-10" />
+                   <Button variant="ghost" size="icon" onClick={handleSkip} disabled={isLoading || !!error}>
+                      <SkipForward className="w-6 h-6"/>
+                  </Button>
               </div>
           </div>
         </div>
