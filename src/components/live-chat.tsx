@@ -47,7 +47,18 @@ const chatRooms = {
             { user: "Carlos", avatar: "https://picsum.photos/id/1015/50/50", text: "Can you play something by Groove Theory?" },
             { user: "DJ Electron", isBroadcaster: true, avatar: "https://picsum.photos/id/1/50/50", text: "Good choice! I'll see if I can slot it in." },
         ]
-    }
+    },
+    southside: { name: 'Southside Monroe', messages: [{ user: "User1", avatar: "https://picsum.photos/id/301/50/50", text: "Replying from the Southside!" }] },
+    eastside: { name: 'Eastside Monroe', messages: [{ user: "User2", avatar: "https://picsum.photos/id/302/50/50", text: "Eastside in the house." }] },
+    westmonroe: { name: 'West Monroe', messages: [{ user: "User3", avatar: "https://picsum.photos/id/303/50/50", text: "Go Rebels!" }] },
+    northmonroe: { name: 'North Monroe', messages: [{ user: "User4", avatar: "https://picsum.photos/id/304/50/50", text: "Chilling in North Monroe." }] },
+    westouachita: { name: 'West Ouachita', messages: [{ user: "User5", avatar: "https://picsum.photos/id/305/50/50", text: "Listening from West Ouachita." }] },
+    wossman: { name: 'Wossman', messages: [{ user: "User6", avatar: "https://picsum.photos/id/306/50/50", text: "Wildcat nation!" }] },
+    carroll: { name: 'Carroll', messages: [{ user: "User7", avatar: "https://picsum.photos/id/307/50/50", text: "Go Bulldogs!" }] },
+    richwood: { name: 'Richwood', messages: [{ user: "User8", avatar: "https://picsum.photos/id/308/50/50", text: "Rams in the chat." }] },
+    neville: { name: 'Neville', messages: [{ user: "User9", avatar: "https://picsum.photos/id/309/50/50", text: "Tiger pride!" }] },
+    ouachita: { name: 'Ouachita', messages: [{ user: "User10", avatar: "https://picsum.photos/id/310/50/50", text: "Let's go Lions!" }] },
+    sterlington: { name: 'Sterlington', messages: [{ user: "User11", avatar: "https://picsum.photos/id/311/50/50", text: "Panther pride checking in!" }] },
 };
 
 const ChatRoom: FC<{ initialMessages: Message[] }> = ({ initialMessages }) => {
@@ -113,25 +124,19 @@ export default function LiveChat() {
       </CardHeader>
       <CardContent className="flex-1 flex flex-col gap-4 overflow-hidden">
         <Tabs defaultValue="chill" className="flex flex-col flex-1 h-full overflow-hidden">
-            <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 h-auto">
-                <TabsTrigger value="chill">{chatRooms.chill.name}</TabsTrigger>
-                <TabsTrigger value="hiphop">{chatRooms.hiphop.name}</TabsTrigger>
-                <TabsTrigger value="house">{chatRooms.house.name}</TabsTrigger>
-                <TabsTrigger value="requests">{chatRooms.requests.name}</TabsTrigger>
-            </TabsList>
+            <ScrollArea>
+              <TabsList className="grid w-full grid-cols-2 md:grid-cols-5 h-auto">
+                  {Object.entries(chatRooms).map(([key, room]) => (
+                      <TabsTrigger key={key} value={key}>{room.name}</TabsTrigger>
+                  ))}
+              </TabsList>
+            </ScrollArea>
             
-            <TabsContent value="chill" className="flex-1 overflow-hidden mt-4">
-                <ChatRoom initialMessages={chatRooms.chill.messages} />
-            </TabsContent>
-            <TabsContent value="hiphop" className="flex-1 overflow-hidden mt-4">
-                <ChatRoom initialMessages={chatRooms.hiphop.messages} />
-            </TabsContent>
-            <TabsContent value="house" className="flex-1 overflow-hidden mt-4">
-                <ChatRoom initialMessages={chatRooms.house.messages} />
-            </TabsContent>
-            <TabsContent value="requests" className="flex-1 overflow-hidden mt-4">
-                <ChatRoom initialMessages={chatRooms.requests.messages} />
-            </TabsContent>
+            {Object.entries(chatRooms).map(([key, room]) => (
+              <TabsContent key={key} value={key} className="flex-1 overflow-hidden mt-4">
+                  <ChatRoom initialMessages={room.messages} />
+              </TabsContent>
+            ))}
         </Tabs>
       </CardContent>
     </Card>
