@@ -58,7 +58,7 @@ const nonStudioSingleTrack = {
     name: 'Single Track Submission',
     price: '$100',
     priceDescription: 'submission & mixing fee',
-    renewal: '$100/month renewal',
+    renewal: '$65/month renewal',
     icon: Headphones,
     features: [
         'One track professionally mixed & mastered for radio quality',
@@ -146,9 +146,9 @@ export default function ClientsPage() {
                     </div>
                 </section>
                 
-                {/* non-studio artist Section */}
+                {/* Non-Studio Artist Section */}
                 <section id="non-studio-artists" className="text-center py-12 md:py-20 px-4 border-t">
-                    <h2 className="text-3xl font-bold">non-studio artist</h2>
+                    <h2 className="text-3xl font-bold">Non-Studio Artist</h2>
                     <p className="mt-4 max-w-2xl mx-auto text-muted-foreground">
                         To ensure broadcast quality, all tracks submitted for rotation must be professionally mixed and mastered by our studio engineers. 
                         This is a required first step before your music can be considered for airplay.
@@ -218,4 +218,3 @@ export default function ClientsPage() {
         </div>
     );
 }
-
