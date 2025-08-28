@@ -78,9 +78,12 @@ export default function LivePlayer() {
                       <Radio className="w-4 h-4" />
                       <span>LIVE BROADCAST</span>
                   </div>
-                  <Button variant="ghost" size="icon" onClick={onFavoriteClick} disabled={isFavoriteLoading || !user}>
-                      {isFavoriteLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Heart className={cn("w-5 h-5", isFavorited ? "fill-red-500 text-red-500" : "text-muted-foreground")} />}
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm text-muted-foreground hidden md:block">Like to add to favorites</p>
+                    <Button variant="ghost" size="icon" onClick={onFavoriteClick} disabled={isFavoriteLoading || !user}>
+                        {isFavoriteLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Heart className={cn("w-5 h-5", isFavorited ? "fill-red-500 text-red-500" : "text-muted-foreground")} />}
+                    </Button>
+                  </div>
                 </div>
                 <h2 className="text-3xl md:text-4xl font-bold text-foreground mt-2">{currentSong.title}</h2>
                 <div className="flex items-center gap-2 mt-1">
