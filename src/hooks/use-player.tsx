@@ -25,6 +25,7 @@ interface PlayerContextType {
     togglePlayPause: () => void;
     handleFavoriteClick: () => Promise<void>;
     handleSkip: () => Promise<void>;
+    handleSeek: (value: number) => void;
     formatTime: (seconds: number) => string;
 }
 
@@ -51,6 +52,9 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const songStartedAtRef = useRef<Timestamp | null>(null);
     const hasIncrementedStreamCount = useRef(false);
     const interactionRef = useRef(false);
+    const isSeekingRef = useRef(false);
+    const seekTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
 
     // Effect to handle user interaction for autoplay
     useEffect(() => {
@@ -215,6 +219,9 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         const audioElement = audioRef.current;
         if (!audioElement || !songStartedAtRef.current || !audioElement.src) return;
 
+        // If user is seeking, don't auto-sync
+        if (isSeekingRef.current) return;
+
         // Sync with server time
         const serverStartTime = songStartedAtRef.current.toDate().getTime();
         const now = Date.now();
@@ -241,6 +248,28 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         const sec = floored % 60;
         return `${min}:${sec < 10 ? '0' : ''}${sec}`;
     };
+
+    const handleSeek = (value: number) => {
+        const audio = audioRef.current;
+        if (!audio || !audio.duration) return;
+
+        // Immediately stop any resyncing
+        isSeekingRef.current = true;
+        if (seekTimeoutRef.current) {
+            clearTimeout(seekTimeoutRef.current);
+        }
+
+        // Set the new time
+        const newTime = (value / 100) * audio.duration;
+        audio.currentTime = newTime;
+        setProgress(value);
+
+        // After a delay, re-enable syncing
+        seekTimeoutRef.current = setTimeout(() => {
+            isSeekingRef.current = false;
+        }, 5000); // Resync after 5 seconds of inactivity
+    };
+
 
     // -- FAVORITES LOGIC --
     
@@ -300,6 +329,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             togglePlayPause,
             handleFavoriteClick,
             handleSkip,
+            handleSeek,
             formatTime,
         }}>
             {children}

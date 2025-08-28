@@ -31,6 +31,7 @@ export default function LivePlayer() {
     stationId,
     isPlaying,
     togglePlayPause,
+    handleSeek,
   } = usePlayer();
 
   const { toast } = useToast();
@@ -89,7 +90,8 @@ export default function LivePlayer() {
                   </Avatar>
                   <p className="text-lg text-muted-foreground">by {currentSong.artist}</p>
                 </div>
-                 <div className="flex items-center justify-between mt-4">
+
+                <div className="flex items-center justify-between mt-4">
                     <div className="flex items-center gap-4 text-sm text-muted-foreground">
                         <div className="flex items-center gap-1.5">
                             <Heart className="w-4 h-4 text-red-500/80"/>
@@ -100,16 +102,23 @@ export default function LivePlayer() {
                             <span>{currentSong.streamCount || 0} Streams</span>
                         </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Button variant="ghost" size="icon" onClick={onFavoriteClick} disabled={isFavoriteLoading || !user}>
-                          {isFavoriteLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Heart className={cn("w-5 h-5", isFavorited ? "fill-red-500 text-red-500" : "text-muted-foreground")} />}
-                      </Button>
+                     <div className="flex flex-col items-end gap-1">
+                        <p className="text-xs text-muted-foreground">Like to add to your favorite playlist</p>
+                        <Button variant="ghost" size="icon" onClick={onFavoriteClick} disabled={isFavoriteLoading || !user} className="self-end">
+                            {isFavoriteLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Heart className={cn("w-5 h-5", isFavorited ? "fill-red-500 text-red-500" : "text-muted-foreground")} />}
+                        </Button>
                     </div>
                  </div>
               </div>
               
               <div className="flex flex-col gap-3">
-                <Slider value={[progress]} max={100} step={1} disabled />
+                <Slider 
+                    value={[progress]} 
+                    max={100} 
+                    step={1}
+                    onValueChange={(value) => handleSeek(value[0])}
+                    disabled={isLoading || !!error || !duration}
+                />
                 <div className="flex justify-between text-xs text-muted-foreground">
                   <span>{formatTime(currentTime)}</span>
                   <span>{formatTime(duration)}</span>
@@ -131,12 +140,15 @@ export default function LivePlayer() {
         </div>
          {upNextSongs.length > 0 && (
             <div className="mt-6 border-t pt-4">
-                <h3 className="text-xs font-semibold tracking-widest text-muted-foreground uppercase text-center mb-2">Up Next</h3>
-                <div className="space-y-2 text-center">
+                <h3 className="text-xs font-semibold tracking-widest text-muted-foreground uppercase text-center mb-4">Up Next</h3>
+                <div className="space-y-3">
                     {upNextSongs.map((song, index) => (
-                        <div key={song.id} className="flex items-center justify-center gap-3">
-                            <span className="text-sm font-bold text-primary">{index + 1}.</span>
-                             <p className="text-sm">
+                        <div key={song.id} className="flex items-center justify-center gap-4">
+                             <Avatar className="h-10 w-10">
+                                {song.artistImageUrl && <AvatarImage src={song.artistImageUrl} alt={song.artist} />}
+                                <AvatarFallback><Music className="w-5 h-5"/></AvatarFallback>
+                            </Avatar>
+                             <p className="text-sm text-center">
                                 <span className="font-medium text-foreground">{song.title}</span>
                                 <span className="text-muted-foreground"> by {song.artist}</span>
                             </p>
