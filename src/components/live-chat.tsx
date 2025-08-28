@@ -48,6 +48,8 @@ const chatRooms = {
             { user: "DJ Electron", isBroadcaster: true, avatar: "https://picsum.photos/id/1/50/50", text: "Good choice! I'll see if I can slot it in." },
         ]
     },
+    parties: { name: 'Parties', messages: [{ user: "PartyGoer", avatar: "https://picsum.photos/id/401/50/50", text: "Any parties this weekend?" }] },
+    clubs: { name: 'Clubs', messages: [{ user: "Clubber", avatar: "https://picsum.photos/id/402/50/50", text: "What's the move tonight?" }] },
     southside: { name: 'Southside Monroe', messages: [{ user: "User1", avatar: "https://picsum.photos/id/301/50/50", text: "Replying from the Southside!" }] },
     eastside: { name: 'Eastside Monroe', messages: [{ user: "User2", avatar: "https://picsum.photos/id/302/50/50", text: "Eastside in the house." }] },
     westmonroe: { name: 'West Monroe', messages: [{ user: "User3", avatar: "https://picsum.photos/id/303/50/50", text: "Go Rebels!" }] },
@@ -125,7 +127,7 @@ export default function LiveChat() {
       <CardContent className="flex-1 flex flex-col gap-4 overflow-hidden">
         <Tabs defaultValue="chill" className="flex flex-col flex-1 h-full overflow-hidden">
             <ScrollArea>
-              <TabsList className="grid w-full grid-cols-2 md:grid-cols-5 h-auto">
+              <TabsList className="grid w-full grid-cols-3 md:grid-cols-6 h-auto">
                   {Object.entries(chatRooms).map(([key, room]) => (
                       <TabsTrigger key={key} value={key}>{room.name}</TabsTrigger>
                   ))}
