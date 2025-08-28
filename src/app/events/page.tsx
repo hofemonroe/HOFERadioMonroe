@@ -152,7 +152,7 @@ function EventList() {
                     </CardContent>
                     <CardFooter>
                          <Button asChild className="w-full" variant="outline">
-                            <Link href="#">Get Tickets</Link>
+                            <Link href="https://www.eventbrite.com/" target="_blank" rel="noopener noreferrer">Get Tickets</Link>
                         </Button>
                     </CardFooter>
                 </Card>
