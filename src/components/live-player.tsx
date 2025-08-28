@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { Radio, Heart, Loader2, AlertCircle, User, PlayCircle, Volume2, VolumeX, SkipForward, Music, Play, BarChart2, Pause } from "lucide-react";
+import { Radio, Heart, Loader2, AlertCircle, User, PlayCircle, Volume2, VolumeX, SkipForward, Music, Play, BarChart2, Pause, Rewind } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,7 @@ import { usePlayer } from "@/hooks/use-player";
 export default function LivePlayer() {
   const { 
     currentSong, 
+    onDemandSong,
     upNextSongs,
     progress,
     isLoading,
@@ -32,6 +33,7 @@ export default function LivePlayer() {
     isPlaying,
     togglePlayPause,
     handleSeek,
+    returnToLive,
   } = usePlayer();
 
   const { toast } = useToast();
@@ -47,7 +49,7 @@ export default function LivePlayer() {
 
 
   const renderPlayerContent = () => {
-    if (isLoading) {
+    if (isLoading && !onDemandSong) {
       return <div className="flex flex-col items-center justify-center h-full min-h-[200px]"><Loader2 className="w-8 h-8 animate-spin" /> <p className="mt-2 text-muted-foreground">Connecting to {stationId} station...</p></div>;
     }
     if (error) {
@@ -59,6 +61,7 @@ export default function LivePlayer() {
     
     const duration = audioRef.current?.duration ?? currentSong.duration ?? 0;
     const currentTime = audioRef.current?.currentTime ?? 0;
+    const isLive = !onDemandSong;
 
     return (
       <div className="flex flex-col">
@@ -78,9 +81,15 @@ export default function LivePlayer() {
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 text-sm text-primary font-semibold uppercase">
-                        <Radio className={cn("w-4 h-4", isPlaying && !isMuted && "animate-pulse")} />
-                        <span>Local Music</span>
+                        <Radio className={cn("w-4 h-4", isPlaying && isLive && "animate-pulse")} />
+                        <span>{isLive ? "Local Music" : "On Demand"}</span>
                     </div>
+                     {!isLive && (
+                        <Button onClick={returnToLive} size="sm" variant="outline">
+                           <Rewind className="mr-2 h-4 w-4"/>
+                           Return to Live
+                        </Button>
+                    )}
                 </div>
                 <h2 className="text-3xl md:text-4xl font-bold text-foreground">{currentSong.title}</h2>
                 <div className="flex items-center gap-2">
@@ -132,13 +141,13 @@ export default function LivePlayer() {
                   <Button size="icon" className="w-16 h-16 rounded-full shadow-lg" onClick={togglePlayPause}>
                       {isPlaying ? <Pause className="w-8 h-8"/> : <Play className="w-8 h-8 ml-1"/>}
                   </Button>
-                   <Button variant="ghost" size="icon" onClick={handleSkip} disabled={isLoading || !!error}>
+                   <Button variant="ghost" size="icon" onClick={handleSkip} disabled={isLoading || !!error || !isLive}>
                       <SkipForward className="w-6 h-6"/>
                   </Button>
               </div>
           </div>
         </div>
-         {upNextSongs.length > 0 && (
+         {isLive && upNextSongs.length > 0 && (
             <div className="mt-6 border-t pt-4">
                 <h3 className="text-xs font-semibold tracking-widest text-muted-foreground uppercase text-left mb-4">Up Next</h3>
                 <div className="space-y-3 text-left">
@@ -169,4 +178,3 @@ export default function LivePlayer() {
     </Card>
   );
 }
-
