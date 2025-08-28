@@ -1,0 +1,46 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+  
+    // Helper function to check if a user is the admin
+    function isAdmin() {
+      return request.auth.token.email == 'admin@hofe.radio';
+    }
+
+    // Songs can be read by anyone, but only modified by admin.
+    // Like/stream counts can be updated by authenticated users.
+    match /songs/{songId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      
+      // Allow authenticated users to update only the likeCount and streamCount fields.
+      allow update: if request.auth != null && 
+                       request.resource.data.keys().hasOnly(['likeCount', 'streamCount']);
+    }
+
+    // Events can be read by anyone, but only created, updated, or deleted by admin.
+    match /events/{eventId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    // Athlete of the week can be read by anyone, but only updated by admin.
+    match /athleteOfTheWeek/{docId} {
+        allow read: if true;
+        allow write: if isAdmin();
+    }
+
+    // User-specific data
+    match /users/{userId} {
+      // Allow users to read and update their own documents
+      allow read, update: if request.auth != null && request.auth.uid == userId;
+
+      // Allow users to manage their own favorites sub-collection
+      match /favorites/{songId} {
+        allow read, write, delete: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+  }
+}
