@@ -3,97 +3,135 @@
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Award, Loader2, AlertTriangle, Star } from "lucide-react";
+import { Award, Loader2, AlertTriangle } from "lucide-react";
 import LiveChat from "@/components/live-chat";
 import LivePlayer from "@/components/live-player";
 import Header from "@/components/header";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { Athlete, getAthleteOfTheWeek } from "@/services/athlete-service";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger }from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import PwaInstallGuide from "@/components/pwa-install-guide";
 import { usePlayer } from "@/hooks/use-player";
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 
 
-const athleteHighlights = [
-    {
-        name: 'Jamarion "Jay" Gasper',
-        school: "Neville High School",
-        stats: "QB | 1,250 YDS, 15 TDs",
-        article: "Gasper's dual-threat capability makes him a nightmare for defenses. With a strong arm and the ability to escape the pocket, he has led Neville's offense with remarkable precision this season, making clutch plays in critical moments.",
-        imageUrl: "https://picsum.photos/seed/jay-gasper/400/400",
-        aiHint: "football quarterback"
-    },
-    {
-        name: 'David "The Bull" Robinson',
-        school: "Ouachita Parish High School",
-        stats: "RB | 980 YDS, 12 TDs",
-        article: "Known for his powerful running style and exceptional vision, 'The Bull' has been an unstoppable force in the backfield. Robinson consistently breaks tackles and finds openings, making him a key player in Ouachita's ground game.",
-        imageUrl: "https://picsum.photos/seed/david-robinson/400/400",
-        aiHint: "football running back"
-    },
-    {
-        name: 'Chris "Showtime" Harris',
-        school: "Carroll High School",
-        stats: "WR | 45 REC, 750 YDS, 9 TDs",
-        article: "Harris lives up to his nickname 'Showtime' with spectacular catches and breakaway speed. As the go-to receiver, his reliable hands and route-running skills have made him a top target and a constant deep threat for Carroll's passing attack.",
-        imageUrl: "https://picsum.photos/seed/chris-harris/400/400",
-        aiHint: "football receiver"
-    },
-];
+const AthleteOfTheWeek = () => {
+    const [athlete, setAthlete] = useState<Athlete | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
-const AthleteHighlights = () => {
+    useEffect(() => {
+        const fetchAthlete = async () => {
+            try {
+                const currentAthlete = await getAthleteOfTheWeek();
+                setAthlete(currentAthlete);
+            } catch (err) {
+                console.error("Failed to fetch athlete:", err);
+                setError("Could not load athlete information.");
+            } finally {
+                setIsLoading(false);
+            }
+        };
+        fetchAthlete();
+    }, []);
+
+    if (isLoading) {
+        return (
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2"><Award className="w-6 h-6 text-primary"/>Athlete of the Week</CardTitle>
+                </CardHeader>
+                <CardContent className="flex justify-center items-center h-48">
+                    <Loader2 className="w-8 h-8 animate-spin"/>
+                </CardContent>
+            </Card>
+        );
+    }
+    
+    if (error) {
+         return (
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2"><Award className="w-6 h-6 text-destructive"/>Athlete of the Week</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col justify-center items-center h-48 text-destructive">
+                    <AlertTriangle className="w-8 h-8 mb-2"/>
+                    <p>{error}</p>
+                </CardContent>
+            </Card>
+        );
+    }
+
+    if (!athlete) {
+        return (
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2"><Award className="w-6 h-6 text-primary"/>Athlete of the Week</CardTitle>
+                    <CardDescription>Check back soon for our next featured athlete!</CardDescription>
+                </CardHeader>
+                <CardContent className="flex justify-center items-center h-48">
+                    <p className="text-muted-foreground">No athlete featured right now.</p>
+                </CardContent>
+            </Card>
+        )
+    }
+
     return (
         <Card>
             <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Star className="w-6 h-6 text-primary"/>Athletes to Watch</CardTitle>
-                <CardDescription>Highlights from the Monroe area's top talent.</CardDescription>
+                <CardTitle className="flex items-center gap-2"><Award className="w-6 h-6 text-primary"/>Athlete of the Week</CardTitle>
+                <CardDescription>Our featured high school athlete from the Monroe area.</CardDescription>
             </CardHeader>
-            <CardContent>
-                <Carousel
-                    opts={{
-                        align: "start",
-                        loop: true,
-                    }}
-                    className="w-full max-w-xs mx-auto"
-                >
-                    <CarouselContent>
-                        {athleteHighlights.map((athlete, index) => (
-                            <CarouselItem key={index}>
-                                <div className="p-1">
-                                    <div className="flex flex-col items-center text-center gap-4">
-                                        <Image
-                                            src={athlete.imageUrl}
-                                            alt={athlete.name}
-                                            data-ai-hint={athlete.aiHint}
-                                            width={300}
-                                            height={300}
-                                            className="rounded-lg border-2 border-primary/50 aspect-square object-cover object-top shadow-lg w-full"
-                                        />
-                                        <div className="flex flex-col">
-                                            <h3 className="text-xl font-bold">{athlete.name}</h3>
-                                            <p className="text-md text-primary font-semibold">{athlete.school}</p>
-                                            <div className="mt-2 w-full bg-gradient-to-r from-background via-muted/50 to-background p-2 rounded-lg border">
-                                                <p className="text-sm text-foreground font-medium">
-                                                    {athlete.stats}
-                                                </p>
-                                            </div>
-                                            <p className="text-sm text-muted-foreground mt-2 line-clamp-3">{athlete.article}</p>
-                                        </div>
-                                    </div>
+            <CardContent className="space-y-4">
+                <div className="flex flex-col items-center text-center gap-4">
+                    <Image 
+                        src={athlete.imageUrl}
+                        alt={athlete.name}
+                        width={200}
+                        height={200}
+                        className="rounded-lg border-2 border-primary/50 aspect-square object-cover object-top shadow-lg"
+                    />
+                    <div className="flex flex-col">
+                        <h3 className="text-2xl font-bold">{athlete.name}</h3>
+                        <p className="text-lg text-primary font-semibold">{athlete.school}</p>
+                         <div className="mt-2 w-full bg-gradient-to-r from-background via-muted/50 to-background p-2 rounded-lg border">
+                            <p className="font-medium">
+                                {athlete.stats}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                {athlete.article && (
+                    <Dialog>
+                        <DialogTrigger asChild>
+                            <Button variant="secondary" className="w-full">Read Full Article</Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>{athlete.name} - Athlete of the Week</DialogTitle>
+                            </DialogHeader>
+                             <ScrollArea className="max-h-[60vh] pr-4">
+                                <div className="flex flex-col sm:flex-row gap-4">
+                                    <Image 
+                                        src={athlete.imageUrl}
+                                        alt={athlete.name}
+                                        width={150}
+                                        height={150}
+                                        className="rounded-md object-cover aspect-square self-start"
+                                    />
+                                    <p className="whitespace-pre-wrap text-muted-foreground">{athlete.article}</p>
                                 </div>
-                            </CarouselItem>
-                        ))}
-                    </CarouselContent>
-                    <CarouselPrevious />
-                    <CarouselNext />
-                </Carousel>
+                            </ScrollArea>
+                        </DialogContent>
+                    </Dialog>
+                )}
             </CardContent>
         </Card>
-    );
-};
+    )
+
+}
 
 
 export default function Home() {
@@ -113,7 +151,7 @@ export default function Home() {
           </div>
           <div className="md:col-span-1 flex flex-col gap-8">
             <LiveChat stationId="monroe" />
-            <AthleteHighlights />
+            <AthleteOfTheWeek />
             <PwaInstallGuide />
           </div>
         </div>
