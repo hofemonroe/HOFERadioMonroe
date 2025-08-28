@@ -1,6 +1,6 @@
 
 import { db, storage } from '@/lib/firebase';
-import { collection, addDoc, getDocs, doc, getDoc, setDoc, deleteDoc, query, where, updateDoc, increment, getCountFromServer, limit, startAfter, DocumentSnapshot, collectionGroup, writeBatch } from 'firebase/firestore';
+import { collection, addDoc, getDocs, doc, getDoc, setDoc, deleteDoc, query, where, updateDoc, increment, getCountFromServer, limit, startAfter, DocumentSnapshot, collectionGroup, writeBatch, orderBy } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
 
 export interface SongMetadata {
@@ -146,32 +146,58 @@ export async function getSongsByIds(songIds: string[]): Promise<SongMetadata[]> 
  */
 export async function getRandomSong(excludeIds: string[] = []): Promise<SongMetadata | null> {
     const songsColl = collection(db, SONGS_COLLECTION);
-    const q = excludeIds.length > 0 ? query(songsColl, where('__name__', 'not-in', excludeIds)) : songsColl;
-    const snapshot = await getCountFromServer(q);
-    const count = snapshot.data().count;
+    
+    // Base query with ordering
+    let q = query(songsColl, orderBy('__name__'));
+    
+    // Add exclusion filter if needed
+    if (excludeIds.length > 0) {
+        q = query(songsColl, where('__name__', 'not-in', excludeIds), orderBy('__name__'));
+    }
 
-    if (count === 0) return null;
+    const countSnapshot = await getCountFromServer(q);
+    const count = countSnapshot.data().count;
 
-    let randomSong: SongMetadata | null = null;
-    let attempts = 0;
-    while (!randomSong && attempts < 5) {
-        const randomIndex = Math.floor(Math.random() * count);
-        const randomDocQuery = query(q, limit(1), startAfter(randomIndex > 0 ? (await getDocs(query(q, limit(randomIndex)))).docs[randomIndex-1] : undefined ));
-        
-        let randomDocSnapshot = await getDocs(randomDocQuery);
-        // If we're at the end, wrap around
-        if (randomDocSnapshot.empty) {
-            randomDocSnapshot = await getDocs(query(q, limit(1)));
+    if (count === 0) {
+        console.warn("No songs available to select from, or all songs were excluded.");
+        // If all songs are excluded, try to get any random song
+        if (excludeIds.length > 0) {
+            const allSongsSnapshot = await getCountFromServer(collection(db, SONGS_COLLECTION));
+            if (allSongsSnapshot.data().count > 0) {
+                return getRandomSong([]); // Retry without exclusions
+            }
         }
+        return null;
+    }
 
-        if (!randomDocSnapshot.empty) {
-            const doc = randomDocSnapshot.docs[0];
-            randomSong = { id: doc.id, ...doc.data() } as SongMetadata;
-        }
-        attempts++;
+    const randomIndex = Math.floor(Math.random() * count);
+    
+    let finalQuery = query(q, limit(1));
+    if (randomIndex > 0) {
+        // Fetch the document to start after
+        const cursorQuery = query(q, limit(randomIndex));
+        const cursorSnapshot = await getDocs(cursorQuery);
+        const lastVisible = cursorSnapshot.docs[cursorSnapshot.docs.length - 1];
+        finalQuery = query(q, startAfter(lastVisible), limit(1));
     }
     
-    return randomSong;
+    const randomDocSnapshot = await getDocs(finalQuery);
+
+    if (!randomDocSnapshot.empty) {
+        const doc = randomDocSnapshot.docs[0];
+        return { id: doc.id, ...doc.data() } as SongMetadata;
+    } else if (count > 0) {
+        // This case can happen if randomIndex puts us at the very end.
+        // We'll just fetch the first document as a fallback.
+        const fallbackQuery = query(q, limit(1));
+        const fallbackSnapshot = await getDocs(fallbackQuery);
+        if (!fallbackSnapshot.empty) {
+            const doc = fallbackSnapshot.docs[0];
+            return { id: doc.id, ...doc.data() } as SongMetadata;
+        }
+    }
+    
+    return null;
 }
 
 
