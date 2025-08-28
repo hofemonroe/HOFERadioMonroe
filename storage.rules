@@ -1,0 +1,42 @@
+
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+  
+    // Helper function to check if a user is the logged-in admin
+    function isAdmin() {
+      return request.auth.token.email == "admin@hofe.radio" || request.auth.token.email == "hofemonroe@gmail.com";
+    }
+    
+    // Helper function to check if the user is the owner of the data
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    // Allow public read access to all files
+    match /{allPaths=**} {
+      allow read: if true;
+    }
+    
+    // Restrict writes to specific folders
+    
+    // Admins can upload songs and event images
+    match /songs/{fileName} {
+      allow write: if isAdmin();
+    }
+    
+    match /event-images/{fileName} {
+      allow write: if isAdmin();
+    }
+    
+    match /athlete-images/{fileName} {
+        allow write: if isAdmin();
+    }
+    
+    // Authenticated users can upload their own avatars into a user-specific folder
+    match /avatars/{userId}/{fileName} {
+      allow write: if isOwner(userId);
+    }
+  }
+}
