@@ -56,22 +56,22 @@ export default function ClientsPage() {
             <Header />
             <main className="flex-1">
                 <section className="text-center py-12 md:py-20 px-4 bg-secondary/50">
-                    <h1 className="text-3xl md:text-4xl font-bold text-primary">Exclusive Promotion for HOFE Studio Artists</h1>
-                    <p className="mt-3 max-w-xl mx-auto text-md text-muted-foreground">
-                        Recorded your latest project at HOFE Radio Studios? As a valued studio artist, you get exclusive access to our radio promotion packages.
+                    <h1 className="text-3xl md:text-4xl font-bold text-primary">Get Your Music in Rotation</h1>
+                    <p className="mt-3 max-w-2xl mx-auto text-md text-muted-foreground">
+                        Our radio rotation is reserved for artists who record at HOFE Radio Studios. However, other artists can have their music professionally mixed by our studio team to be included.
                     </p>
                     <p className="mt-3 max-w-xl mx-auto text-sm font-semibold text-primary/80">
-                        Please note: Each artist must renew their package monthly to stay in rotation.
+                         For non-studio artists, there is a $75 first-time fee for mixing and a $50 monthly renewal fee to stay in rotation.
                     </p>
                     <Button asChild size="lg" className="mt-6">
-                        <Link href="#packages">View Exclusive Packages</Link>
+                        <Link href="#packages">View Promotion Packages</Link>
                     </Button>
                 </section>
 
                 <section id="packages" className="container mx-auto py-12 md:py-20 px-4">
                     <div className="text-center mb-8">
-                        <h2 className="text-2xl md:text-3xl font-bold">Our Artist Packages</h2>
-                        <p className="text-muted-foreground mt-2">These promotional opportunities are available only to artists who record at HOFE Radio studios.</p>
+                        <h2 className="text-2xl md:text-3xl font-bold">Studio Artist Packages</h2>
+                        <p className="text-muted-foreground mt-2">These promotional opportunities are included for artists who record at HOFE Radio studios.</p>
                     </div>
                     <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
                         {tiers.map((tier) => (
@@ -107,7 +107,7 @@ export default function ClientsPage() {
                  <section className="text-center py-12 md:py-20 px-4 border-t">
                     <h2 className="text-3xl font-bold">Ready to Record & Get Heard?</h2>
                     <p className="mt-4 max-w-xl mx-auto text-muted-foreground">
-                        Don't have a project recorded with us yet? Let's get you in the studio to create your next hit.
+                        Let's get you in the studio to create your next hit, or contact us to get your existing tracks mixed for rotation.
                     </p>
                      <Button variant="secondary" size="lg" className="mt-8">
                         Contact Our Studio Team
