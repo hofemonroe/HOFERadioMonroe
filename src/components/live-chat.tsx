@@ -4,12 +4,12 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { MessageCircle, Send } from "lucide-react";
-import { useState, type FC, useEffect } from "react";
+import { useState, type FC, useEffect, useRef } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { format } from "date-fns";
+import { Textarea } from "./ui/textarea";
 
 
 type Message = {
@@ -43,6 +43,7 @@ const ChatRoom: FC<{ initialMessages: Message[] }> = ({ initialMessages }) => {
     const [messages, setMessages] = useState<Message[]>(initialMessages);
     const [newMessage, setNewMessage] = useState("");
     const [isClient, setIsClient] = useState(false);
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
 
     useEffect(() => {
         setIsClient(true);
@@ -60,7 +61,17 @@ const ChatRoom: FC<{ initialMessages: Message[] }> = ({ initialMessages }) => {
         };
         setMessages([...messages, myMessage]);
         setNewMessage("");
+        if (textareaRef.current) {
+            textareaRef.current.style.height = 'auto'; // Reset height after sending
+        }
     };
+    
+    const handleInput = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+        setNewMessage(e.target.value);
+        // Auto-grow textarea
+        e.target.style.height = 'auto';
+        e.target.style.height = `${e.target.scrollHeight}px`;
+    }
 
     return (
         <div className="flex flex-col h-full gap-4">
@@ -84,19 +95,28 @@ const ChatRoom: FC<{ initialMessages: Message[] }> = ({ initialMessages }) => {
                                     {isClient ? format(msg.timestamp, 'p') : null}
                                 </span>
                             </div>
-                            <p className="text-sm text-muted-foreground">{msg.text}</p>
+                            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{msg.text}</p>
                         </div>
                     </div>
                     ))}
                 </div>
             </ScrollArea>
-            <form onSubmit={handleSendMessage} className="flex items-center gap-2">
-                <Input
+            <form onSubmit={handleSendMessage} className="flex items-start gap-2">
+                 <Textarea
+                    ref={textareaRef}
                     placeholder="Say something..."
                     value={newMessage}
-                    onChange={(e) => setNewMessage(e.target.value)}
+                    onChange={handleInput}
+                    rows={1}
+                    className="flex-1 resize-y min-h-[40px] max-h-[150px] overflow-y-auto"
+                    onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                            e.preventDefault();
+                            handleSendMessage(e);
+                        }
+                    }}
                 />
-                <Button type="submit" size="icon">
+                <Button type="submit" size="icon" className="self-end">
                     <Send className="w-4 h-4" />
                 </Button>
             </form>
