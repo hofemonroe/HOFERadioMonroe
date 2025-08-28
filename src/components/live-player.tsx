@@ -80,17 +80,9 @@ export default function LivePlayer() {
 
             <div className="flex flex-col flex-1 justify-between gap-4 min-h-[200px]">
               <div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-sm text-primary font-semibold uppercase">
-                      <Radio className={cn("w-4 h-4", isPlaying && !isMuted && "animate-pulse")} />
-                      <span>Live Broadcasting</span>
-                  </div>
-                   <div className="flex items-center gap-2">
-                    <p className="text-sm text-muted-foreground hidden md:block">Like to add to your favorites playlist</p>
-                    <Button variant="ghost" size="icon" onClick={onFavoriteClick} disabled={isFavoriteLoading || !user}>
-                        {isFavoriteLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Heart className={cn("w-5 h-5", isFavorited ? "fill-red-500 text-red-500" : "text-muted-foreground")} />}
-                    </Button>
-                  </div>
+                <div className="flex items-center gap-2 text-sm text-primary font-semibold uppercase">
+                    <Radio className={cn("w-4 h-4", isPlaying && !isMuted && "animate-pulse")} />
+                    <span>Live Broadcasting</span>
                 </div>
                 <h2 className="text-3xl md:text-4xl font-bold text-foreground mt-2">{currentSong.title}</h2>
                 <div className="flex items-center gap-2 mt-1">
@@ -100,16 +92,24 @@ export default function LivePlayer() {
                   </Avatar>
                   <p className="text-lg text-muted-foreground">by {currentSong.artist}</p>
                 </div>
-                 <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
-                    <div className="flex items-center gap-1.5">
-                        <Heart className="w-4 h-4 text-red-500/80"/>
-                        <span>{currentSong.likeCount || 0} Likes</span>
+                 <div className="flex items-center justify-between mt-2">
+                    <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-1.5">
+                            <Heart className="w-4 h-4 text-red-500/80"/>
+                            <span>{currentSong.likeCount || 0} Likes</span>
+                        </div>
+                         <div className="flex items-center gap-1.5">
+                            <BarChart2 className="w-4 h-4 text-primary/80"/>
+                            <span>{currentSong.streamCount || 0} Streams</span>
+                        </div>
                     </div>
-                     <div className="flex items-center gap-1.5">
-                        <BarChart2 className="w-4 h-4 text-primary/80"/>
-                        <span>{currentSong.streamCount || 0} Streams</span>
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm text-muted-foreground hidden md:block">Like to add to your favorites playlist</p>
+                      <Button variant="ghost" size="icon" onClick={onFavoriteClick} disabled={isFavoriteLoading || !user}>
+                          {isFavoriteLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Heart className={cn("w-5 h-5", isFavorited ? "fill-red-500 text-red-500" : "text-muted-foreground")} />}
+                      </Button>
                     </div>
-                </div>
+                 </div>
               </div>
               
               <div className="flex flex-col gap-3">
