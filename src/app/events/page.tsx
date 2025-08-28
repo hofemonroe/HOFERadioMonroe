@@ -20,7 +20,7 @@ const adTiers = [
         icon: Megaphone,
         features: [
             'Event listed on our page',
-            'A single on-air mention during the week of the event',
+            'A single mention during the week of the event',
             'Included in our weekly "What\'s Happening" newsletter',
         ],
         cta: 'Purchase Slot',
@@ -32,7 +32,7 @@ const adTiers = [
         icon: Store,
         features: [
             'Business name & link on our Community Partners section',
-            'Multiple on-air mentions throughout the week',
+            'Multiple mentions throughout the week',
             'Logo feature in our newsletter',
         ],
         cta: 'Promote Your Business',
@@ -45,7 +45,7 @@ const adTiers = [
         features: [
             'Everything in the Community Shout-Out package',
             'Event pinned to the top of the events page',
-            'Daily on-air mentions the week of the event',
+            'Daily mentions the week of the event',
             'Social media post promoting your event',
         ],
         cta: 'Feature Your Event',
@@ -60,7 +60,7 @@ const adTiers = [
             'Everything in the Featured Event package',
             'Your event featured on our homepage',
             'Custom promotional campaign creation',
-            'Live broadcast from your event (optional add-on)',
+            'Live feature from your event (optional add-on)',
         ],
         cta: 'Contact Us',
     },
