@@ -66,31 +66,43 @@ export function ImageCropper({ imageSrc, onCropComplete, onCancel }: ImageCroppe
     const scaleX = image.naturalWidth / image.width;
     const scaleY = image.naturalHeight / image.height;
     
-    const cropX = crop.x * scaleX;
-    const cropY = crop.y * scaleY;
+    // devicePixelRatio slightly increases sharpness on retina displays
+    const pixelRatio = window.devicePixelRatio || 1;
+    
     const cropWidth = crop.width * scaleX;
     const cropHeight = crop.height * scaleY;
-    
-    canvas.width = cropWidth;
-    canvas.height = cropHeight;
+
+    canvas.width = Math.floor(cropWidth * pixelRatio);
+    canvas.height = Math.floor(cropHeight * pixelRatio);
+
+    ctx.scale(pixelRatio, pixelRatio);
+    ctx.imageSmoothingQuality = 'high';
+
+    const centerX = image.naturalWidth / 2;
+    const centerY = image.naturalHeight / 2;
 
     ctx.save();
-    ctx.translate(cropWidth / 2, cropHeight / 2);
+    
+    // Translate and rotate around the center of the original image
+    ctx.translate(canvas.width / (2 * pixelRatio) , canvas.height / (2 * pixelRatio));
     ctx.rotate((rotation * Math.PI) / 180);
     ctx.scale(scale, scale);
-    ctx.translate(-cropWidth / 2, -cropHeight / 2);
+    ctx.translate(-canvas.width / (2* pixelRatio), -canvas.height / (2*pixelRatio));
+    
     ctx.drawImage(
-        image,
-        cropX,
-        cropY,
-        cropWidth,
-        cropHeight,
-        0,
-        0,
-        cropWidth,
-        cropHeight
+      image,
+      crop.x * scaleX,
+      crop.y * scaleY,
+      cropWidth,
+      cropHeight,
+      0,
+      0,
+      cropWidth,
+      cropHeight
     );
+    
     ctx.restore();
+
 
     const file = await canvasToFile(canvas, 'new-avatar.png');
     if (file) {
