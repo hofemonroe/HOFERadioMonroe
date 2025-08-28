@@ -8,7 +8,7 @@ export default function PwaInstallGuide() {
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     <AppWindow className="w-6 h-6" />
-                    Add App to home screen
+                    add HOFE Radio App to home screen
                 </CardTitle>
                 <CardDescription>
                     Watch this short video to learn how to add the HOFE Radio App to your home screen.
