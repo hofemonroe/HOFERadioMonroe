@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from "next/image";
@@ -72,7 +73,7 @@ export default function LivePlayer() {
                 alt={currentSong.artist}
                 width={200}
                 height={200}
-                className="rounded-lg aspect-square object-cover object-top"
+                className="rounded-lg aspect-square object-cover"
               />
             </div>
 
@@ -93,7 +94,7 @@ export default function LivePlayer() {
                 <h2 className="text-3xl md:text-4xl font-bold text-foreground">{currentSong.title}</h2>
                 <div className="flex items-center gap-2">
                    <Avatar className="h-6 w-6">
-                      {currentSong.artistImageUrl && <AvatarImage src={currentSong.artistImageUrl} alt={currentSong.artist} className="object-cover object-top" />}
+                      {currentSong.artistImageUrl && <AvatarImage src={currentSong.artistImageUrl} alt={currentSong.artist} />}
                       <AvatarFallback><User className="w-4 h-4"/></AvatarFallback>
                   </Avatar>
                   <p className="text-lg text-muted-foreground">by {currentSong.artist}</p>

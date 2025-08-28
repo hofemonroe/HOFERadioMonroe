@@ -36,7 +36,7 @@ interface PlayerContextType {
 const PlayerContext = createContext<PlayerContextType | undefined>(undefined);
 
 export const PlayerProvider = ({ children }: { children: ReactNode }) => {
-    const [stationId, setStationId] = useState<string | null>(null);
+    const [stationId, setStationId] = useState<string | null>('monroe');
     const [liveCurrentSong, setLiveCurrentSong] = useState<SongMetadata | null>(null);
     const [onDemandSong, setOnDemandSong] = useState<SongMetadata | null>(null);
     const [upNextSongs, setUpNextSongs] = useState<SongMetadata[]>([]);
@@ -65,7 +65,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const returnToLive = useCallback(() => {
         if (!audioRef.current || !liveCurrentSong) {
              setOnDemandSong(null);
-             // Re-trigger the main useEffect to connect to the station
              if (stationId) setStationId(s => s ? s + '' : null);
              return;
         };
@@ -88,15 +87,13 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     }, [liveCurrentSong, stationId, isPlaying]);
 
 
-    const handleSongEnd = useCallback(async () => {
-        // This is now only for on-demand songs. Live songs are advanced by the server.
+    const handleSongEnd = useCallback(() => {
         if (onDemandSong) {
             setIsPlaying(false);
             setProgress(100);
             returnToLive();
         }
     }, [onDemandSong, returnToLive]);
-
 
     // Effect to handle user interaction for autoplay
     useEffect(() => {
@@ -123,7 +120,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         if (!audio) return;
         
         if (audio.paused) {
-             // Re-sync before playing if it's a live song
             if (!onDemandSong && songStartedAtRef.current) {
                 const elapsed = (Date.now() - songStartedAtRef.current.toDate().getTime()) / 1000;
                 if (audio.duration && elapsed < audio.duration) {
@@ -151,12 +147,9 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         }
     }, [stationId, toast]);
 
-    // -- ON DEMAND PLAYBACK & CONTROLS --
-    
     const playSongNow = (song: SongMetadata) => {
         if (!audioRef.current) return;
         
-        // Pause live stream audio before switching
         if (isPlaying) {
             audioRef.current.pause();
         }
@@ -181,7 +174,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             return;
         }
         
-        // If we are playing an on-demand song, don't mess with the audio source
         if(onDemandSong) return;
 
         setIsLoading(true);
@@ -191,7 +183,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             setIsLoading(false);
 
             if (!newState || !newState.currentSongId) {
-                console.log(`No state for station ${stationId}, waiting for scheduler...`);
                 setError(`Station "${stationId}" is offline or starting up...`);
                 setLiveCurrentSong(null);
                 setUpNextSongs([]);
@@ -202,7 +193,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             
             const isNewSong = liveCurrentSong?.id !== newState.currentSongId;
             
-            // Only fetch song data if it's a new song to prevent redundant fetches
             if (isNewSong) {
                 hasIncrementedStreamCount.current = false;
                 const songData = await getSongsByIds([newState.currentSongId]);
@@ -214,12 +204,10 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
                     audioRef.current.load();
                     if (interactionRef.current && !audioRef.current.paused) {
                         audioRef.current.play().catch(e => {
-                            console.warn("Autoplay was prevented by the browser.");
                             setIsPlaying(false);
                         });
                     }
                 } else if (!newLiveSong) {
-                     console.log(`Current song ${newState.currentSongId} not found, scheduler will advance.`);
                      setError(`Could not load current song. Waiting for next track...`);
                 }
             }
@@ -227,7 +215,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             songStartedAtRef.current = newState.startedAt;
 
             if (newState.upNextQueue && newState.upNextQueue.length > 0) {
-                 // Check if the queue is different before fetching
                 const currentQueueIds = upNextSongs.map(s => s.id).join(',');
                 const newQueueIds = newState.upNextQueue.slice(0, 3).join(',');
                 if(currentQueueIds !== newQueueIds) {
@@ -273,14 +260,13 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         let duration = audioElement.duration;
         
         if (!onDemandSong && songStartedAtRef.current) {
-            // Live stream syncing logic
             const serverStartTime = songStartedAtRef.current.toDate().getTime();
             const now = Date.now();
             const elapsed = (now - serverStartTime) / 1000;
             
             if (duration && Math.abs(elapsed - currentTime) > 2.5 && elapsed < duration) {
                 audioElement.currentTime = elapsed;
-                currentTime = elapsed; // update for progress calculation
+                currentTime = elapsed;
             }
         }
         
@@ -322,9 +308,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         }, timeoutDuration);
     };
 
-
-    // -- FAVORITES LOGIC --
-    
     useEffect(() => {
         const checkFavorite = async () => {
           if (user && currentSong) {
@@ -369,7 +352,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             setIsFavoriteLoading(false);
         }
     }
-
 
     return (
         <PlayerContext.Provider value={{ 
