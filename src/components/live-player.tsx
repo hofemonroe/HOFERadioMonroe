@@ -1,165 +1,59 @@
 
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { Play, Pause, SkipForward, Radio, Heart, Loader2, AlertCircle, User, Music } from "lucide-react";
-import { getSongs, SongMetadata, toggleFavoriteSong, isSongFavorite } from "@/services/music-service";
+import { Play, Pause, SkipForward, Radio, Heart, Loader2, AlertCircle, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import { usePlayer } from "@/hooks/use-player";
+import { useEffect, useState } from "react";
 
 export default function LivePlayer() {
-  const [songs, setSongs] = useState<SongMetadata[]>([]);
-  const [currentSong, setCurrentSong] = useState<SongMetadata | null>(null);
-  const [upNextSongs, setUpNextSongs] = useState<SongMetadata[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [isFavorited, setIsFavorited] = useState(false);
-  const [isFavoriteLoading, setIsFavoriteLoading] = useState(false);
+  const { 
+    currentSong, 
+    upNextSongs,
+    isPlaying, 
+    progress,
+    isLoading,
+    error,
+    isFavorited,
+    isFavoriteLoading,
+    audioRef,
+    togglePlay,
+    playNextSong,
+    handleFavoriteClick,
+    handleSeek,
+    formatTime
+  } = usePlayer();
 
-  const audioRef = useRef<HTMLAudioElement>(null);
   const { toast } = useToast();
   const { user } = useAuth();
-
-  const getNextUniqueSong = useCallback((existingSongs: (SongMetadata | null)[]) => {
-      if (songs.length <= existingSongs.length) return null; // Not enough unique songs
-      
-      const existingIds = new Set(existingSongs.map(s => s?.id).filter(Boolean));
-      const availableSongs = songs.filter(s => !existingIds.has(s.id));
-      
-      if(availableSongs.length === 0) return null;
-
-      return availableSongs[Math.floor(Math.random() * availableSongs.length)];
-  }, [songs]);
-
-
-  const playNextSong = useCallback(() => {
-    if (upNextSongs.length > 0) {
-        const nextSong = upNextSongs[0];
-        const remainingUpNext = upNextSongs.slice(1);
-        const newUpNextSong = getNextUniqueSong([nextSong, ...remainingUpNext]);
-
-        setCurrentSong(nextSong);
-        
-        const newQueue = [...remainingUpNext];
-        if (newUpNextSong) {
-            newQueue.push(newUpNextSong);
-        }
-        setUpNextSongs(newQueue);
-    } else if (songs.length > 0) {
-        // Fallback for when upNext is empty but we have songs
-        const nextSong = getNextUniqueSong([currentSong]);
-        setCurrentSong(nextSong);
-    }
-  }, [upNextSongs, songs.length, currentSong, getNextUniqueSong]);
-
-
-  useEffect(() => {
-    const fetchSongs = async () => {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const fetchedSongs = await getSongs();
-        if (fetchedSongs.length === 0) {
-          setError("No songs in library. Please upload songs via the admin page.");
-          setSongs([]);
-        } else {
-            setSongs(fetchedSongs);
-            // Initialize player with a random song and up next queue
-            const shuffled = [...fetchedSongs].sort(() => 0.5 - Math.random());
-            const initialSong = shuffled.pop() || null;
-            setCurrentSong(initialSong);
-
-            const initialUpNext = shuffled.slice(0, 3);
-            setUpNextSongs(initialUpNext);
-        }
-      } catch (e) {
-        console.error("Failed to fetch songs:", e);
-        setError("Could not fetch song library. Check backend permissions.");
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchSongs();
-  }, []);
   
-  useEffect(() => {
-    if (isPlaying && audioRef.current) {
-        audioRef.current.play().catch(console.error);
-    } else if (!isPlaying && audioRef.current) {
-        audioRef.current.pause();
-    }
-  }, [isPlaying, currentSong]);
+  // The player logic is now almost entirely in usePlayer hook
+  // We just need to handle UI events.
 
-
-  useEffect(() => {
-    const checkFavorite = async () => {
-      if (user && currentSong) {
-        setIsFavoriteLoading(true);
-        const favStatus = await isSongFavorite(user.uid, currentSong.id);
-        setIsFavorited(favStatus);
-        setIsFavoriteLoading(false);
-      } else {
-        setIsFavorited(false);
-      }
-    };
-    checkFavorite();
-  }, [currentSong, user]);
-
-
-  const handleTimeUpdate = () => {
-    if (audioRef.current) {
-      const value = (audioRef.current.currentTime / audioRef.current.duration) * 100;
-      setProgress(isNaN(value) ? 0 : value);
-    }
-  };
-
-  const handleSongEnd = () => {
-    playNextSong();
-  };
-  
-  const handleFavoriteClick = async () => {
+  const onFavoriteClick = async () => {
     if (!user || !currentSong) {
         toast({ variant: 'destructive', title: 'Please log in', description: 'You must be logged in to favorite songs.'});
         return;
     }
-    setIsFavoriteLoading(true);
-    try {
-        const newFavoriteStatus = await toggleFavoriteSong(user.uid, currentSong.id);
-        setIsFavorited(newFavoriteStatus);
-        toast({
-            title: newFavoriteStatus ? "Added to favorites" : "Removed from favorites",
-        });
-    } catch (e) {
-        toast({ variant: 'destructive', title: 'Error', description: 'Could not update favorites.'});
-    } finally {
-        setIsFavoriteLoading(false);
-    }
+    await handleFavoriteClick();
   }
 
-  const formatTime = (seconds: number) => {
-    if (isNaN(seconds)) return '0:00';
-    const floored = Math.floor(seconds);
-    const min = Math.floor(floored / 60);
-    const sec = floored % 60;
-    return `${min}:${sec < 10 ? '0' : ''}${sec}`;
-  };
 
   const renderPlayerContent = () => {
+    if (isLoading) {
+      return <div className="flex flex-col items-center justify-center h-full min-h-[200px]"><Loader2 className="w-8 h-8 animate-spin" /> <p className="mt-2 text-muted-foreground">Loading station...</p></div>;
+    }
+    if (error) {
+      return <div className="flex flex-col items-center justify-center h-full min-h-[200px] text-destructive"><AlertCircle className="w-8 h-8" /> <p className="mt-2 text-center max-w-sm">{error}</p></div>;
+    }
     if (!currentSong) {
-      if (isLoading) {
-        return <div className="flex flex-col items-center justify-center h-full min-h-[200px]"><Loader2 className="w-8 h-8 animate-spin" /> <p className="mt-2 text-muted-foreground">Loading station...</p></div>;
-      }
-      if (error) {
-        return <div className="flex flex-col items-center justify-center h-full min-h-[200px] text-destructive"><AlertCircle className="w-8 h-8" /> <p className="mt-2 text-center max-w-sm">{error}</p></div>;
-      }
       return <div className="flex flex-col items-center justify-center h-full min-h-[200px]"><Loader2 className="w-8 h-8 animate-spin" /> <p className="mt-2 text-muted-foreground">Selecting track...</p></div>;
     }
     
@@ -184,7 +78,7 @@ export default function LivePlayer() {
                       <Radio className="w-4 h-4" />
                       <span>LIVE BROADCAST</span>
                   </div>
-                  <Button variant="ghost" size="icon" onClick={handleFavoriteClick} disabled={isFavoriteLoading || !user}>
+                  <Button variant="ghost" size="icon" onClick={onFavoriteClick} disabled={isFavoriteLoading || !user}>
                       {isFavoriteLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Heart className={cn("w-5 h-5", isFavorited ? "fill-red-500 text-red-500" : "text-muted-foreground")} />}
                   </Button>
                 </div>
@@ -199,11 +93,7 @@ export default function LivePlayer() {
               </div>
               
               <div className="flex flex-col gap-3">
-                <Slider value={[progress]} max={100} step={1} onValueChange={(value) => {
-                    if(audioRef.current && !isNaN(audioRef.current.duration)) {
-                        audioRef.current.currentTime = (value[0] / 100) * audioRef.current.duration;
-                    }
-                }}/>
+                <Slider value={[progress]} max={100} step={1} onValueChange={(value) => handleSeek(value[0])}/>
                 <div className="flex justify-between text-xs text-muted-foreground">
                   <span>{formatTime(currentTime)}</span>
                   <span>{formatTime(duration)}</span>
@@ -211,16 +101,15 @@ export default function LivePlayer() {
               </div>
 
               <div className="flex items-center justify-center gap-2">
-                  <div className="w-12 h-12"></div>
                   <Button 
                     size="lg" 
                     className="rounded-full w-16 h-16 bg-primary hover:bg-primary/90" 
-                    onClick={() => setIsPlaying(!isPlaying)}
+                    onClick={togglePlay}
                     disabled={isLoading || !!error}
                   >
                     {isPlaying ? <Pause className="w-8 h-8 fill-primary-foreground" /> : <Play className="w-8 h-8 fill-primary-foreground ml-1" />}
                   </Button>
-                  <Button variant="ghost" size="icon" onClick={() => playNextSong()} disabled={songs.length <= 1}>
+                  <Button variant="ghost" size="icon" onClick={() => playNextSong()} disabled={upNextSongs.length < 1}>
                     <SkipForward className="w-6 h-6" />
                   </Button>
               </div>
@@ -256,21 +145,6 @@ export default function LivePlayer() {
   return (
     <Card className="w-full overflow-hidden border-2 border-primary/20 shadow-lg shadow-primary/10">
       <CardContent className="p-4 md:p-6">
-        {currentSong?.url && (
-            <audio 
-              ref={audioRef}
-              key={currentSong.id}
-              src={currentSong.url} 
-              crossOrigin="anonymous" 
-              onTimeUpdate={handleTimeUpdate}
-              onEnded={handleSongEnd}
-              onCanPlay={() => {
-                  if (isPlaying) {
-                      audioRef.current?.play().catch(console.error);
-                  }
-              }}
-            />
-        )}
         {renderPlayerContent()}
       </CardContent>
     </Card>

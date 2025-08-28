@@ -1,32 +1,43 @@
 
-import type {Metadata} from 'next';
+"use client";
+
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 import { AuthProvider } from '@/hooks/use-auth';
 import { Inter } from 'next/font/google';
+import { PlayerProvider } from '@/hooks/use-player';
+import MiniPlayer from '@/components/mini-player';
+import { usePathname } from 'next/navigation';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
-export const metadata: Metadata = {
-  title: 'HOFE Radio',
-  description: 'The future of radio.',
-};
+// No metadata here because this is a client component
 
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const pathname = usePathname();
+  const isHomePage = pathname === '/';
+
   return (
     <html lang="en" className="dark">
+      <head>
+          <title>HOFE Radio</title>
+          <meta name="description" content="The future of radio." />
+      </head>
       <body className={`${inter.variable} font-sans antialiased`}>
         <AuthProvider>
-          {children}
-          <Toaster />
+          <PlayerProvider>
+            <div className="pb-24 md:pb-0">
+              {children}
+            </div>
+            {!isHomePage && <MiniPlayer />}
+            <Toaster />
+          </PlayerProvider>
         </AuthProvider>
       </body>
     </html>
   );
 }
-
-    
