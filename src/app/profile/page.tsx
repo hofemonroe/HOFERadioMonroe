@@ -25,11 +25,11 @@ export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
   
   const [displayName, setDisplayName] = useState('');
-  const [stagedAvatarFile, setStagedAvatarFile] = useState<File | null>(null);
   
   const [isSaving, setIsSaving] = useState(false);
   const [isCropperOpen, setCropperOpen] = useState(false);
   const [cropperImageSrc, setCropperImageSrc] = useState<string | null>(null);
+
   const router = useRouter();
   const { toast } = useToast();
 
@@ -60,7 +60,6 @@ export default function ProfilePage() {
   const openEditor = () => {
     if (!user) return;
     setDisplayName(user.displayName || '');
-    setStagedAvatarFile(null);
     setCropperImageSrc(null);
     setIsEditing(true);
   }
@@ -68,7 +67,6 @@ export default function ProfilePage() {
   const handleCancelEdit = () => {
     setIsEditing(false);
     setDisplayName(user?.displayName || '');
-    setStagedAvatarFile(null);
     setCropperImageSrc(null);
   };
   
@@ -84,44 +82,7 @@ export default function ProfilePage() {
     }
   }
 
-  const handleProfileSave = async () => {
-    if (!user) return;
-    
-    if (displayName === (user.displayName || '') && !stagedAvatarFile) {
-        setIsEditing(false);
-        return;
-    }
-
-    setIsSaving(true);
-    try {
-      const updatedUser = await updateUserProfile(user, {
-        displayName: displayName,
-        photoFile: stagedAvatarFile
-      });
-      
-      // The useAuth hook will eventually get the updated user from its onAuthStateChanged listener
-      // but we can update it here preemptively for a faster UI change.
-      setUser(updatedUser); 
-      
-      toast({ title: "Profile Updated", description: "Your changes have been saved." });
-      setIsEditing(false);
-    } catch(error) {
-      console.error("Failed to update profile", error);
-      toast({ variant: 'destructive', title: "Update Failed", description: "Could not save your profile." });
-    } finally {
-      setIsSaving(false);
-      setStagedAvatarFile(null);
-      setCropperImageSrc(null);
-    }
-  };
-  
-  const handleCropComplete = (croppedFile: File) => {
-    setStagedAvatarFile(croppedFile);
-    setCropperOpen(false);
-    handleProfileSave(); // This feels wrong, we should combine saves
-  };
-
-  const onCropComplete = async (croppedFile: File) => {
+  const handleCropComplete = async (croppedFile: File) => {
     if (!user) return;
     setCropperOpen(false);
     setIsSaving(true);
@@ -135,6 +96,26 @@ export default function ProfilePage() {
     } finally {
       setIsSaving(false);
       setCropperImageSrc(null);
+    }
+  };
+
+  const handleDisplayNameSave = async () => {
+    if (!user || !displayName || displayName === user.displayName) {
+        // No changes to save
+        return;
+    }
+
+    setIsSaving(true);
+    try {
+      const updatedUser = await updateUserProfile(user, { displayName });
+      setUser(updatedUser);
+      toast({ title: "Display Name Updated", description: "Your changes have been saved." });
+      setIsEditing(false);
+    } catch(error) {
+      console.error("Failed to update profile", error);
+      toast({ variant: 'destructive', title: "Update Failed", description: "Could not save your profile." });
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -192,11 +173,11 @@ export default function ProfilePage() {
                                 <Input id="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} disabled={isSaving}/>
                               </div>
                               <div className="flex flex-col gap-2 pt-2">
-                                <Button onClick={handleProfileSave} className="w-full" disabled={isSaving}>
+                                <Button onClick={handleDisplayNameSave} className="w-full" disabled={isSaving}>
                                     {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin"/>}
-                                    Save Changes
+                                    Save Name
                                 </Button>
-                                <Button variant="ghost" onClick={handleCancelEdit} disabled={isSaving}>Done</Button>
+                                <Button variant="ghost" onClick={handleCancelEdit} disabled={isSaving}>Done Editing</Button>
                               </div>
                           </div>
                       ) : (
@@ -260,7 +241,7 @@ export default function ProfilePage() {
           {cropperImageSrc && (
             <ImageCropper 
               imageSrc={cropperImageSrc}
-              onCropComplete={onCropComplete}
+              onCropComplete={handleCropComplete}
               onCancel={() => {
                 setCropperOpen(false);
                 setCropperImageSrc(null);
