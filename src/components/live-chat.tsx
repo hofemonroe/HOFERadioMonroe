@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { MessageCircle, Send } from "lucide-react";
-import { useState, type FC } from "react";
+import { useState, type FC, useEffect } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { format } from "date-fns";
 
@@ -20,7 +20,7 @@ type Message = {
   isBroadcaster?: boolean;
 };
 
-const chatRooms = {
+const chatRooms: Record<string, {name: string, messages: Message[]}> = {
     southside: { name: 'Southside Monroe', messages: [{ user: "User1", avatar: "https://picsum.photos/id/301/50/50", text: "Replying from the Southside!", timestamp: new Date(Date.now() - 5 * 60000) }] },
     eastside: { name: 'Eastside Monroe', messages: [{ user: "User2", avatar: "https://picsum.photos/id/302/50/50", text: "Eastside in the house.", timestamp: new Date(Date.now() - 4 * 60000) }] },
     westmonroe: { name: 'West Monroe', messages: [{ user: "User3", avatar: "https://picsum.photos/id/303/50/50", text: "Go Rebels!", timestamp: new Date(Date.now() - 3 * 60000) }] },
@@ -42,6 +42,11 @@ const chatRooms = {
 const ChatRoom: FC<{ initialMessages: Message[] }> = ({ initialMessages }) => {
     const [messages, setMessages] = useState<Message[]>(initialMessages);
     const [newMessage, setNewMessage] = useState("");
+    const [isClient, setIsClient] = useState(false);
+
+    useEffect(() => {
+        setIsClient(true);
+    }, []);
 
     const handleSendMessage = (e: React.FormEvent) => {
         e.preventDefault();
@@ -73,7 +78,7 @@ const ChatRoom: FC<{ initialMessages: Message[] }> = ({ initialMessages }) => {
                                     {msg.user}
                                 </p>
                                 <span className="text-xs text-muted-foreground">
-                                    {format(msg.timestamp, 'p')}
+                                    {isClient ? format(msg.timestamp, 'p') : null}
                                 </span>
                             </div>
                             <p className="text-sm text-muted-foreground">{msg.text}</p>
