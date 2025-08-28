@@ -14,7 +14,6 @@ export default function MiniPlayer() {
         currentSong, 
         isPlaying, 
         progress,
-        togglePlay,
         handleSeek,
     } = usePlayer();
 
@@ -43,13 +42,7 @@ export default function MiniPlayer() {
                     
                     {/* Player Controls */}
                     <div className="flex items-center justify-center gap-2 flex-2 md:w-1/2">
-                         <Button 
-                            size="icon"
-                            variant="ghost"
-                            onClick={togglePlay}
-                         >
-                            {isPlaying ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6" />}
-                        </Button>
+                         {/* Play/pause button removed for continuous play */}
                     </div>
 
                     {/* Progress Bar (optional, good for desktop) */}

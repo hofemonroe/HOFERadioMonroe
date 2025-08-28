@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { Play, Pause, Radio, Heart, Loader2, AlertCircle, User, PlayCircle, Eye, Volume2, VolumeX } from "lucide-react";
+import { Radio, Heart, Loader2, AlertCircle, User, PlayCircle, Volume2, VolumeX } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
@@ -23,7 +23,6 @@ export default function LivePlayer() {
     isFavoriteLoading,
     isMuted,
     audioRef,
-    togglePlay,
     toggleMute,
     handleFavoriteClick,
     handleSeek,
@@ -114,15 +113,8 @@ export default function LivePlayer() {
                   <Button variant="ghost" size="icon" onClick={toggleMute} disabled={isLoading || !!error}>
                     {isMuted ? <VolumeX className="w-6 h-6" /> : <Volume2 className="w-6 h-6" />}
                   </Button>
-                  <Button 
-                    size="lg" 
-                    className="rounded-full w-16 h-16 bg-primary hover:bg-primary/90" 
-                    onClick={togglePlay}
-                    disabled={isLoading || !!error}
-                  >
-                    {isPlaying ? <Pause className="w-8 h-8 fill-primary-foreground" /> : <Play className="w-8 h-8 fill-primary-foreground ml-1" />}
-                  </Button>
-                  {/* Empty space for alignment */}
+                   {/* Empty space for alignment */}
+                  <div className="w-16 h-16" />
                   <div className="w-10 h-10" />
               </div>
           </div>

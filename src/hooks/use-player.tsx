@@ -18,7 +18,6 @@ interface PlayerContextType {
     isFavoriteLoading: boolean;
     isMuted: boolean;
     audioRef: React.RefObject<HTMLAudioElement>;
-    togglePlay: () => void;
     toggleMute: () => void;
     handleFavoriteClick: () => Promise<void>;
     handleSeek: (value: number) => void;
@@ -76,10 +75,11 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
                 if (audioRef.current) {
                     audioRef.current.src = newState.currentSong.url;
                     audioRef.current.load(); // Important: load the new source
-                }
-                if (isPlaying) {
-                    // If the player was already playing, try to play the new song
-                    audioRef.current?.play().catch(e => console.error("Autoplay failed for new song:", e));
+                    // Attempt to play automatically. This might be blocked by the browser.
+                    audioRef.current.play().catch(e => {
+                        console.warn("Autoplay was prevented by the browser. User interaction is required to start audio.");
+                        setIsPlaying(false);
+                    });
                 }
             }
         };
@@ -101,20 +101,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     }, [currentSong?.id, isPlaying]);
     
     // -- AUDIO PLAYBACK & CONTROLS --
-    
-    const togglePlay = () => {
-      if (currentSong && !error) {
-          const audioElement = audioRef.current;
-          if (!audioElement) return;
-
-          if (audioElement.paused) {
-            audioElement.play().then(() => setIsPlaying(true)).catch(e => console.error("Play error:", e));
-          } else {
-            audioElement.pause();
-            setIsPlaying(false);
-          }
-      }
-    };
     
      const toggleMute = () => {
         if(audioRef.current) {
@@ -223,7 +209,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             isFavorited,
             isFavoriteLoading,
             audioRef,
-            togglePlay,
             toggleMute,
             handleFavoriteClick,
             handleSeek,
