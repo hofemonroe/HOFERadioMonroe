@@ -15,6 +15,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { ImageCropper } from '@/components/image-cropper';
 
 export default function ProfilePage() {
   const { user, loading: authLoading, setUser } = useAuth();
@@ -23,6 +25,9 @@ export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
   
   const [displayName, setDisplayName] = useState('');
+  
+  // For image cropper
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [stagedAvatarFile, setStagedAvatarFile] = useState<File | null>(null);
   const [stagedAvatarUrl, setStagedAvatarUrl] = useState<string | null>(null);
   
@@ -69,13 +74,22 @@ export default function ProfilePage() {
     setStagedAvatarUrl(null);
   };
   
-  const handleAvatarChange = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleAvatarFileSelect = (e: ChangeEvent<HTMLInputElement>) => {
     if(e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      setStagedAvatarFile(file);
-      setStagedAvatarUrl(URL.createObjectURL(file));
+      const reader = new FileReader();
+      reader.onload = () => {
+        setSelectedImage(reader.result as string);
+      };
+      reader.readAsDataURL(file);
       e.target.value = ''; // Clear the input
     }
+  }
+
+  const handleCropComplete = (file: File) => {
+    setStagedAvatarFile(file);
+    setStagedAvatarUrl(URL.createObjectURL(file));
+    setSelectedImage(null); // Close the cropper dialog
   }
 
   const handleProfileSave = async () => {
@@ -116,9 +130,7 @@ export default function ProfilePage() {
   }
   
   const getAvatarSrc = () => {
-    if (isEditing && stagedAvatarUrl) {
-      return stagedAvatarUrl;
-    }
+    if (isEditing && stagedAvatarUrl) return stagedAvatarUrl;
     return user.photoURL;
   }
 
@@ -151,7 +163,7 @@ export default function ProfilePage() {
                           {isEditing && (
                               <Label htmlFor="avatar-upload" className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-full cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity">
                                   <UploadCloud className="w-8 h-8 text-white" />
-                                  <Input id="avatar-upload" type="file" className="hidden" accept="image/*" onChange={handleAvatarChange} disabled={isSaving} />
+                                  <Input id="avatar-upload" type="file" className="hidden" accept="image/*" onChange={handleAvatarFileSelect} disabled={isSaving} />
                               </Label>
                           )}
                       </div>
@@ -219,6 +231,20 @@ export default function ProfilePage() {
           </Card>
         </main>
       </div>
+      <Dialog open={!!selectedImage} onOpenChange={(isOpen) => !isOpen && setSelectedImage(null)}>
+        <DialogContent className="max-w-md">
+            <DialogHeader>
+                <DialogTitle>Crop Your Avatar</DialogTitle>
+            </DialogHeader>
+            {selectedImage && (
+                <ImageCropper 
+                    imageSrc={selectedImage} 
+                    onCropComplete={handleCropComplete} 
+                    onCancel={() => setSelectedImage(null)} 
+                />
+            )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
