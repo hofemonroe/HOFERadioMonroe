@@ -14,6 +14,7 @@ export default function MiniPlayer() {
         currentSong, 
         isPlaying, 
         progress,
+        isMuted,
         handleSeek, // This is now a no-op function for listeners
     } = usePlayer();
 
