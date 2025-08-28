@@ -66,24 +66,29 @@ export function ImageCropper({ imageSrc, onCropComplete, onCancel }: ImageCroppe
     const scaleX = image.naturalWidth / image.width;
     const scaleY = image.naturalHeight / image.height;
     
-    canvas.width = crop.width * scaleX * scale;
-    canvas.height = crop.height * scaleY * scale;
+    const cropX = crop.x * scaleX;
+    const cropY = crop.y * scaleY;
+    const cropWidth = crop.width * scaleX;
+    const cropHeight = crop.height * scaleY;
+    
+    canvas.width = cropWidth;
+    canvas.height = cropHeight;
 
     ctx.save();
-    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.translate(cropWidth / 2, cropHeight / 2);
     ctx.rotate((rotation * Math.PI) / 180);
     ctx.scale(scale, scale);
-    ctx.translate(-canvas.width / 2, -canvas.height / 2);
+    ctx.translate(-cropWidth / 2, -cropHeight / 2);
     ctx.drawImage(
         image,
-        crop.x * scaleX,
-        crop.y * scaleY,
-        crop.width * scaleX,
-        crop.height * scaleY,
+        cropX,
+        cropY,
+        cropWidth,
+        cropHeight,
         0,
         0,
-        crop.width * scaleX,
-        crop.height * scaleY
+        cropWidth,
+        cropHeight
     );
     ctx.restore();
 
