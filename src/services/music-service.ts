@@ -146,7 +146,7 @@ export async function getSongsByIds(songIds: string[]): Promise<SongMetadata[]> 
  */
 export async function getRandomSong(excludeIds: string[] = []): Promise<SongMetadata | null> {
     const songsColl = collection(db, SONGS_COLLECTION);
-    const randomId = doc(collection(db, 'random')).id; // Generate a random document ID
+    const randomId = doc(collection(db, '_')).id; // Generate a random document ID safely.
 
     let q = query(
         songsColl,
@@ -154,12 +154,15 @@ export async function getRandomSong(excludeIds: string[] = []): Promise<SongMeta
         orderBy(documentId()),
         limit(1)
     );
-
+    
     if (excludeIds.length > 0) {
-        q = query(
+        // Firestore 'not-in' query is limited to 10 elements.
+        // For robust exclusion, fetch and filter might be needed if excludeIds can be large.
+        // For now, we assume it's a small list (current song + queue).
+         q = query(
             songsColl,
-            where(documentId(), 'not-in', excludeIds),
             where(documentId(), ">=", randomId),
+            where(documentId(), 'not-in', excludeIds.slice(0, 10)),
             orderBy(documentId()),
             limit(1)
         );
@@ -177,7 +180,7 @@ export async function getRandomSong(excludeIds: string[] = []): Promise<SongMeta
         if (excludeIds.length > 0) {
             fallbackQuery = query(
                 songsColl,
-                where(documentId(), 'not-in', excludeIds),
+                where(documentId(), 'not-in', excludeIds.slice(0, 10)),
                 orderBy(documentId()),
                 limit(1)
             );
@@ -186,12 +189,21 @@ export async function getRandomSong(excludeIds: string[] = []): Promise<SongMeta
     }
     
     if (querySnapshot.empty) {
-        console.warn("No songs available to select from, or all songs were excluded.");
-        return null;
+        // This case can happen if all songs are in the excludeIds list.
+        // Try one more time without any exclusion.
+        if (excludeIds.length > 0) {
+            const lastResortQuery = query(songsColl, orderBy(documentId()), limit(1));
+            querySnapshot = await getDocs(lastResortQuery);
+        }
+        
+        if (querySnapshot.empty) {
+            console.warn("No songs available to select from in the library.");
+            return null;
+        }
     }
     
-    const doc = querySnapshot.docs[0];
-    return { id: doc.id, ...doc.data() } as SongMetadata;
+    const docResult = querySnapshot.docs[0];
+    return { id: docResult.id, ...docResult.data() } as SongMetadata;
 }
 
 
