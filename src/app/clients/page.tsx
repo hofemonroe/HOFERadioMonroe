@@ -53,32 +53,32 @@ export default function ClientsPage() {
         <div className="flex flex-col min-h-screen bg-background">
             <Header />
             <main className="flex-1">
-                <section className="text-center py-16 md:py-24 px-4 bg-secondary">
-                    <h1 className="text-4xl md:text-5xl font-bold text-primary">Grow Your Brand with HOFE Radio</h1>
-                    <p className="mt-4 max-w-2xl mx-auto text-lg text-muted-foreground">
+                <section className="text-center py-12 md:py-20 px-4 bg-secondary/50">
+                    <h1 className="text-3xl md:text-4xl font-bold text-primary">Grow Your Brand with HOFE Radio</h1>
+                    <p className="mt-3 max-w-xl mx-auto text-md text-muted-foreground">
                         Connect with thousands of engaged listeners. We offer powerful advertising solutions for businesses of all sizes.
                     </p>
-                    <Button asChild size="lg" className="mt-8">
+                    <Button asChild size="lg" className="mt-6">
                         <Link href="#pricing">View Packages</Link>
                     </Button>
                 </section>
 
-                <section id="pricing" className="container mx-auto py-16 md:py-24 px-4">
-                    <h2 className="text-3xl md:text-4xl font-bold text-center mb-10">Our Packages</h2>
+                <section id="pricing" className="container mx-auto py-12 md:py-20 px-4">
+                    <h2 className="text-2xl md:text-3xl font-bold text-center mb-8">Our Packages</h2>
                     <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
                         {tiers.map((tier) => (
                             <Card key={tier.name} className={`flex flex-col ${tier.featured ? 'border-primary shadow-primary/20 shadow-md' : 'shadow-sm'}`}>
                                 <CardHeader className="p-4">
-                                    <CardTitle className="text-xl">{tier.name}</CardTitle>
+                                    <CardTitle className="text-lg">{tier.name}</CardTitle>
                                     <CardDescription>
-                                        <span className="text-3xl font-bold">{tier.price}</span>
-                                        {tier.priceDescription && <span className="text-sm text-muted-foreground">{tier.priceDescription}</span>}
+                                        <span className="text-2xl font-bold">{tier.price}</span>
+                                        {tier.priceDescription && <span className="text-xs text-muted-foreground">{tier.priceDescription}</span>}
                                     </CardDescription>
                                 </CardHeader>
-                                <CardContent className="flex-1 p-4">
+                                <CardContent className="flex-1 p-4 pt-0">
                                     <ul className="space-y-2">
                                         {tier.features.map((feature) => (
-                                            <li key={feature} className="flex items-center gap-2 text-sm">
+                                            <li key={feature} className="flex items-center gap-2 text-xs">
                                                 <Check className="w-4 h-4 text-green-500" />
                                                 <span className="text-muted-foreground">{feature}</span>
                                             </li>
@@ -93,7 +93,7 @@ export default function ClientsPage() {
                     </div>
                 </section>
 
-                 <section className="text-center py-16 md:py-24 px-4 border-t">
+                 <section className="text-center py-12 md:py-20 px-4 border-t">
                     <h2 className="text-3xl font-bold">Ready to Get Started?</h2>
                     <p className="mt-4 max-w-xl mx-auto text-muted-foreground">
                         Have questions about a custom package? Our sales team is here to help you build the perfect campaign.
@@ -106,3 +106,5 @@ export default function ClientsPage() {
         </div>
     );
 }
+
+    
