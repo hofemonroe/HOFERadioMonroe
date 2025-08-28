@@ -5,8 +5,7 @@ import React, { createContext, useContext, useEffect, useState, ReactNode, useRe
 import { useAuth } from '@/hooks/use-auth';
 import { isSongFavorite, SongMetadata, toggleFavoriteSong, incrementStreamCount } from '@/services/music-service';
 import { useToast } from './use-toast';
-import { LivePlayerState, onPlayerStateChange, getLivePlayerState } from '@/services/player-state-service';
-import { getNextSongInPlaylist, Playlist } from '@/services/playlist-service';
+import { LivePlayerState, onPlayerStateChange, getLivePlayerState, advanceToNextSong } from '@/services/player-state-service';
 import { Timestamp } from 'firebase/firestore';
 
 interface PlayerContextType {
@@ -30,7 +29,6 @@ const PlayerContext = createContext<PlayerContextType | undefined>(undefined);
 
 export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const [stationId, setStationId] = useState<string | null>(null);
-    const [playerState, setPlayerState] = useState<LivePlayerState | null>(null);
     const [currentSong, setCurrentSong] = useState<SongMetadata | null>(null);
     
     const [isLoading, setIsLoading] = useState(true);
@@ -48,42 +46,19 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     
     const songStartedAtRef = useRef<Timestamp | null>(null);
     const hasIncrementedStreamCount = useRef(false);
-    const isSeekingRef = useRef(false);
     const interactionRef = useRef(false);
-    const stationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-    
-    const advanceToNextSong = async (currentStationId: string, finishedSongId?: string) => {
-        try {
-            const nextSong = await getNextSongInPlaylist(currentStationId, finishedSongId);
-            if (nextSong) {
-                 await setDoc(doc(db, 'playerState', currentStationId), {
-                    currentSongId: nextSong.id,
-                    startedAt: Timestamp.now(),
-                 });
-            } else {
-                 console.warn(`No next song found for station ${currentStationId}. Playlist may have ended or is empty.`);
-                 await setDoc(doc(db, 'playerState', currentStationId), {
-                    currentSongId: null,
-                    startedAt: Timestamp.now(),
-                 });
-            }
-        } catch (e) {
-            console.error(`Failed to advance to next song for station ${currentStationId}:`, e);
-            setError(`Could not retrieve next song for ${currentStationId}.`);
-        }
-    };
-
 
     // Effect to handle user interaction for autoplay
     useEffect(() => {
         const handleFirstInteraction = () => {
-            if (interactionRef.current) return;
+            if (interactionRef.current || !audioRef.current) return;
             interactionRef.current = true;
-            if (audioRef.current && audioRef.current.paused && audioRef.current.src) {
-                 // We don't want to log a warning if the user hasn't selected a station yet.
-                if (stationId) {
-                    audioRef.current.play().catch(e => console.warn("Autoplay was prevented by the browser even after interaction.", e));
-                }
+             // Attempt to play if there's a source and it's paused.
+            if (audioRef.current.paused && audioRef.current.src) {
+                audioRef.current.play().catch(e => {
+                    // This warning is expected on some browsers before user interaction.
+                    console.warn("Autoplay was prevented by the browser.", e)
+                });
             }
             window.removeEventListener('click', handleFirstInteraction, true);
             window.removeEventListener('keydown', handleFirstInteraction, true);
@@ -96,10 +71,10 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             window.removeEventListener('click', handleFirstInteraction, true);
             window.removeEventListener('keydown', handleFirstInteraction, true);
         }
-    }, [stationId]);
+    }, []);
 
 
-    // -- SYNCHRONIZED PLAYER STATE LOGIC --
+    // Main player state synchronization logic
     useEffect(() => {
         if (!stationId) {
             setIsLoading(false);
@@ -111,25 +86,27 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
         setIsLoading(true);
         setError(null);
-        setCurrentSong(null);
-        if(audioRef.current) {
-            audioRef.current.src = "";
-            audioRef.current.pause();
-        }
 
         const handleStateChange = (newState: LivePlayerState | null) => {
-            if (stationTimeoutRef.current) clearTimeout(stationTimeoutRef.current);
-            
             setIsLoading(false);
-            if (!newState || !newState.currentSong) {
-                setError(`Station "${stationId}" is currently offline. Trying to start it...`);
-                setCurrentSong(null);
-                setPlayerState(null);
-                if (audioRef.current) audioRef.current.pause();
-                
-                // Attempt to start the station if it's offline
-                advanceToNextSong(stationId);
 
+            if (!newState) {
+                setError(`Station "${stationId}" is starting up...`);
+                advanceToNextSong(stationId); // Attempt to start the station.
+                return;
+            }
+
+            if (!newState.currentSong) {
+                 if (newState.currentSongId) {
+                    // Song ID exists but song data doesn't - likely a deleted song.
+                    setError(`Could not load current song. Advancing playlist...`);
+                    advanceToNextSong(stationId, newState.currentSongId);
+                } else {
+                    // Playlist might be empty.
+                    setError(`Station "${stationId}" is offline or the playlist is empty.`);
+                }
+                setCurrentSong(null);
+                if (audioRef.current) audioRef.current.src = "";
                 return;
             }
             
@@ -141,7 +118,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
                 hasIncrementedStreamCount.current = false;
             }
             
-            setPlayerState(newState);
             setCurrentSong(newState.currentSong);
             songStartedAtRef.current = newState.startedAt;
             
@@ -157,23 +133,24 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             }
         };
 
-        const unsubscribe = onPlayerStateChange(stationId, handleStateChange, (err) => {
-            console.error(`Firestore listener error for station ${stationId}:`, err);
-            setError("Connection to radio station lost.");
-            setIsLoading(false);
-        });
+        const unsubscribe = onPlayerStateChange(
+            stationId, 
+            handleStateChange,
+            (err) => {
+                console.error(`Firestore listener error for station ${stationId}:`, err);
+                setError("Connection to radio station lost.");
+                setIsLoading(false);
+            }
+        );
         
-        // Fetch initial state
+        // Fetch initial state as well
         getLivePlayerState(stationId).then(handleStateChange).catch(e => {
              setError("Could not connect to station.");
              setIsLoading(false);
         });
 
-        return () => {
-            unsubscribe();
-             if (stationTimeoutRef.current) clearTimeout(stationTimeoutRef.current);
-        }
-    }, [stationId]);
+        return () => unsubscribe();
+    }, [stationId, currentSong]);
     
     // -- AUDIO PLAYBACK & CONTROLS --
     
@@ -186,26 +163,29 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
     const handleTimeUpdate = () => {
         const audioElement = audioRef.current;
-        if (!audioElement || !songStartedAtRef.current || isSeekingRef.current) return;
+        if (!audioElement || !songStartedAtRef.current) return;
 
         // Sync with server time
         const serverStartTime = songStartedAtRef.current.toDate().getTime();
         const now = Date.now();
         const elapsed = (now - serverStartTime) / 1000;
         
+        // Only seek if the difference is significant (e.g., > 2.5s) to avoid jitter
         if (audioElement.duration && Math.abs(elapsed - audioElement.currentTime) > 2.5 && elapsed < audioElement.duration) {
              audioElement.currentTime = elapsed;
         }
 
-        if (interactionRef.current && audioElement.paused && audioElement.src && !isMuted) {
-             audioElement.play().catch(e => {}); // Ignore play errors here as they are expected sometimes
+        // Persistent play: If the audio is paused but should be playing, play it.
+        if (interactionRef.current && audioElement.paused && audioElement.src && !isMuted && !audioElement.ended) {
+             audioElement.play().catch(e => {}); // Ignore play errors here, they are expected sometimes.
         }
 
         const duration = audioElement.duration;
         const value = (audioElement.currentTime / duration) * 100;
         setProgress(isNaN(value) ? 0 : value);
 
-        if (currentSong && !hasIncrementedStreamCount.current && duration > 0 && audioElement.currentTime > duration * 0.5) {
+        // Increment stream count after 30 seconds of playback
+        if (currentSong && !hasIncrementedStreamCount.current && audioElement.currentTime > 30) {
             incrementStreamCount(currentSong.id);
             hasIncrementedStreamCount.current = true;
         }
@@ -248,6 +228,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             const newFavoriteStatus = await toggleFavoriteSong(user.uid, currentSong.id);
             setIsFavorited(newFavoriteStatus);
             
+            // Optimistically update the UI
             const updatedSong = {
                 ...currentSong,
                 likeCount: (currentSong.likeCount || 0) + (newFavoriteStatus ? 1 : -1)
@@ -290,11 +271,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
               onEnded={handleSongEnd}
               onPlay={() => setIsPlaying(true)}
               onPause={() => setIsPlaying(false)}
-              onCanPlay={() => {
-                if (audioRef.current && audioRef.current.paused && interactionRef.current) {
-                  audioRef.current.play().catch(e => {});
-                }
-              }}
             />
         </PlayerContext.Provider>
     );
