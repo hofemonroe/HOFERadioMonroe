@@ -45,7 +45,7 @@ const nonStudioMultiTrack = {
     renewal: '$100/month renewal',
     icon: Headphones,
      features: [
-        'Submit up to 3 tracks for professional mixing & mastering',
+        'Submit up to 3 tracks to be mixed & mastered to match our sound quality',
         'Your songs submitted into our radio rotation',
         'Guaranteed radio play for one month',
         'Requires renewal to stay in rotation',
@@ -61,7 +61,7 @@ const nonStudioSingleTrack = {
     renewal: '$65/month renewal',
     icon: Headphones,
     features: [
-        'One track professionally mixed & mastered for radio quality',
+        'One track mixed & mastered to match our sound quality',
         'Your song submitted into our radio rotation',
         'Guaranteed radio play for one month',
         'Requires renewal to stay in rotation after the first month',
@@ -150,7 +150,7 @@ export default function ClientsPage() {
                 <section id="non-studio-artists" className="text-center py-12 md:py-20 px-4 border-t">
                     <h2 className="text-3xl font-bold">Non-Studio Artist</h2>
                     <p className="mt-4 max-w-2xl mx-auto text-muted-foreground">
-                        To ensure broadcast quality, all tracks submitted for rotation must be professionally mixed and mastered by our studio engineers. 
+                        To ensure broadcast quality, all tracks submitted for rotation must be mixed and mastered to match our sound quality by our studio engineers. 
                         This is a required first step before your music can be considered for airplay.
                     </p>
                      <div className="grid md:grid-cols-2 gap-10 max-w-4xl mx-auto mt-8">
