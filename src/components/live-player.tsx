@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from "next/image";
@@ -149,7 +148,7 @@ export default function LivePlayer() {
         </div>
          {isLive && upNextSongs.length > 0 && (
             <div className="mt-6 border-t pt-4">
-                <h3 className="text-xs font-semibold tracking-widest text-muted-foreground uppercase text-left mb-4">Up Next</h3>
+                <h3 className="text-xs font-semibold tracking-widest text-muted-foreground uppercase text-left mb-4">Up Next...</h3>
                 <div className="space-y-3 text-left">
                     {upNextSongs.map((song, index) => (
                         <div key={song.id} className="flex items-center justify-start gap-4">
