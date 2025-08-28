@@ -105,7 +105,7 @@ const ChatRoom: FC<{ initialMessages: Message[] }> = ({ initialMessages }) => {
 };
 
 
-export default function LiveChat() {
+export default function LiveChat({ stationId }: { stationId: string }) {
   return (
     <Card className="h-full flex flex-col">
       <CardHeader>
@@ -114,7 +114,7 @@ export default function LiveChat() {
             Live Chat
         </CardTitle>
         <CardDescription>
-            Visit your favorite chat room and chat with other users.
+            SIGN UP TO CHAT WITH OTHER USERS IN YOUR FAVORITE CHAT ROOM
         </CardDescription>
       </CardHeader>
       <CardContent className="flex-1 flex flex-col gap-4 overflow-hidden">
