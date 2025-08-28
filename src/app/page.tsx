@@ -2,7 +2,6 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Award, Medal, Radio, Star } from "lucide-react";
-import AudioRecorder from "@/components/audio-recorder";
 import LiveChat from "@/components/live-chat";
 import LivePlayer from "@/components/live-player";
 import Header from "@/components/header";
@@ -43,7 +42,6 @@ export default function Home() {
         <div className="grid gap-8 md:grid-cols-3">
           <div className="md:col-span-2 flex flex-col gap-8">
             <LivePlayer />
-            <AudioRecorder />
           </div>
           <div className="md:col-span-1 flex flex-col gap-8">
             <LiveChat />
