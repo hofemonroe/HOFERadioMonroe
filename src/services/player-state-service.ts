@@ -72,7 +72,8 @@ export async function advanceToNextSong(stationId: string): Promise<void> {
                 currentState = stateSnap.data() as LivePlayerState;
                 currentQueue = Array.isArray(currentState.upNextQueue) ? currentState.upNextQueue : [];
                 if(currentState.currentSongId) {
-                    const songDocSnap = await transaction.get(doc(db, 'songs', currentState.currentSongId));
+                    // Fetch the song that just finished to get its artist
+                    const songDocSnap = await getDoc(doc(db, 'songs', currentState.currentSongId));
                     if (songDocSnap.exists()) {
                         currentSongData = { id: songDocSnap.id, ...songDocSnap.data() } as SongMetadata;
                     }
@@ -90,7 +91,7 @@ export async function advanceToNextSong(stationId: string): Promise<void> {
             // Determine the next song. Take from queue first.
             let nextSongId = currentQueue.shift() || null;
             
-            // If queue was empty, get a new random song.
+            // If queue was empty, get a new random song, excluding the last artist.
             if (!nextSongId) {
                 const song = await getRandomSong(lastSongId ? [lastSongId] : [], lastArtist);
                 if (song) {

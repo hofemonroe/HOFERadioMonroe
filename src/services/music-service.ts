@@ -159,17 +159,12 @@ export async function getRandomSong(
     excludeArtist?: string
 ): Promise<SongMetadata | null> {
     const songsColl = collection(db, SONGS_COLLECTION);
-    const totalSongsSnap = await getCountFromServer(query(songsColl));
-    const totalSongs = totalSongsSnap.data().count;
     
-    if (totalSongs === 0) return null;
-    
-    const maxAttempts = 10; // Try up to 10 times to find a suitable random song.
+    const maxAttempts = 15; // Try up to 15 times to find a suitable random song.
     for (let i = 0; i < maxAttempts; i++) {
+        // Generate a random ID to start the query from
         const randomId = doc(collection(db, '_')).id;
-
-        const constraints = [where(documentId(), '>=', randomId), limit(1)];
-        let q = query(songsColl, ...constraints);
+        let q = query(songsColl, where(documentId(), '>=', randomId), limit(1));
         let querySnapshot = await getDocs(q);
 
         if (querySnapshot.empty) {
@@ -193,16 +188,20 @@ export async function getRandomSong(
     }
     
     // Fallback: If random attempts fail, query for any song not in the exclude list.
-    // This is less random but ensures we return a song if possible.
     console.warn("Random song attempts failed, performing a broader search.");
-    const fallbackQueryConstraints = [limit(1)];
+    let fallbackConstraints = [limit(10)]; // Get a few to check
     if(excludeIds.length > 0) {
-        fallbackQueryConstraints.push(where(documentId(), 'not-in', excludeIds.slice(0, 30)));
+        fallbackConstraints.push(where(documentId(), 'not-in', excludeIds.slice(0, 30)));
     }
-    const fallbackQuery = query(songsColl, ...fallbackQueryConstraints);
+     if (excludeArtist) {
+        fallbackConstraints.push(where("artist", "!=", excludeArtist));
+    }
+
+    const fallbackQuery = query(songsColl, ...fallbackConstraints);
     const fallbackSnapshot = await getDocs(fallbackQuery);
 
     if (!fallbackSnapshot.empty) {
+        // Just return the first one from the fallback
         const docResult = fallbackSnapshot.docs[0];
         return { id: docResult.id, ...docResult.data() } as SongMetadata;
     }
