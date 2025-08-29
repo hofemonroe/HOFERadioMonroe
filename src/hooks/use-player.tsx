@@ -88,7 +88,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
                 const hasSongChanged = playerState?.currentSong?.id !== newState.currentSong?.id;
                 
                 setPlayerState(newState);
-                setUpNext(newState.playlist.slice(0, 3));
+                setUpNext(newState.playlist ? newState.playlist.slice(0, 3) : []);
                 
                 if (audioRef.current) {
                     if (hasSongChanged) {
