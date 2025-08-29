@@ -1,8 +1,53 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if request.auth != null;
+
+    // Helper function to check for Admin role
+    function isAdmin() {
+      return request.auth.token.email in ["admin@hofe.radio", "hofemonroe@gmail.com"];
     }
+
+    // Player State: Public read, admin write
+    match /playerState/{stationId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Artist of the Week: Public read, admin write
+    match /artistOfTheWeek/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Events: Public read, admin write
+    match /events/{eventId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Songs: Public read, admin write for creation/deletion
+    // Individual fields like likeCount are handled below
+    match /songs/{songId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      // Allow admins to update anything, and allow anyone to increment counts
+      allow update: if isAdmin() || 
+                      (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount', 'streamCount']));
+    }
+    
+    // User Profiles:
+    // Users can read any profile, but only write to their own.
+    match /profiles/{userId} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // User Favorites:
+    // Users can only manage their own favorites list.
+    match /users/{userId}/favorites/{songId} {
+        allow read, create, delete: if request.auth != null && request.auth.uid == userId;
+    }
+
   }
 }
