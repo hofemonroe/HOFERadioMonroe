@@ -5,6 +5,8 @@
  * @fileOverview A background flow to run a station's song scheduler.
  * This flow is designed to be long-running and will manage the automated
  * advancement of songs for a specific station.
+ * 
+ * @deprecated This flow is not suitable for long-running processes and is replaced by direct instantiation in dev.ts.
  */
 
 import { ai } from '@/ai/genkit';
@@ -23,18 +25,11 @@ export const runStationScheduler = ai.defineFlow(
     outputSchema: z.void(),
   },
   async ({ stationId }) => {
-    console.log(`[${stationId}] Starting scheduler...`);
-
-    const scheduler = new SongScheduler(stationId);
-
-    // Start the scheduler. This will immediately check the station's state
-    // and start the ticking process if needed.
-    scheduler.start();
-
-    console.log(`[${stationId}] Scheduler has been started and is now running in the background.`);
+    console.warn(`[${stationId}] DEPRECATED: runStationScheduler flow was called. Schedulers should be started directly in dev.ts.`);
     
-    // This flow completes its "setup" task by starting the scheduler,
-    // but the scheduler itself continues to run asynchronously.
+    // This is kept for historical purposes but won't be called by the fixed dev.ts
+    const scheduler = new SongScheduler(stationId);
+    scheduler.start();
   }
 );
     
