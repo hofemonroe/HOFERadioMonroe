@@ -3,7 +3,7 @@ import { db, storage } from '@/lib/firebase';
 import { doc, getDoc, setDoc, updateDoc, Timestamp } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
 
-export interface Athlete {
+export interface Artist {
   id: string; // Should always be 'current'
   name: string;
   school: string;
@@ -14,10 +14,10 @@ export interface Athlete {
   updatedAt: Timestamp;
 }
 
-export type UpdatableAthlete = Partial<Omit<Athlete, 'id' | 'imageUrl' | 'imagePath' | 'updatedAt'>>;
+export type UpdatableArtist = Partial<Omit<Artist, 'id' | 'imageUrl' | 'imagePath' | 'updatedAt'>>;
 
-const ATHLETE_COLLECTION = 'athleteOfTheWeek';
-const ATHLETE_DOC_ID = 'current';
+const ARTIST_COLLECTION = 'artistOfTheWeek';
+const ARTIST_DOC_ID = 'current';
 
 // Generic file upload helper
 async function uploadFile(
@@ -38,34 +38,34 @@ async function uploadFile(
 }
 
 /**
- * Fetches the current Athlete of the Week data.
+ * Fetches the current Artist of the Week data.
  */
-export async function getAthleteOfTheWeek(): Promise<Athlete | null> {
-  const docRef = doc(db, ATHLETE_COLLECTION, ATHLETE_DOC_ID);
+export async function getArtistOfTheWeek(): Promise<Artist | null> {
+  const docRef = doc(db, ARTIST_COLLECTION, ARTIST_DOC_ID);
   const docSnap = await getDoc(docRef);
 
   if (docSnap.exists()) {
-    return { id: docSnap.id, ...docSnap.data() } as Athlete;
+    return { id: docSnap.id, ...docSnap.data() } as Artist;
   }
   
   // If the document doesn't exist, return a default structure or null
-  console.log("Athlete of the Week document does not exist.");
+  console.log("Artist of the Week document does not exist.");
   return null;
 }
 
 /**
- * Updates the Athlete of the Week data. Creates the document if it doesn't exist.
+ * Updates the Artist of the Week data. Creates the document if it doesn't exist.
  */
-export async function updateAthleteOfTheWeek(
-  athleteData: UpdatableAthlete,
+export async function updateArtistOfTheWeek(
+  artistData: UpdatableArtist,
   newImageFile?: File | null,
   onProgress?: (progress: number) => void
 ): Promise<void> {
-  const docRef = doc(db, ATHLETE_COLLECTION, ATHLETE_DOC_ID);
+  const docRef = doc(db, ARTIST_COLLECTION, ARTIST_DOC_ID);
   const docSnap = await getDoc(docRef);
 
   const dataToUpdate: { [key: string]: any } = { 
-    ...athleteData,
+    ...artistData,
     updatedAt: Timestamp.now(),
    };
 
@@ -77,11 +77,11 @@ export async function updateAthleteOfTheWeek(
       try {
         await deleteObject(ref(storage, oldImagePath));
       } catch (error) {
-        console.warn("Could not delete old athlete image, it might not exist:", error);
+        console.warn("Could not delete old artist image, it might not exist:", error);
       }
     }
     
-    const newImagePath = `athlete-images/${Date.now()}_${newImageFile.name}`;
+    const newImagePath = `artist-images/${Date.now()}_${newImageFile.name}`;
     const newImageUrl = await uploadFile(newImageFile, newImagePath, onProgress);
     
     dataToUpdate.imageUrl = newImageUrl;
@@ -98,7 +98,7 @@ export async function updateAthleteOfTheWeek(
     
     if(missingField && !newImageFile) {
         // This case should ideally not be hit with the form validation
-        throw new Error(`Cannot create Athlete of the Week. Missing required field: ${missingField}`);
+        throw new Error(`Cannot create Artist of the Week. Missing required field: ${missingField}`);
     }
     if (!dataToUpdate.imageUrl) {
         dataToUpdate.imageUrl = '';

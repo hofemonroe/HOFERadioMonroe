@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { Menu, UserCircle, LogOut, ShieldCheck, CalendarCog, Radio, Send } from "lucide-react";
+import { Menu, UserCircle, LogOut, ShieldCheck, CalendarCog, Radio, Send, Award } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "./logo";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
@@ -35,7 +35,7 @@ const DynamicLogo = () => {
 }
 
 // Standalone UserMenu component
-const UserMenu = ({ user, loading, handleLogout }: { user: User | null; loading: boolean; handleLogout: () => void; }) => {
+const UserMenu = ({ user, loading, handleLogout, isAdmin }: { user: User | null; loading: boolean; handleLogout: () => void; isAdmin: boolean; }) => {
     if (loading) return null;
 
     if (!user) {
@@ -65,10 +65,14 @@ const UserMenu = ({ user, loading, handleLogout }: { user: User | null; loading:
                     </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                {(user.email === ADMIN_EMAIL || user.email === SUPER_ADMIN_EMAIL) && (
+                {isAdmin && (
                     <>
+                        <DropdownMenuLabel>Admin</DropdownMenuLabel>
                         <DropdownMenuItem asChild>
                             <Link href="/upload"><ShieldCheck className="mr-2 h-4 w-4" /><span>Song Upload</span></Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                            <Link href="/admin/artist"><Award className="mr-2 h-4 w-4" /><span>Manage Artist</span></Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem asChild>
                             <Link href="/admin/events"><CalendarCog className="mr-2 h-4 w-4" /><span>Manage Events</span></Link>
@@ -82,6 +86,8 @@ const UserMenu = ({ user, loading, handleLogout }: { user: User | null; loading:
                         <DropdownMenuSeparator />
                     </>
                 )}
+                <DropdownMenuItem asChild><Link href="/profile"><UserCircle className="mr-2 h-4 w-4" /><span>My Profile</span></Link></DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout}>
                     <LogOut className="mr-2 h-4 w-4" />
                     <span>Log out</span>
@@ -92,7 +98,7 @@ const UserMenu = ({ user, loading, handleLogout }: { user: User | null; loading:
 };
 
 // Standalone MobileNav component
-const MobileNav = ({ user, handleLogout }: { user: User | null; handleLogout: () => void; }) => (
+const MobileNav = ({ user, handleLogout, isAdmin }: { user: User | null; handleLogout: () => void; isAdmin: boolean; }) => (
     <Sheet>
         <SheetTrigger asChild>
             <Button variant="outline" size="icon" className="md:hidden">
@@ -111,10 +117,12 @@ const MobileNav = ({ user, handleLogout }: { user: User | null; handleLogout: ()
                     <Link href="/" className="transition-colors hover:text-foreground">Home</Link>
                     <Link href="/events" className="transition-colors hover:text-foreground">Events</Link>
                     <Link href="/clients" className="transition-colors hover:text-foreground">Submit Song</Link>
-                    {(user?.email === ADMIN_EMAIL || user?.email === SUPER_ADMIN_EMAIL) && (
+                    <Link href="/profile" className="transition-colors hover:text-foreground">My Profile</Link>
+                    {isAdmin && (
                         <>
                             <DropdownMenuSeparator />
                             <Link href="/upload" className="transition-colors hover:text-foreground">Admin Upload</Link>
+                            <Link href="/admin/artist" className="transition-colors hover:text-foreground">Manage Artist</Link>
                             <Link href="/admin/events" className="transition-colors hover:text-foreground">Manage Events</Link>
                             <Link href="/admin/player" className="transition-colors hover:text-foreground">Player Control</Link>
                             <Link href="/admin/notifications" className="transition-colors hover:text-foreground">Notifications</Link>
@@ -138,7 +146,7 @@ const MobileNav = ({ user, handleLogout }: { user: User | null; handleLogout: ()
 
 // Main Header component
 export default function Header() {
-  const { user, signOut, loading } = useAuth();
+  const { user, signOut, loading, isAdmin } = useAuth();
 
   const handleLogout = async () => {
     try {
@@ -162,10 +170,10 @@ export default function Header() {
         
         <div className="flex items-center justify-end">
             <div className="hidden md:flex">
-                <UserMenu user={user} loading={loading} handleLogout={handleLogout} />
+                <UserMenu user={user} loading={loading} handleLogout={handleLogout} isAdmin={isAdmin} />
             </div>
             <div className="md:hidden">
-                <MobileNav user={user} handleLogout={handleLogout} />
+                <MobileNav user={user} handleLogout={handleLogout} isAdmin={isAdmin} />
             </div>
         </div>
       </div>

@@ -14,15 +14,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
-import { Athlete, getAthleteOfTheWeek, updateAthleteOfTheWeek, UpdatableAthlete } from '@/services/athlete-service';
+import { Artist, getArtistOfTheWeek, updateArtistOfTheWeek, UpdatableArtist } from '@/services/artist-service';
 
 
-export default function AdminAthletePage() {
+export default function AdminArtistPage() {
     const { user, loading: authLoading, isAdmin } = useAuth();
     const router = useRouter();
     const { toast } = useToast();
 
-    const [athlete, setAthlete] = useState<Athlete | null>(null);
+    const [artist, setArtist] = useState<Artist | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
@@ -40,26 +40,26 @@ export default function AdminAthletePage() {
                 toast({ variant: 'destructive', title: 'Unauthorized', description: 'You do not have permission to access this page.' });
                 router.push('/');
             } else {
-                fetchAthleteData();
+                fetchArtistData();
             }
         }
     }, [user, authLoading, router, toast, isAdmin]);
 
-    const fetchAthleteData = async () => {
+    const fetchArtistData = async () => {
         setIsLoading(true);
         try {
-            const currentAthlete = await getAthleteOfTheWeek();
-            if (currentAthlete) {
-                setAthlete(currentAthlete);
-                setName(currentAthlete.name);
-                setSchool(currentAthlete.school);
-                setStats(currentAthlete.stats);
-                setArticle(currentAthlete.article || '');
-                setImagePreview(currentAthlete.imageUrl);
+            const currentArtist = await getArtistOfTheWeek();
+            if (currentArtist) {
+                setArtist(currentArtist);
+                setName(currentArtist.name);
+                setSchool(currentArtist.school);
+                setStats(currentArtist.stats);
+                setArticle(currentArtist.article || '');
+                setImagePreview(currentArtist.imageUrl);
             }
         } catch (error) {
-            console.error("Failed to fetch athlete data:", error);
-            toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch athlete data.' });
+            console.error("Failed to fetch artist data:", error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch artist data.' });
         } finally {
             setIsLoading(false);
         }
@@ -78,7 +78,7 @@ export default function AdminAthletePage() {
         setIsSaving(true);
         setUploadProgress(0);
 
-        const updatedData: UpdatableAthlete = {
+        const updatedData: UpdatableArtist = {
             name,
             school,
             stats,
@@ -86,12 +86,12 @@ export default function AdminAthletePage() {
         };
 
         try {
-            await updateAthleteOfTheWeek(updatedData, imageFile, setUploadProgress);
-            toast({ title: 'Success', description: 'Athlete of the Week updated successfully.' });
-            fetchAthleteData();
+            await updateArtistOfTheWeek(updatedData, imageFile, setUploadProgress);
+            toast({ title: 'Success', description: 'Artist of the Week #1 updated successfully.' });
+            fetchArtistData();
         } catch (error) {
-            console.error("Failed to update athlete:", error);
-            toast({ variant: 'destructive', title: 'Error', description: 'Failed to update Athlete of the Week.' });
+            console.error("Failed to update artist:", error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Failed to update Artist of the Week #1.' });
         } finally {
             setIsSaving(false);
             setImageFile(null); // Reset file input after submission
@@ -114,15 +114,15 @@ export default function AdminAthletePage() {
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-2xl">
                             <Award className="w-6 h-6" />
-                            Manage Athlete of the Week
+                            Manage Artist of the Week #1
                         </CardTitle>
-                        <CardDescription>Update the featured athlete, their stats, and write an article about them.</CardDescription>
+                        <CardDescription>Update the featured artist, their stats, and write an article about them.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <form onSubmit={handleSubmit} className="space-y-6">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="space-y-2">
-                                    <Label htmlFor="name">Athlete Name</Label>
+                                    <Label htmlFor="name">Artist Name</Label>
                                     <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required disabled={isSaving} />
                                 </div>
                                 <div className="space-y-2">
@@ -140,15 +140,15 @@ export default function AdminAthletePage() {
                                     id="article"
                                     value={article}
                                     onChange={(e) => setArticle(e.target.value)}
-                                    placeholder="Write a short article about the athlete's performance..."
+                                    placeholder="Write a short article about the artist's performance..."
                                     className="min-h-[150px]"
                                     disabled={isSaving}
                                 />
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor="image">Athlete Image</Label>
+                                <Label htmlFor="image">Artist Image</Label>
                                 <Input id="image" type="file" accept="image/*" onChange={handleImageChange} disabled={isSaving} />
-                                {imagePreview && <Image src={imagePreview} alt="Athlete preview" width={200} height={200} className="rounded-md object-cover object-top mt-2 aspect-square" />}
+                                {imagePreview && <Image src={imagePreview} alt="Artist preview" width={200} height={200} className="rounded-md object-cover object-top mt-2 aspect-square" />}
                             </div>
 
                             {isSaving && <Progress value={uploadProgress} className="w-full mt-4" />}
