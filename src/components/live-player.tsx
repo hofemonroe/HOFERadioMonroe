@@ -139,7 +139,7 @@ export default function LivePlayer() {
                     {isMuted ? <VolumeX className="w-6 h-6" /> : <Volume2 className="w-6 h-6" />}
                   </Button>
                   <Button size="icon" className="w-16 h-16 rounded-full shadow-lg" onClick={togglePlayPause}>
-                      {isPlaying ? <Pause className="w-8 h-8"/> : <Play className="w-8 h-8"/>}
+                      {isPlaying ? <Pause className="w-8 h-8"/> : <Play className="w-8 h-8 ml-1"/>}
                   </Button>
                    <Button variant="ghost" size="icon" onClick={handleSkip} disabled={isLoading || !!error || !isLive}>
                       <SkipForward className="w-6 h-6"/>
