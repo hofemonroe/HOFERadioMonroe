@@ -15,6 +15,7 @@ interface PlayerContextType {
     isPlaying: boolean;
     progress: number;
     audioRef: React.RefObject<HTMLAudioElement>;
+    isMuted: boolean;
 }
 
 const PlayerContext = createContext<PlayerContextType | undefined>(undefined);
@@ -27,6 +28,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const [error, setError] = useState<string | null>(null);
     const [isPlaying, setIsPlaying] = useState(false);
     const [progress, setProgress] = useState(0);
+    const [isMuted, setIsMuted] = useState(false);
     
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const songStartedAtRef = useRef<Timestamp | null>(null);
@@ -108,7 +110,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         );
         
         return () => unsubscribe();
-    }, [stationId, currentSong]); // Depend on stationId
+    }, [stationId, currentSong?.id]); // Depend on stationId and song ID
     
 
     const handleTimeUpdate = () => {
@@ -136,6 +138,12 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             setProgress(isNaN(value) ? 0 : value);
         }
     };
+    
+     useEffect(() => {
+        if (audioRef.current) {
+            audioRef.current.muted = isMuted;
+        }
+    }, [isMuted]);
 
     return (
         <PlayerContext.Provider value={{ 
@@ -147,6 +155,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             isPlaying,
             progress,
             audioRef,
+            isMuted,
         }}>
             {children}
             <audio 
