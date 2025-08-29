@@ -5,7 +5,7 @@ import React, { createContext, useContext, useEffect, useState, ReactNode, useRe
 import { PlayerState } from '@/services/player-state-service';
 import { onPlayerStateChange } from '@/services/player-state-service.client';
 import { useAuth } from './use-auth';
-import { isSongFavorite, toggleFavoriteSong, SongMetadata, getSongURL } from '@/services/music-service';
+import { isSongFavorite, toggleFavoriteSong, SongMetadata } from '@/services/music-service';
 import { skipSong as skipSongFlow } from '@/ai/flows/skip-song-flow';
 import { useToast } from './use-toast';
 
