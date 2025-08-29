@@ -88,28 +88,22 @@ export async function advanceToNextSong(stationId: string): Promise<void> {
             // Replenish the queue to maintain its size.
             const newQueue = [...currentQueue];
             let replenishExcludeIds = [lastSongId, ...newQueue].filter(id => id) as string[];
-            let lastArtistForReplenish: string | undefined = lastArtist;
-
+            
             // If the queue was empty, we need to find a new song now.
             if (!nextSongId) {
-                nextSong = await getRandomSong(lastSongId ? [lastSongId] : [], lastArtist);
+                nextSong = await getRandomSong(lastSongId ? [lastSongId] : []);
                 nextSongId = nextSong?.id || null;
             }
             
             if (nextSongId) {
                  replenishExcludeIds.push(nextSongId);
-                 // If we had to get a new random song, its artist should be excluded from immediate replenish.
-                 if(nextSong) {
-                    lastArtistForReplenish = nextSong.artist;
-                 }
             }
             
             while (newQueue.length < QUEUE_SIZE) {
-                const song = await getRandomSong(replenishExcludeIds, lastArtistForReplenish);
+                const song = await getRandomSong(replenishExcludeIds);
                 if (song) {
                     newQueue.push(song.id);
                     replenishExcludeIds.push(song.id); 
-                    lastArtistForReplenish = song.artist; // Don't play the same artist twice in the replenished queue either
                 } else {
                     console.warn(`[${stationId}] Could not find a new unique song to replenish the queue. The library might be too small.`);
                     break; // No more unique songs to add

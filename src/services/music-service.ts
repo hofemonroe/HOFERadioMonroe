@@ -151,12 +151,11 @@ export async function getSongsByIds(songIds: string[]): Promise<SongMetadata[]> 
 }
 
 /**
- * Fetches a random song from the library, optionally excluding specific IDs and artists.
+ * Fetches a random song from the library, optionally excluding specific IDs.
  * This function attempts to find a song that meets the criteria.
  */
 export async function getRandomSong(
-    excludeIds: string[] = [],
-    excludeArtist?: string
+    excludeIds: string[] = []
 ): Promise<SongMetadata | null> {
     const songsColl = collection(db, SONGS_COLLECTION);
     
@@ -179,9 +178,8 @@ export async function getRandomSong(
 
             // Check if the found song is valid according to exclusion criteria
             const isExcludedId = excludeIds.includes(song.id);
-            const isExcludedArtist = excludeArtist && song.artist === excludeArtist;
-
-            if (!isExcludedId && !isExcludedArtist) {
+            
+            if (!isExcludedId) {
                 return song; // Found a valid song
             }
         }
@@ -193,10 +191,7 @@ export async function getRandomSong(
     if(excludeIds.length > 0) {
         fallbackConstraints.push(where(documentId(), 'not-in', excludeIds.slice(0, 30)));
     }
-     if (excludeArtist) {
-        fallbackConstraints.push(where("artist", "!=", excludeArtist));
-    }
-
+    
     const fallbackQuery = query(songsColl, ...fallbackConstraints);
     const fallbackSnapshot = await getDocs(fallbackQuery);
 
