@@ -3,49 +3,42 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Helper function to check if a user is an admin
-    function isAdmin() {
-      return request.auth.token.email in ["admin@hofe.radio", "hofemonroe@gmail.com"];
+  
+    // Default deny all
+    match /{document=**} {
+      allow read, write: if false;
     }
 
-    // Publicly readable collections
+    // Allow public read for essential collections
     match /songs/{songId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if request.auth != null && request.auth.token.admin == true;
     }
     
     match /playerState/{stationId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if request.auth != null && request.auth.token.admin == true;
     }
 
     match /events/{eventId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if request.auth != null && request.auth.token.admin == true;
     }
     
     match /artistOfTheWeek/{docId} {
-        allow read: if true;
-        allow write: if isAdmin();
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.token.admin == true;
     }
 
-    // User-specific data
-    match /users/{userId} {
-        // Allow users to read their own data, but not others'
-        allow get: if request.auth != null && request.auth.uid == userId;
-
-        // Favorites subcollection
-        match /favorites/{songId} {
-            allow read, write, delete: if request.auth != null && request.auth.uid == userId;
-        }
-    }
-    
-    // Profiles can be read by anyone (for avatars, names in chat etc)
-    // but only written to by the owner user.
+    // Profiles
     match /profiles/{userId} {
       allow read: if true;
       allow write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // User-specific subcollections (e.g., favorites)
+    match /users/{userId}/{collection}/{docId} {
+       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
   }
 }

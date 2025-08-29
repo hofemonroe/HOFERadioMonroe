@@ -3,38 +3,32 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-
-    // Helper function to check if a user is an admin
-    function isAdmin() {
-      return request.auth != null && request.auth.token.email in ["admin@hofe.radio", "hofemonroe@gmail.com"];
+    // Default deny all
+    match /{allPaths=**} {
+      allow read, write: if false;
     }
 
-    // Song files are read-only for everyone, writable only by admins
-    match /songs/{allPaths=**} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-    
-    // Artist and Event images are publicly readable, writable only by admins
+    // Allow public read on image folders
     match /artist-images/{allPaths=**} {
       allow read: if true;
-      allow write: if isAdmin();
     }
-
     match /event-images/{allPaths=**} {
       allow read: if true;
-      allow write: if isAdmin();
     }
-
-    // Users can only write to their own avatar folder.
-    // Images are publicly readable for profile pictures.
-    match /avatars/{userId}/{allPaths=**} {
+     match /avatars/{allPaths=**} {
       allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == userId;
     }
     
-     match /profile-pictures/{userId}/{allPaths=**} {
-      allow read: if true;
+    // Allow admin writes to protected folders
+    match /songs/{allPaths=**} {
+       allow write: if request.auth != null && request.auth.token.admin == true;
+    }
+    match /event-images/{allPaths=**} {
+       allow write: if request.auth != null && request.auth.token.admin == true;
+    }
+    
+    // Allow users to write to their own avatar folder
+    match /avatars/{userId}/{allPaths=**} {
       allow write: if request.auth != null && request.auth.uid == userId;
     }
   }
