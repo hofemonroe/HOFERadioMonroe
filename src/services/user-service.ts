@@ -1,15 +1,20 @@
 
-import { auth, storage } from '@/lib/firebase';
+import { auth, db, storage } from '@/lib/firebase';
 import { User, updateProfile } from 'firebase/auth';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { doc, setDoc } from 'firebase/firestore';
 
 interface ProfileUpdatePayload {
     displayName?: string;
     photoFile?: File | null;
 }
 
+const ADMIN_EMAILS = ["admin@hofe.radio", "hofemonroe@gmail.com"];
+
+
 /**
- * Updates a user's core Firebase Auth profile (displayName and photoURL).
+ * Updates a user's core Firebase Auth profile (displayName and photoURL)
+ * and creates a corresponding document in the 'users' collection for rules.
  * @param user The current Firebase user object.
  * @param payload An object containing the new display name and/or photo file.
  * @returns The updated user object from auth state.
@@ -42,6 +47,14 @@ export async function updateUserProfile(user: User, payload: ProfileUpdatePayloa
         // A better way is to reload the user, which forces a refresh from server
         await currentUser.reload();
     }
+
+    // Create/update the user document in Firestore for security rules
+    const userDocRef = doc(db, "users", currentUser.uid);
+    await setDoc(userDocRef, {
+        uid: currentUser.uid,
+        email: currentUser.email,
+        isAdmin: ADMIN_EMAILS.includes(currentUser.email || '')
+    }, { merge: true });
     
     // The auth object on the client will update automatically via its own listeners.
     // Returning auth.currentUser ensures we send back the most up-to-date user object.
