@@ -40,6 +40,10 @@ export class SongScheduler {
   private nextSongIndex = 0;
 
   constructor(stationId: string) {
+    if (schedulerInstances.has(stationId)) {
+        console.warn(`[${stationId}] Scheduler instance already exists. Stopping the old one.`);
+        schedulerInstances.get(stationId)!.stop();
+    }
     this.stationId = stationId;
     schedulerInstances.set(stationId, this); // Register instance
     console.log(`[${stationId}] SongScheduler initialized and registered.`);
@@ -64,6 +68,7 @@ export class SongScheduler {
       this.timer = null;
       console.log(`[${this.stationId}] Scheduler stopped.`);
     }
+    schedulerInstances.delete(this.stationId);
   }
 
   /**

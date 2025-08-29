@@ -32,6 +32,8 @@ const skipSongFlow = ai.defineFlow(
       scheduler.skipSong();
     } else {
       console.error(`[${stationId}] Could not find scheduler instance to skip song.`);
+      // In a real production app, you might want to try to recover or restart the scheduler.
+      // For this example, we throw an error to make it clear something is wrong.
       throw new Error(`Scheduler for station ${stationId} not found.`);
     }
   }

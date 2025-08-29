@@ -11,4 +11,9 @@ import { SongScheduler } from '@/services/song-scheduler';
 // For this example, we run it as part of the Genkit development server.
 const stationScheduler = new SongScheduler('monroe');
 stationScheduler.start();
-    
+
+// Import flows that are used by the application, so they are available to the dev server.
+import './flows/skip-song-flow';
+import './flows/send-artist-notification-flow';
+import './flows/send-submission-email-flow';
+import './flows/send-welcome-email';
