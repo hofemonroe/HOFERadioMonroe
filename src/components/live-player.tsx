@@ -102,7 +102,7 @@ export default function LivePlayer() {
 
                 <div className="flex items-center justify-between mt-4">
                      <div className="flex flex-col items-end gap-1 flex-1">
-                        <p className="text-xs text-muted-foreground">Like to add to your favorite playlist</p>
+                        <p className="text-xs text-muted-foreground">like to add to your favorits playlist</p>
                         <Button variant="ghost" size="icon" onClick={onFavoriteClick} disabled={isFavoriteLoading || !user} className="self-end">
                             {isFavoriteLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Heart className={cn("w-5 h-5", isFavorited ? "fill-red-500 text-red-500" : "text-muted-foreground")} />}
                         </Button>
