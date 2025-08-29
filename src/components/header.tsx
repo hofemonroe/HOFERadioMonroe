@@ -71,9 +71,6 @@ const UserMenu = ({ user, loading, handleLogout, isAdmin }: { user: User | null;
                         <DropdownMenuItem asChild>
                             <Link href="/upload"><ShieldCheck className="mr-2 h-4 w-4" /><span>Song Upload</span></Link>
                         </DropdownMenuItem>
-                         <DropdownMenuItem asChild>
-                            <Link href="/admin/dj-drops"><UploadCloud className="mr-2 h-4 w-4" /><span>DJ Drops</span></Link>
-                        </DropdownMenuItem>
                         <DropdownMenuItem asChild>
                             <Link href="/admin/artist"><Award className="mr-2 h-4 w-4" /><span>Manage Artist</span></Link>
                         </DropdownMenuItem>
@@ -122,7 +119,6 @@ const MobileNav = ({ user, handleLogout, isAdmin }: { user: User | null; handleL
                         <>
                             <DropdownMenuSeparator />
                             <Link href="/upload" className="transition-colors hover:text-foreground">Admin Upload</Link>
-                            <Link href="/admin/dj-drops" className="transition-colors hover:text-foreground">DJ Drops</Link>
                             <Link href="/admin/artist" className="transition-colors hover:text-foreground">Manage Artist</Link>
                             <Link href="/admin/events" className="transition-colors hover:text-foreground">Manage Events</Link>
                             <Link href="/admin/notifications" className="transition-colors hover:text-foreground">Notifications</Link>
