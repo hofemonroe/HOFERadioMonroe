@@ -55,6 +55,7 @@ export async function getLivePlayerState(stationId: string): Promise<LivePlayerS
 
 /**
  * Advances a station to the next song using a transactional update.
+ * This function ensures the playlist moves forward seamlessly.
  * @param stationId The ID of the station to advance.
  */
 export async function advanceToNextSong(stationId: string): Promise<void> {
@@ -63,7 +64,7 @@ export async function advanceToNextSong(stationId: string): Promise<void> {
     try {
         await runTransaction(db, async (transaction) => {
             const stateSnap = await transaction.get(stateDocRef);
-            let currentSong: SongMetadata | null = null;
+            let currentSongData: SongMetadata | null = null;
             let currentState: LivePlayerState;
             let currentQueue: string[];
 
@@ -71,41 +72,48 @@ export async function advanceToNextSong(stationId: string): Promise<void> {
                 currentState = stateSnap.data() as LivePlayerState;
                 currentQueue = Array.isArray(currentState.upNextQueue) ? currentState.upNextQueue : [];
                 if(currentState.currentSongId) {
-                    const songData = await getSongsByIds([currentState.currentSongId]);
-                    currentSong = songData[0] || null;
+                    const songDocs = await getSongsByIds([currentState.currentSongId]);
+                    currentSongData = songDocs[0] || null;
                 }
             } else {
+                // If no state exists, create a fresh one.
                 currentState = { currentSongId: null, upNextQueue: [], startedAt: Timestamp.now() };
                 currentQueue = [];
             }
 
-            const excludeIds = [currentState.currentSongId, ...currentQueue].filter(id => id !== null) as string[];
-            const excludeArtist = currentSong?.artist;
+            // The song that just finished (or is null on first run)
+            const lastSongId = currentState.currentSongId;
+            const lastArtist = currentSongData?.artist;
 
-            let newCurrentSongId = currentQueue.shift() || null;
+            // Determine the next song. Take from queue first.
+            let nextSongId = currentQueue.shift() || null;
             
-            if (!newCurrentSongId) {
-                const song = await getRandomSong(excludeIds, excludeArtist);
+            // If queue was empty, get a new random song.
+            if (!nextSongId) {
+                const song = await getRandomSong(lastSongId ? [lastSongId] : [], lastArtist);
                 if (song) {
-                    newCurrentSongId = song.id;
+                    nextSongId = song.id;
                 }
             }
             
             const newQueue = [...currentQueue];
-
-            // Replenish the queue
-            const replenishExcludeIds = [...excludeIds, newCurrentSongId].filter(id => id) as string[];
+            
+            // Replenish the queue to maintain its size.
+            // Exclude last song, new song, and what's already in the queue.
+            const replenishExcludeIds = [lastSongId, nextSongId, ...newQueue].filter(id => id) as string[];
             while (newQueue.length < QUEUE_SIZE) {
-                const song = await getRandomSong(replenishExcludeIds.concat(newQueue), excludeArtist);
+                const song = await getRandomSong(replenishExcludeIds, lastArtist);
                 if (song) {
                     newQueue.push(song.id);
+                    replenishExcludeIds.push(song.id); // Also exclude newly added songs from next random pick in same loop
                 } else {
-                    break;
+                    break; // No more songs to add
                 }
             }
 
+            // Set the new state in the transaction.
             transaction.set(stateDocRef, {
-                currentSongId: newCurrentSongId,
+                currentSongId: nextSongId,
                 upNextQueue: newQueue,
                 startedAt: Timestamp.now(),
             });
