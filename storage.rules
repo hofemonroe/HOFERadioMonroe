@@ -3,17 +3,42 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // Allow public read access for all files.
-    // This allows images and songs to be displayed/played in the app.
+    // Default deny all
     match /{allPaths=**} {
+      allow read, write: if false;
+    }
+    
+    // Allow public read access for all song files and images
+    match /songs/{allPaths=**} {
       allow read: if true;
+      allow write: if request.auth != null; // Allow writes for authenticated users (e.g., admins)
+    }
+    
+    match /artist-images/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.auth != null;
     }
 
-    // Restrict write access to authenticated users only.
-    // This prevents unauthorized users from uploading files.
-    // The app's logic handles who can upload what (e.g., admin for songs, user for avatar).
-    match /{allPaths=**} {
-      allow write: if request.auth != null;
+    match /event-images/{allPaths=**} {
+        allow read: if true;
+        allow write: if request.auth != null;
+    }
+
+    match /athlete-images/{allPaths=**} {
+        allow read: if true;
+        allow write: if request.auth != null;
+    }
+
+    // Users can only write to their own avatar directory.
+    match /avatars/{userId}/{allPaths=**} {
+        allow read: if true;
+        allow write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Users can only write to their own profile pictures directory.
+    match /profile-pictures/{userId}/{allPaths=**} {
+        allow read: if true;
+        allow write: if request.auth != null && request.auth.uid == userId;
     }
   }
 }
