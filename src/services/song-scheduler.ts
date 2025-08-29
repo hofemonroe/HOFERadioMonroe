@@ -45,11 +45,10 @@ export class SongScheduler {
 
   constructor(stationId: string) {
     if (schedulerInstances.has(stationId)) {
-        console.warn(`[${stationId}] Scheduler instance already exists. Stopping the old one.`);
-        schedulerInstances.get(stationId)!.stop();
+        console.warn(`[${stationId}] Scheduler instance already exists. The old one will be orphaned.`);
     }
     this.stationId = stationId;
-    schedulerInstances.set(stationId, this); // Register instance
+    schedulerInstances.set(stationId, this); // Register instance, overwriting any previous one.
     console.log(`[${stationId}] SongScheduler initialized and registered.`);
   }
 
