@@ -1,44 +1,49 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // Default deny all
-    match /{document=**} {
-      allow read, write: if false;
-    }
 
-    // Allow public read for essential collections
+    // Publicly readable collections
     match /songs/{songId} {
       allow read: if true;
-      allow write: if request.auth != null && request.auth.token.admin == true;
-    }
-    
-    match /playerState/{stationId} {
-      allow read: if true;
-      allow write: if request.auth != null && request.auth.token.admin == true;
+      allow write: if request.auth != null && request.auth.token.email in ["admin@hofe.radio", "hofemonroe@gmail.com"];
     }
 
     match /events/{eventId} {
       allow read: if true;
-      allow write: if request.auth != null && request.auth.token.admin == true;
-    }
-    
-    match /artistOfTheWeek/{docId} {
-      allow read: if true;
-      allow write: if request.auth != null && request.auth.token.admin == true;
+      allow write: if request.auth != null && request.auth.token.email in ["admin@hofe.radio", "hofemonroe@gmail.com"];
     }
 
-    // Profiles
-    match /profiles/{userId} {
+    match /artistOfTheWeek/{docId} {
       allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null && request.auth.token.email in ["admin@hofe.radio", "hofemonroe@gmail.com"];
     }
     
-    // User-specific subcollections (e.g., favorites)
-    match /users/{userId}/{collection}/{docId} {
-       allow read, write: if request.auth != null && request.auth.uid == userId;
+    match /playerState/{stationId} {
+        allow read: if true;
+        allow write: if request.auth != null && request.auth.token.email in ["admin@hofe.radio", "hofemonroe@gmail.com"];
+    }
+
+    // User-specific data
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+
+      // Favorites are a sub-collection of users
+      match /favorites/{songId} {
+        allow read, write, delete: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+    
+    // Profiles can be read by anyone, but only written to by the owner
+    match /profiles/{userId} {
+        allow read: if true;
+        allow write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Chat messages (example for future use, currently client-side)
+    match /chats/{stationId}/messages/{messageId} {
+        allow read: if true;
+        allow create: if request.auth != null;
     }
   }
 }
