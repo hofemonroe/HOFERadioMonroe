@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { Menu, UserCircle, LogOut, ShieldCheck, CalendarCog, Radio, Send, Award } from "lucide-react";
+import { Menu, UserCircle, LogOut, ShieldCheck, CalendarCog, Radio, Send, Award, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "./logo";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
@@ -114,7 +114,8 @@ const MobileNav = ({ user, handleLogout, isAdmin }: { user: User | null; handleL
             </SheetHeader>
             <div className="flex flex-col h-full">
                 <nav className="flex flex-col gap-4 text-lg font-medium mt-8 flex-1">
-                    <Link href="/" className="transition-colors hover:text-foreground">Home</Link>
+                    <Link href="/" className="transition-colors hover:text-foreground">Home (Monroe)</Link>
+                    <Link href="/atlanta" className="transition-colors hover:text-foreground">Atlanta</Link>
                     <Link href="/events" className="transition-colors hover:text-foreground">Events</Link>
                     <Link href="/clients" className="transition-colors hover:text-foreground">Submit Song</Link>
                     <Link href="/profile" className="transition-colors hover:text-foreground">My Profile</Link>
@@ -162,7 +163,8 @@ export default function Header() {
         <div className="flex-1 flex items-center">
             <DynamicLogo />
             <nav className="hidden md:flex items-center gap-4 text-sm font-medium text-muted-foreground ml-6">
-                <Link href="/" className="transition-colors hover:text-foreground text-primary">Home</Link>
+                <Link href="/" className="transition-colors hover:text-foreground text-primary">Home (Monroe)</Link>
+                <Link href="/atlanta" className="transition-colors hover:text-foreground">Atlanta</Link>
                 <Link href="/events" className="transition-colors hover:text-foreground">Events</Link>
                 <Link href="/clients" className="transition-colors hover:text-foreground">Submit Song</Link>
             </nav>
