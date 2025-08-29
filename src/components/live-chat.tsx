@@ -142,7 +142,7 @@ export default function LiveChat({ stationId }: { stationId: string }) {
             <ScrollArea>
                <TabsList className="flex flex-wrap h-auto justify-center">
                   {Object.entries(chatRooms).map(([key, room]) => (
-                      <TabsTrigger key={key} value={key}>{room.name}</TabsTrigger>
+                      <TabsTrigger key={key} value={key} className="underline data-[state=active]:no-underline">{room.name}</TabsTrigger>
                   ))}
               </TabsList>
             </ScrollArea>
