@@ -72,10 +72,9 @@ export async function advanceToNextSong(stationId: string): Promise<void> {
                 currentState = stateSnap.data() as LivePlayerState;
                 currentQueue = Array.isArray(currentState.upNextQueue) ? currentState.upNextQueue : [];
                 if(currentState.currentSongId) {
-                    // This needs to be a direct getDoc, not using a function that depends on another service call within the transaction.
-                    const songDoc = await getDoc(doc(db, 'songs', currentState.currentSongId));
-                    if (songDoc.exists()) {
-                        currentSongData = { id: songDoc.id, ...songDoc.data() } as SongMetadata;
+                    const songDocSnap = await transaction.get(doc(db, 'songs', currentState.currentSongId));
+                    if (songDocSnap.exists()) {
+                        currentSongData = { id: songDocSnap.id, ...songDocSnap.data() } as SongMetadata;
                     }
                 }
             } else {
@@ -102,15 +101,19 @@ export async function advanceToNextSong(stationId: string): Promise<void> {
             const newQueue = [...currentQueue];
             
             // Replenish the queue to maintain its size.
-            // Exclude last song, new song, and what's already in the queue.
+            // Build a comprehensive list of songs to exclude to prevent repeats.
             const replenishExcludeIds = [lastSongId, nextSongId, ...newQueue].filter(id => id) as string[];
+            
             while (newQueue.length < QUEUE_SIZE) {
+                // We don't exclude artists when replenishing the queue to avoid running out of songs.
                 const song = await getRandomSong(replenishExcludeIds);
                 if (song) {
                     newQueue.push(song.id);
-                    replenishExcludeIds.push(song.id); // Also exclude newly added songs from next random pick in same loop
+                    // Also exclude newly added songs from the next random pick in the same loop.
+                    replenishExcludeIds.push(song.id); 
                 } else {
-                    break; // No more songs to add
+                    console.warn(`[${stationId}] Could not find a new unique song to replenish the queue. The library might be too small.`);
+                    break; // No more unique songs to add
                 }
             }
 

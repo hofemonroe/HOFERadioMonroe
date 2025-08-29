@@ -127,85 +127,88 @@ export async function getSongs(): Promise<SongMetadata[]> {
 export async function getSongsByIds(songIds: string[]): Promise<SongMetadata[]> {
     if (!songIds || songIds.length === 0) return [];
     
-    const songRefs = songIds.map(id => doc(db, SONGS_COLLECTION, id));
-    const songSnaps = await Promise.all(songRefs.map(ref => getDoc(ref)));
+    // Firestore 'in' queries are limited to 30 items. Chunk the requests if necessary.
+    const chunks = [];
+    for (let i = 0; i < songIds.length; i += 30) {
+        chunks.push(songIds.slice(i, i + 30));
+    }
+
+    const songPromises = chunks.map(chunk => 
+        getDocs(query(collection(db, SONGS_COLLECTION), where(documentId(), 'in', chunk)))
+    );
     
-    return songSnaps
-        .map((snap, index) => {
-            if (snap.exists()) {
-                return { id: snap.id, ...snap.data() } as SongMetadata;
-            }
-            console.warn(`Song with ID ${songIds[index]} not found.`);
-            return null;
-        })
-        .filter((song): song is SongMetadata => song !== null);
+    const querySnapshots = await Promise.all(songPromises);
+    
+    const songsMap = new Map<string, SongMetadata>();
+    querySnapshots.forEach(snapshot => {
+        snapshot.docs.forEach(doc => {
+            songsMap.set(doc.id, { id: doc.id, ...doc.data() } as SongMetadata);
+        });
+    });
+    
+    // Return songs in the original order requested.
+    return songIds.map(id => songsMap.get(id)).filter((song): song is SongMetadata => !!song);
 }
 
 /**
  * Fetches a random song from the library, optionally excluding specific IDs and artists.
+ * This function attempts to find a song that meets the criteria.
  */
 export async function getRandomSong(
     excludeIds: string[] = [],
     excludeArtist?: string
 ): Promise<SongMetadata | null> {
     const songsColl = collection(db, SONGS_COLLECTION);
-    const totalSongsSnap = await getCountFromServer(songsColl);
+    const totalSongsSnap = await getCountFromServer(query(songsColl));
     const totalSongs = totalSongsSnap.data().count;
-
+    
     if (totalSongs === 0) return null;
-    if (totalSongs > 0 && totalSongs <= excludeIds.length) {
-        console.warn("All available songs are in the exclusion list. Cannot pick a new song.");
-        return null;
-    }
-
-    const randomId = doc(collection(db, '_')).id;
-
-    // Base query constraints
-    let queryConstraints = [
-        where(documentId(), ">=", randomId),
-        orderBy(documentId()),
-        limit(1)
-    ];
-
-    if (excludeIds.length > 0) {
-        queryConstraints.push(where(documentId(), 'not-in', excludeIds.slice(0, 10)));
-    }
-    if (excludeArtist) {
-        queryConstraints.push(where('artist', '!=', excludeArtist));
-    }
-
-    let q = query(songsColl, ...queryConstraints);
-    let querySnapshot = await getDocs(q);
-
-    // Fallback if the first query returns empty
-    if (querySnapshot.empty) {
-        // Remove the randomId constraint to search from the beginning
-        queryConstraints.shift(); 
-        q = query(songsColl, ...queryConstraints);
-        querySnapshot = await getDocs(q);
-    }
     
-    // If still empty (e.g., excludeArtist filtered everything), try again without artist exclusion
-    if (querySnapshot.empty && excludeArtist) {
-        const finalQueryConstraints = [
-            where(documentId(), ">=", randomId),
-            orderBy(documentId()),
-            limit(1)
-        ];
-         if (excludeIds.length > 0) {
-            finalQueryConstraints.push(where(documentId(), 'not-in', excludeIds.slice(0, 10)));
+    const maxAttempts = 10; // Try up to 10 times to find a suitable random song.
+    for (let i = 0; i < maxAttempts; i++) {
+        const randomId = doc(collection(db, '_')).id;
+
+        const constraints = [where(documentId(), '>=', randomId), limit(1)];
+        let q = query(songsColl, ...constraints);
+        let querySnapshot = await getDocs(q);
+
+        if (querySnapshot.empty) {
+            // If we're at the end, wrap around to the beginning
+            q = query(songsColl, where(documentId(), '<', randomId), limit(1));
+            querySnapshot = await getDocs(q);
         }
-        q = query(songsColl, ...finalQueryConstraints);
-        querySnapshot = await getDocs(q);
-    }
 
-    if (querySnapshot.empty) {
-        console.warn("No songs available to select from in the library matching criteria.");
-        return null;
+        if (!querySnapshot.empty) {
+            const docResult = querySnapshot.docs[0];
+            const song = { id: docResult.id, ...docResult.data() } as SongMetadata;
+
+            // Check if the found song is valid according to exclusion criteria
+            const isExcludedId = excludeIds.includes(song.id);
+            const isExcludedArtist = excludeArtist && song.artist === excludeArtist;
+
+            if (!isExcludedId && !isExcludedArtist) {
+                return song; // Found a valid song
+            }
+        }
     }
     
-    const docResult = querySnapshot.docs[0];
-    return { id: docResult.id, ...docResult.data() } as SongMetadata;
+    // Fallback: If random attempts fail, query for any song not in the exclude list.
+    // This is less random but ensures we return a song if possible.
+    console.warn("Random song attempts failed, performing a broader search.");
+    const fallbackQueryConstraints = [limit(1)];
+    if(excludeIds.length > 0) {
+        fallbackQueryConstraints.push(where(documentId(), 'not-in', excludeIds.slice(0, 30)));
+    }
+    const fallbackQuery = query(songsColl, ...fallbackQueryConstraints);
+    const fallbackSnapshot = await getDocs(fallbackQuery);
+
+    if (!fallbackSnapshot.empty) {
+        const docResult = fallbackSnapshot.docs[0];
+        return { id: docResult.id, ...docResult.data() } as SongMetadata;
+    }
+
+    console.warn("Could not find any song to select from the library that matches the criteria.");
+    return null;
 }
 
 
@@ -218,13 +221,25 @@ export async function deleteSong(song: SongMetadata): Promise<void> {
   await deleteDoc(doc(db, SONGS_COLLECTION, song.id));
 
   // 2. Delete the song file from Storage
-  const songRef = ref(storage, song.songPath);
-  await deleteObject(songRef);
+  try {
+    const songRef = ref(storage, song.songPath);
+    await deleteObject(songRef);
+  } catch (error: any) {
+    if (error.code !== 'storage/object-not-found') {
+        console.error(`Failed to delete song file at ${song.songPath}:`, error);
+    }
+  }
 
   // 3. Delete the artist image file from Storage, if it exists
   if (song.artistImagePath) {
-    const imageRef = ref(storage, song.artistImagePath);
-    await deleteObject(imageRef);
+    try {
+        const imageRef = ref(storage, song.artistImagePath);
+        await deleteObject(imageRef);
+    } catch (error: any) {
+        if (error.code !== 'storage/object-not-found') {
+            console.error(`Failed to delete artist image at ${song.artistImagePath}:`, error);
+        }
+    }
   }
 }
 

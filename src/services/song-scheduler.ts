@@ -5,6 +5,7 @@ import { Timestamp } from "firebase/firestore";
 
 const CHECK_INTERVAL = 1000; // Check every second
 const SCHEDULER_LATENCY_BUFFER = 2000; // 2 seconds buffer for scheduler latency
+const MAX_SONG_STALE_TIME = 10 * 60 * 1000; // 10 minutes, a fallback for songs with no duration
 
 /**
  * Manages the automated playback schedule for a single radio station.
@@ -15,6 +16,7 @@ export class SongScheduler {
     private timer: NodeJS.Timeout | null = null;
     private isRunning: boolean = false;
     private currentSongEndTime: number | null = null;
+    private songStartedAtTime: number | null = null;
     private isProcessing: boolean = false; // A lock to prevent concurrent ticks
 
     constructor(stationId: string) {
@@ -44,6 +46,7 @@ export class SongScheduler {
     private async advanceAndReset(reason: string) {
         console.log(`[${this.stationId}] Advancing to next song. Reason: ${reason}`);
         this.currentSongEndTime = null; 
+        this.songStartedAtTime = null;
         try {
             await advanceToNextSong(this.stationId);
         } catch(e) {
@@ -60,7 +63,10 @@ export class SongScheduler {
         try {
             // If we have a calculated end time, check if the song should be over.
             if (this.currentSongEndTime && Date.now() >= this.currentSongEndTime) {
-                await this.advanceAndReset("Song finished playing.");
+                await this.advanceAndReset("Song finished playing based on duration.");
+            // Fallback for stuck songs
+            } else if (this.songStartedAtTime && Date.now() - this.songStartedAtTime > MAX_SONG_STALE_TIME) {
+                await this.advanceAndReset("Song has been playing for over 10 minutes.");
             } else if (!this.currentSongEndTime) {
                 // If we don't have an end time, it's startup or a new song has just been set.
                 // We need to fetch the state and calculate the end time.
@@ -86,16 +92,16 @@ export class SongScheduler {
     
     private async processNewSongState(state: LivePlayerState): Promise<void> {
         if (!state.currentSongId) {
-            this.currentSongEndTime = null;
             await this.advanceAndReset("No current song ID in state.");
             return;
         }
 
         const songData = await getSongsByIds([state.currentSongId]);
         const currentSong = songData[0];
+        const startTime = state.startedAt.toMillis();
+        this.songStartedAtTime = startTime;
 
         if (currentSong?.duration && currentSong.duration > 0) {
-            const startTime = state.startedAt.toMillis();
             const durationMs = currentSong.duration * 1000;
             const endTime = startTime + durationMs - SCHEDULER_LATENCY_BUFFER;
             
@@ -107,7 +113,10 @@ export class SongScheduler {
                 console.log(`[${this.stationId}] Now playing: "${currentSong.title}". Scheduled to end at: ${new Date(this.currentSongEndTime).toLocaleTimeString()}`);
             }
         } else {
-             await this.advanceAndReset(`Song "${currentSong?.title}" (ID: ${state.currentSongId}) has no valid duration.`);
+             // If song has no duration, we still set a timeout to advance it eventually.
+             // The check for MAX_SONG_STALE_TIME in tick() will handle this.
+             this.currentSongEndTime = null; 
+             console.warn(`[${this.stationId}] Song "${currentSong?.title}" (ID: ${state.currentSongId}) has no valid duration. Will advance after timeout.`);
         }
     }
 }
