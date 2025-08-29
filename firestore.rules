@@ -3,42 +3,47 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // --- PUBLIC READ-ONLY DATA ---
-    // Anyone can read songs, events, artist data, and player state.
+    // PUBLIC COLLECTIONS
     match /songs/{songId} {
       allow read: if true;
-      allow write: if request.auth != null && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.isAdmin == true;
-      allow update: if request.auth != null; // Allow incrementing like/stream counts
-    }
-    match /events/{eventId} {
-      allow read: if true;
-      allow write: if request.auth != null && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.isAdmin == true;
-    }
-    match /artistOfTheWeek/{docId} {
-      allow read: if true;
-      allow write: if request.auth != null && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.isAdmin == true;
+      // Write access is limited to admins via the `upload` page's backend logic.
+      // Direct client writes are disabled.
+      allow write: if false; 
     }
     match /playerState/{stationId} {
       allow read: if true;
-      // Writes are handled by server-side logic (SongScheduler) which has admin privileges
-      allow write: if false; 
+      allow write: if false; // Only the backend scheduler can write.
     }
-     match /djDrops/{dropId} {
+     match /events/{eventId} {
       allow read: if true;
-      allow write: if request.auth != null && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.isAdmin == true;
+      allow write: if false; // Managed by backend.
+    }
+     match /artistOfTheWeek/current {
+       allow read: if true;
+       allow write: if false; // Managed by backend.
     }
 
-    // --- USER-SPECIFIC DATA ---
-    // Users can manage their own profile and favorites.
+    // USER-SPECIFIC COLLECTIONS
     match /users/{userId}/{document=**} {
-       allow read, write: if request.auth != null && request.auth.uid == userId;
+        // Users can only access their own data.
+        allow read, write, delete: if request.auth.uid == userId;
     }
-
-    // Profiles are public to read, but only the owner can write.
     match /profiles/{userId} {
       allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      // Users can only write to their own profile.
+      allow write: if request.auth.uid == userId;
+    }
+
+    // COMMANDS
+    match /stationCommands/{stationId}/commands/{commandId} {
+        // Allow any authenticated user to create a command.
+        // The backend scheduler is responsible for validating and acting on commands.
+        allow create: if request.auth != null;
+    }
+
+    // Ensure all other access is denied by default.
+    match /{path=**}/documents/{document} {
+      allow read, write: if false;
     }
   }
 }
