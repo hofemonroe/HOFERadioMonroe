@@ -116,12 +116,22 @@ export async function uploadSongWithArtistImage(
   await addDoc(collection(db, SONGS_COLLECTION), {
     ...metadata,
     duration,
-    url: songUrl,
+    url: songUrl, // Storing the initial URL, but client will fetch fresh ones
     songPath: songPath,
     artistImageUrl: artistImageUrl,
     artistImagePath: artistImagePath,
     fileName: songFile.name,
   });
+}
+
+/**
+ * Gets a fresh, usable download URL for a song from its storage path.
+ * @param songPath The path to the song in Firebase Storage.
+ * @returns A promise that resolves to the download URL.
+ */
+export async function getSongURL(songPath: string): Promise<string> {
+    const songRef = ref(storage, songPath);
+    return getDownloadURL(songRef);
 }
 
 

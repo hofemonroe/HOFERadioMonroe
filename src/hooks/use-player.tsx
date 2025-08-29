@@ -5,7 +5,7 @@ import React, { createContext, useContext, useEffect, useState, ReactNode, useRe
 import { PlayerState } from '@/services/player-state-service';
 import { onPlayerStateChange } from '@/services/player-state-service.client';
 import { useAuth } from './use-auth';
-import { isSongFavorite, toggleFavoriteSong, SongMetadata } from '@/services/music-service';
+import { isSongFavorite, toggleFavoriteSong, SongMetadata, getSongURL } from '@/services/music-service';
 import { skipSong as skipSongFlow } from '@/ai/flows/skip-song-flow';
 import { useToast } from './use-toast';
 
@@ -52,7 +52,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         if (audioRef.current.paused) {
             audioRef.current.play().catch(e => console.error("Play error:", e));
         } else {
-            audioRef.current.pause();
+            audio.current.pause();
         }
         hasInteracted.current = true;
     }, []);
@@ -127,7 +127,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
 
     useEffect(() => {
-        const unsubscribe = onPlayerStateChange(stationId, (newState) => {
+        const unsubscribe = onPlayerStateChange(stationId, async (newState) => {
             if (newState) {
                 const hasSongChanged = playerState?.currentSong?.id !== newState.currentSong?.id;
                 
@@ -135,10 +135,17 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
                 setUpNext(newState.playlist ? newState.playlist.slice(0, 3) : []);
                 
                 if (audioRef.current) {
-                    if (hasSongChanged) {
-                        console.log("Song changed, updating src");
-                        audioRef.current.src = newState.currentSong.url;
-                        audioRef.current.load(); // Important to load the new source
+                    if (hasSongChanged && newState.currentSong?.songPath) {
+                        try {
+                            console.log("Song changed, fetching new URL for path:", newState.currentSong.songPath);
+                            const freshUrl = await getSongURL(newState.currentSong.songPath);
+                            audioRef.current.src = freshUrl;
+                            audioRef.current.load();
+                        } catch (e) {
+                             console.error("Audio Element Error:", e);
+                             setError("The audio stream could not be loaded.");
+                             return; // Stop execution if URL fetch fails
+                        }
                     }
 
                     // Always try to sync time
