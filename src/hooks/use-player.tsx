@@ -7,6 +7,7 @@ import { isSongFavorite, SongMetadata, toggleFavoriteSong, incrementStreamCount,
 import { useToast } from './use-toast';
 import { LivePlayerState, onPlayerStateChange, getLivePlayerState, advanceToNextSong } from '@/services/player-state-service';
 import { Timestamp } from 'firebase/firestore';
+import { DjDrop, getDjDrops } from '@/services/dj-drop-service';
 
 interface PlayerContextType {
     stationId: string | null;
@@ -60,8 +61,29 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const isSeekingRef = useRef(false);
     const seekTimeoutRef = useRef<NodeJS.Timeout | null>(null);
     const liveStateRef = useRef<LivePlayerState | null>(null);
+    const djDropsRef = useRef<DjDrop[]>([]);
+    const djDropAudioRef = useRef<HTMLAudioElement | null>(null);
+    const songAfterDropRef = useRef<SongMetadata | null>(null);
 
     const currentSong = onDemandSong || liveCurrentSong;
+    
+    useEffect(() => {
+        // Fetch DJ drops once on mount
+        getDjDrops().then(drops => {
+            djDropsRef.current = drops;
+        }).catch(err => console.error("Failed to fetch DJ drops:", err));
+    }, []);
+
+    const playAudio = useCallback(async (audioEl: HTMLAudioElement, src: string) => {
+        audioEl.src = src;
+        audioEl.load();
+        try {
+            await audioEl.play();
+        } catch (e) {
+            console.warn("Autoplay was prevented.", e);
+            setIsPlaying(false);
+        }
+    }, []);
 
     const returnToLive = useCallback(() => {
         const audio = audioRef.current;
@@ -74,22 +96,38 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
         setOnDemandSong(null);
         audio.pause();
-        audio.src = liveCurrentSong.url;
-        audio.load();
         
         const liveState = liveStateRef.current;
+        let startTime = 0;
         if (liveState && liveState.startedAt) {
             const elapsed = (Date.now() - liveState.startedAt.toDate().getTime()) / 1000;
              if (liveCurrentSong.duration && elapsed < liveCurrentSong.duration) {
-                audio.currentTime = elapsed;
+                startTime = elapsed;
             }
         }
         
-        if(isPlaying) {
-          audio.play().catch(e => console.error("Return to live play error", e));
-        }
-    }, [liveCurrentSong, isPlaying]);
+        playAudio(audio, liveCurrentSong.url).then(() => {
+            if (startTime > 0) audio.currentTime = startTime;
+        });
 
+    }, [liveCurrentSong, playAudio]);
+
+    const playSongAfterDrop = useCallback(() => {
+        if (songAfterDropRef.current && audioRef.current) {
+            setLiveCurrentSong(songAfterDropRef.current);
+            playAudio(audioRef.current, songAfterDropRef.current.url);
+            songAfterDropRef.current = null;
+        }
+    }, [playAudio]);
+
+    useEffect(() => {
+        const dropAudio = new Audio();
+        dropAudio.addEventListener('ended', playSongAfterDrop);
+        djDropAudioRef.current = dropAudio;
+        return () => {
+            dropAudio.removeEventListener('ended', playSongAfterDrop);
+        }
+    }, [playSongAfterDrop]);
 
     const handleSongEnd = useCallback(() => {
         if (onDemandSong) {
@@ -97,10 +135,8 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             setProgress(100);
             returnToLive();
         }
-        // Live stream ending is handled by the scheduler, not the 'ended' event.
     }, [onDemandSong, returnToLive]);
 
-    // Effect to handle user interaction for autoplay
     useEffect(() => {
         const handleFirstInteraction = () => {
             interactionRef.current = true;
@@ -159,25 +195,22 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         
         setOnDemandSong(song);
         hasIncrementedStreamCount.current = false;
-        audioRef.current.src = song.url;
+        playAudio(audioRef.current, song.url);
         audioRef.current.currentTime = 0;
-        audioRef.current.load();
-        audioRef.current.play().catch(e => console.error("On-demand play error", e));
         toast({ title: "Now Playing", description: `${song.title} by ${song.artist}` });
     };
 
-    // Main player state synchronization logic for live stream
     useEffect(() => {
-        if (!stationId) {
+        if (!stationId || onDemandSong) {
             setIsLoading(false);
             if(audioRef.current && !onDemandSong) audioRef.current.pause();
-            setLiveCurrentSong(null);
-            setUpNextSongs([]);
-            setError(null);
+            if(!onDemandSong) {
+                setLiveCurrentSong(null);
+                setUpNextSongs([]);
+                setError(null);
+            }
             return;
         }
-        
-        if(onDemandSong) return;
 
         setIsLoading(true);
         setError(null);
@@ -201,16 +234,25 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
                 hasIncrementedStreamCount.current = false;
                 const songData = await getSongsByIds([newState.currentSongId]);
                 const newLiveSong = songData[0] || null;
-                setLiveCurrentSong(newLiveSong);
 
-                if (audioRef.current && newLiveSong && !onDemandSong) {
-                    audioRef.current.src = newLiveSong.url;
-                    audioRef.current.load();
-                    if (isPlaying || interactionRef.current && audioRef.current.paused) {
-                         audioRef.current.play().catch(e => {
-                            // Autoplay was likely prevented, update state accordingly
-                            setIsPlaying(false);
-                        });
+                if (newLiveSong) {
+                    const shouldPlayDrop = djDropsRef.current.length > 0 && Math.random() < 0.3; // 30% chance
+                    if (shouldPlayDrop) {
+                        const randomDrop = djDropsRef.current[Math.floor(Math.random() * djDropsRef.current.length)];
+                        songAfterDropRef.current = newLiveSong;
+                        setLiveCurrentSong(null); // Show loading/transition state
+                        
+                        if (audioRef.current) audioRef.current.pause();
+
+                        if (djDropAudioRef.current) {
+                            playAudio(djDropAudioRef.current, randomDrop.url);
+                        }
+
+                    } else {
+                       setLiveCurrentSong(newLiveSong);
+                       if (audioRef.current && !onDemandSong) {
+                           playAudio(audioRef.current, newLiveSong.url);
+                       }
                     }
                 } else if (!newLiveSong) {
                      setError(`Could not load current song. Waiting for next track...`);
@@ -248,7 +290,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         });
 
         return () => unsubscribe();
-    }, [stationId, onDemandSong, isPlaying]);
+    }, [stationId, onDemandSong, isPlaying, playAudio, liveCurrentSong]);
     
      const toggleMute = () => {
         if(audioRef.current) {
