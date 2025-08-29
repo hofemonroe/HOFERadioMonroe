@@ -1,49 +1,49 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    
+    // Helper function to check for admin
+    function isAdmin() {
+      return request.auth != null && (request.auth.token.email == "admin@hofe.radio" || request.auth.token.email == "hofemonroe@gmail.com");
+    }
 
     // Publicly readable collections
     match /songs/{songId} {
       allow read: if true;
-      allow write: if request.auth != null && request.auth.token.email in ["admin@hofe.radio", "hofemonroe@gmail.com"];
+      allow write: if isAdmin();
     }
 
+    match /playerState/{stationId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
     match /events/{eventId} {
       allow read: if true;
-      allow write: if request.auth != null && request.auth.token.email in ["admin@hofe.radio", "hofemonroe@gmail.com"];
+      allow write: if isAdmin();
     }
-
+    
     match /artistOfTheWeek/{docId} {
-      allow read: if true;
-      allow write: if request.auth != null && request.auth.token.email in ["admin@hofe.radio", "hofemonroe@gmail.com"];
-    }
-    
-    match /playerState/{stationId} {
         allow read: if true;
-        allow write: if request.auth != null && request.auth.token.email in ["admin@hofe.radio", "hofemonroe@gmail.com"];
+        allow write: if isAdmin();
     }
 
-    // User-specific data
-    match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-
-      // Favorites are a sub-collection of users
-      match /favorites/{songId} {
-        allow read, write, delete: if request.auth != null && request.auth.uid == userId;
-      }
-    }
-    
-    // Profiles can be read by anyone, but only written to by the owner
+    // Profiles are publicly readable, but only writable by the user or an admin
     match /profiles/{userId} {
-        allow read: if true;
-        allow write: if request.auth != null && request.auth.uid == userId;
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == userId;
     }
-    
-    // Chat messages (example for future use, currently client-side)
-    match /chats/{stationId}/messages/{messageId} {
-        allow read: if true;
-        allow create: if request.auth != null;
+
+    // Users can only manage their own subcollections (like favorites)
+    match /users/{userId}/{subcollection}/{docId} {
+      allow read, write, delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Default deny rule for any path not matched above
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
