@@ -13,7 +13,6 @@ import { Artist, getArtistOfTheWeek } from "@/services/artist-service";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger }from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import PwaInstallGuide from "@/components/pwa-install-guide";
-import { usePlayer } from "@/hooks/use-player";
 
 function extractYouTubeVideoId(url: string): string | null {
     if (!url) return null;
@@ -137,11 +136,6 @@ const ArtistOfTheWeek = () => {
 
 
 export default function Home() {
-  const { setStationId } = usePlayer();
-
-  useEffect(() => {
-    setStationId('monroe');
-  }, [setStationId]);
 
   return (
     <div className="flex flex-col min-h-screen bg-background font-sans antialiased">
