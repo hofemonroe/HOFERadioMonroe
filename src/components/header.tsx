@@ -68,7 +68,7 @@ export default function Header() {
                     <>
                         <Link href="/upload" className="transition-colors hover:text-foreground">Admin Upload</Link>
                         <Link href="/admin/events" className="transition-colors hover:text-foreground">Manage Events</Link>
-                        <Link href="/admin/athlete" className="transition-colors hover:text-foreground">Manage Athlete</Link>
+                        
                         <Link href="/admin/player" className="transition-colors hover:text-foreground">Player Control</Link>
                         <Link href="/admin/notifications" className="transition-colors hover:text-foreground">Notifications</Link>
                     </>
@@ -78,7 +78,7 @@ export default function Header() {
                 {user ? (
                     <div className="flex flex-col gap-2">
                          <DropdownMenuSeparator />
-                         <Link href="/profile" className="flex items-center gap-2 transition-colors hover:text-foreground"><UserCircle /> Profile</Link>
+                         
                          <button onClick={handleLogout} className="flex items-center gap-2 text-left transition-colors hover:text-foreground"><LogOut/> Logout</button>
                     </div>
                 ) : (
@@ -131,12 +131,7 @@ export default function Header() {
             </div>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem asChild>
-            <Link href="/profile">
-              <UserCircle className="mr-2 h-4 w-4" />
-              <span>Profile</span>
-            </Link>
-          </DropdownMenuItem>
+          
           {user.email === ADMIN_EMAIL && (
             <>
               <DropdownMenuItem asChild>
@@ -151,12 +146,7 @@ export default function Header() {
                     <span>Manage Events</span>
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/admin/athlete">
-                    <Award className="mr-2 h-4 w-4" />
-                    <span>Manage Athlete</span>
-                </Link>
-              </DropdownMenuItem>
+              
                <DropdownMenuItem asChild>
                 <Link href="/admin/player">
                     <Radio className="mr-2 h-4 w-4" />

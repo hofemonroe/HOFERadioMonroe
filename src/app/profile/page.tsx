@@ -282,7 +282,7 @@ export default function ProfilePage() {
                               <Table>
                                   <TableHeader>
                                       <TableRow>
-                                          <TableHead></TableHead>
+                                          
                                           <TableHead>Title</TableHead>
                                           <TableHead>Artist</TableHead>
                                       </TableRow>
@@ -290,11 +290,7 @@ export default function ProfilePage() {
                                   <TableBody>
                                       {favoriteSongs.map((song) => (
                                           <TableRow key={song.id} className="group">
-                                              <TableCell>
-                                                <Button size="icon" variant="ghost" onClick={() => player.playSongNow(song)} className="opacity-0 group-hover:opacity-100">
-                                                  <Play className="h-4 w-4" />
-                                                </Button>
-                                              </TableCell>
+                                              
                                               <TableCell className="font-medium">{song.title}</TableCell>
                                               <TableCell>{song.artist}</TableCell>
                                           </TableRow>
