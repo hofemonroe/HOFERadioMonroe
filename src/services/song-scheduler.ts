@@ -135,7 +135,7 @@ export class SongScheduler {
     const durationMs = (song.duration || 180) * 1000; 
     const elapsedMs = Date.now() - this.state.songStartedAt;
 
-    if (elapsedMs >= durationMs - 1500) { // Check 1.5 seconds before theoretical end
+    if (elapsedMs >= durationMs) {
       this.advanceToNextSong();
     }
   }
