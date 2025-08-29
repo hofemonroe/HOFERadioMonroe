@@ -1,49 +1,47 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Helper function to check for admin
-    function isAdmin() {
-      return request.auth != null && (request.auth.token.email == "admin@hofe.radio" || request.auth.token.email == "hofemonroe@gmail.com");
+    // Default deny all reads and writes
+    match /{document=**} {
+      allow read, write: if false;
     }
 
-    // Publicly readable collections
+    // Songs can be read by anyone, but only created, updated, or deleted by admins
     match /songs/{songId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if request.auth != null && request.auth.token.email in ["admin@hofe.radio", "hofemonroe@gmail.com"];
     }
 
+    // Player state can be read by anyone, but only written by a server process (admin)
     match /playerState/{stationId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if request.auth != null && request.auth.token.email in ["admin@hofe.radio", "hofemonroe@gmail.com"];
     }
     
-    match /events/{eventId} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-    
-    match /artistOfTheWeek/{docId} {
-        allow read: if true;
-        allow write: if isAdmin();
-    }
-
-    // Profiles are publicly readable, but only writable by the user or an admin
+    // User profiles can be read by anyone.
+    // A user can only create, update, or delete their own profile document.
     match /profiles/{userId} {
       allow read: if true;
       allow write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Users can only manage their own subcollections (like favorites)
-    match /users/{userId}/{subcollection}/{docId} {
-      allow read, write, delete: if request.auth != null && request.auth.uid == userId;
+    // Users can only manage their own favorite songs list.
+    match /users/{userId}/{document=**} {
+       allow read, write, delete: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Default deny rule for any path not matched above
-    match /{document=**} {
-      allow read, write: if false;
+    // Artist of the Week can be read by anyone, but only written by admins.
+    match /artistOfTheWeek/{docId} {
+        allow read: if true;
+        allow write: if request.auth != null && request.auth.token.email in ["admin@hofe.radio", "hofemonroe@gmail.com"];
+    }
+    
+    // Events can be read by anyone, but only written by admins.
+    match /events/{eventId} {
+        allow read: if true;
+        allow write: if request.auth != null && request.auth.token.email in ["admin@hofe-radio", "hofemonroe@gmail.com"];
     }
   }
 }
