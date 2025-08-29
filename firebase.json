@@ -4,7 +4,6 @@
     "rules": "firestore.rules"
   },
   "storage": {
-    "rules": "storage.rules",
-    "cors": "cors.json"
+    "rules": "storage.rules"
   }
 }
