@@ -38,9 +38,8 @@ export class SongScheduler {
   private state: Omit<PlayerState, 'playlist'> | null = null;
   private playlist: SongMetadata[] = [];
   private allSongs: SongMetadata[] = [];
-  private history: string[] = []; // Keep track of recently played song IDs
-  private timer: NodeJS.Timeout | null = null;
   private nextSongIndex = 0;
+  private timer: NodeJS.Timeout | null = null;
   private commandListenerUnsubscribe: Unsubscribe | null = null;
   private isStarted = false;
 
@@ -90,14 +89,12 @@ export class SongScheduler {
   }
 
   /**
-   * Skips the current song and shuffles the remaining playlist.
+   * Skips the current song and plays the next one in the playlist.
    */
   public skipSong() {
     console.log(`[${this.stationId}] Executing skip song command.`);
-    // Randomize the current playlist
-    this.playlist = shuffle(this.playlist);
-    console.log(`[${this.stationId}] Playlist shuffled due to skip.`);
-    // Immediately advance to the next song
+    // Immediately advance to the next song without shuffling.
+    // The playlist will maintain its order.
     this.advanceToNextSong();
   }
   
@@ -105,7 +102,7 @@ export class SongScheduler {
       if (!this.state) return null;
       return {
           ...this.state,
-          playlist: this.playlist
+          playlist: this.playlist.slice(0, 3) // Return only the next 3 songs for the UI
       };
   }
 
@@ -118,7 +115,6 @@ export class SongScheduler {
     const commandsRef = collection(db, 'stationCommands', this.stationId, 'commands');
     
     // Listen to all new documents added to the collection.
-    // The previous query with a timestamp was unreliable.
     const q = query(commandsRef);
 
     this.commandListenerUnsubscribe = onSnapshot(q, (snapshot) => {
@@ -141,9 +137,9 @@ export class SongScheduler {
   private async loadAllSongs() {
     try {
         this.allSongs = await getAvailableSongs();
-        // Sort songs by title to ensure a consistent initial order
-        this.allSongs.sort((a, b) => a.title.localeCompare(b.title));
-        console.log(`[${this.stationId}] Loaded and sorted ${this.allSongs.length} songs into memory.`);
+        // Shuffle the master list of songs ONCE on startup for variety.
+        this.allSongs = shuffle(this.allSongs);
+        console.log(`[${this.stationId}] Loaded and shuffled ${this.allSongs.length} songs into memory.`);
     } catch(error) {
         console.error(`[${this.stationId}] FATAL: Could not load songs from database.`, error);
         this.allSongs = [];
@@ -223,11 +219,12 @@ export class SongScheduler {
   private broadcastState() {
     if (!this.state) {
         console.warn(`[${this.stationId}] Cannot broadcast state, no current state available. Station likely offline.`);
+        updatePlayerState(this.stationId, null); // Explicitly set to null for offline status
         return;
     }
     const fullState: PlayerState = {
         ...this.state,
-        playlist: this.playlist,
+        playlist: this.playlist.slice(0, 3), // Only send the next 3 songs
     };
     updatePlayerState(this.stationId, fullState);
   }

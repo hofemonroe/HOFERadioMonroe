@@ -16,11 +16,11 @@ export interface PlayerState {
 /**
  * Updates the player state for a given station.
  * @param stationId The ID of the station to update.
- * @param newState The new state to set.
+ * @param newState The new state to set, or null if the station is offline.
  */
 export async function updatePlayerState(
   stationId: string,
-  newState: PlayerState
+  newState: PlayerState | null
 ): Promise<void> {
   const docRef = doc(db, PLAYER_STATE_COLLECTION, stationId);
   await setDoc(docRef, newState);
