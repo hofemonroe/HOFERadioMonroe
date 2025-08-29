@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { usePlayer } from "@/hooks/use-player";
 import { Separator } from "./ui/separator";
+import { Button } from "./ui/button";
 
 
 export default function LivePlayer() {
@@ -18,6 +19,9 @@ export default function LivePlayer() {
     isPlaying,
     stationId,
     upNextQueue,
+    isCurrentSongLiked,
+    toggleLike,
+    isLikeActionPending
   } = usePlayer();
 
   const renderPlayerContent = () => {
@@ -64,10 +68,10 @@ export default function LivePlayer() {
                       <Play className="w-4 h-4"/>
                       <span className="text-sm font-medium">{currentSong.streamCount || 0}</span>
                     </div>
-                     <div className="flex items-center gap-1.5">
-                      <Heart className="w-4 h-4"/>
+                     <Button variant="ghost" size="sm" className="flex items-center gap-1.5" onClick={toggleLike} disabled={isLikeActionPending}>
+                      <Heart className={cn("w-4 h-4", isCurrentSongLiked && "text-red-500 fill-current")} />
                       <span className="text-sm font-medium">{currentSong.likeCount || 0}</span>
-                    </div>
+                    </Button>
                 </div>
             </div>
         </div>

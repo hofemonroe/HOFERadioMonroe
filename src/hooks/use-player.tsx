@@ -2,9 +2,12 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, ReactNode, useRef, useCallback } from 'react';
-import { SongMetadata, getSongsByIds } from '@/services/music-service';
+import { SongMetadata, getSongsByIds, isSongFavorite, toggleFavoriteSong } from '@/services/music-service';
 import { LivePlayerState, onPlayerStateChange } from '@/services/player-state-service';
 import { Timestamp } from 'firebase/firestore';
+import { useAuth } from './use-auth';
+import { useToast } from './use-toast';
+import { useRouter } from 'next/navigation';
 
 interface PlayerContextType {
     stationId: string | null;
@@ -17,6 +20,9 @@ interface PlayerContextType {
     audioRef: React.RefObject<HTMLAudioElement>;
     isMuted: boolean;
     upNextQueue: SongMetadata[];
+    isCurrentSongLiked: boolean;
+    toggleLike: () => void;
+    isLikeActionPending: boolean;
 }
 
 const PlayerContext = createContext<PlayerContextType | undefined>(undefined);
@@ -32,6 +38,13 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const [progress, setProgress] = useState(0);
     const [isMuted, setIsMuted] = useState(false);
     
+    const [isCurrentSongLiked, setIsCurrentSongLiked] = useState(false);
+    const [isLikeActionPending, setIsLikeActionPending] = useState(false);
+    
+    const { user } = useAuth();
+    const { toast } = useToast();
+    const router = useRouter();
+
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const songStartedAtRef = useRef<Timestamp | null>(null);
     const interactionRef = useRef(false);
@@ -52,7 +65,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             if (!interactionRef.current) {
                 console.log("User interaction detected. Enabling audio.");
                 interactionRef.current = true;
-                // Unmute if muted by browser
                 if (audioRef.current) audioRef.current.muted = false;
                 playAudio();
             }
@@ -71,6 +83,53 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             window.removeEventListener('touchstart', handleFirstInteraction, true);
         }
     }, [playAudio]);
+
+    // Check favorite status when song or user changes
+    useEffect(() => {
+        const checkFavorite = async () => {
+            if (user && currentSong) {
+                setIsLikeActionPending(true);
+                const isFav = await isSongFavorite(user.uid, currentSong.id);
+                setIsCurrentSongLiked(isFav);
+                setIsLikeActionPending(false);
+            } else {
+                setIsCurrentSongLiked(false);
+            }
+        };
+        checkFavorite();
+    }, [currentSong, user]);
+
+
+    const toggleLike = async () => {
+        if (!user) {
+            toast({
+                title: "Login to Like Songs",
+                description: "You need an account to save your favorite music.",
+                variant: 'destructive',
+            });
+            router.push('/login');
+            return;
+        }
+        if (!currentSong || isLikeActionPending) return;
+
+        setIsLikeActionPending(true);
+        try {
+            const nowLiked = !isCurrentSongLiked;
+            setIsCurrentSongLiked(nowLiked);
+            setCurrentSong(prev => prev ? ({ ...prev, likeCount: (prev.likeCount || 0) + (nowLiked ? 1 : -1) }) : null);
+
+            await toggleFavoriteSong(user.uid, currentSong.id);
+        } catch (error) {
+            console.error("Failed to toggle like:", error);
+            // Revert UI on error
+            setIsCurrentSongLiked(prev => !prev);
+             setCurrentSong(prev => prev ? ({ ...prev, likeCount: (prev.likeCount || 0) + (isCurrentSongLiked ? -1 : 1) }) : null);
+            toast({ variant: 'destructive', title: "Error", description: "Could not update your likes." });
+        } finally {
+            setIsLikeActionPending(false);
+        }
+    };
+
 
     // Effect for subscribing to live player state changes
     useEffect(() => {
@@ -104,7 +163,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             setCurrentSong(newState.currentSong);
             songStartedAtRef.current = newState.startedAt;
 
-            // Fetch full metadata for the up next queue
             if (newState.upNextQueue && newState.upNextQueue.length > 0) {
                 const songs = await getSongsByIds(newState.upNextQueue);
                 setUpNextQueue(songs);
@@ -114,6 +172,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             
             if (isNewSong && audioRef.current) {
                 audioRef.current.src = newState.currentSong.url;
+                setProgress(0);
                 if (interactionRef.current) {
                     playAudio();
                 }
@@ -131,24 +190,24 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         );
         
         return () => unsubscribe();
-    }, [stationId, currentSong?.id, playAudio]); // Depend on stationId, song ID, and playAudio
+    }, [stationId, currentSong?.id, playAudio]);
     
 
     const handleTimeUpdate = () => {
         const audioElement = audioRef.current;
-        if (!audioElement || !audioElement.src || !currentSong) return;
+        if (!audioElement || !audioElement.src || !currentSong || !audioElement.duration) return;
         
         let currentTime = audioElement.currentTime;
         let duration = audioElement.duration;
         
-        // Sync with server time
+        // Sync with server time if needed
         if (songStartedAtRef.current) {
             const serverStartTime = songStartedAtRef.current.toDate().getTime();
             const now = Date.now();
             const elapsed = (now - serverStartTime) / 1000;
             
             // If client is off by more than 2.5s, resync
-            if (duration && Math.abs(elapsed - currentTime) > 2.5 && elapsed < duration) {
+            if (Math.abs(elapsed - currentTime) > 2.5 && elapsed < duration) {
                 audioElement.currentTime = elapsed;
                 currentTime = elapsed;
             }
@@ -178,6 +237,9 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             audioRef,
             isMuted,
             upNextQueue,
+            isCurrentSongLiked,
+            toggleLike,
+            isLikeActionPending
         }}>
             {children}
             <audio 
