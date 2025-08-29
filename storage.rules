@@ -3,11 +3,10 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // Default open rule: allows all reads and writes.
-    // This is for development purposes to get the app working
-    // and should be secured before production.
+    // Allow authenticated users to read/write all files.
+    // This is not secure for production but will unblock development.
     match /{allPaths=**} {
-      allow read, write: if true;
+      allow read, write: if request.auth != null;
     }
   }
 }
