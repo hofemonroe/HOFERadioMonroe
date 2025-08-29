@@ -1,0 +1,6 @@
+
+Here’s the simple explanation:
+
+1.  **I Create a Plan:** When you ask me to make a change, I don't just write the code. I create a formal "plan" of all the file modifications required to fulfill your request.
+2.  **The Plan is the XML:** That plan is the <changes>...</changes>
+    
