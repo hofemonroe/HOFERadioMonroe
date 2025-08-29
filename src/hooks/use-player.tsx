@@ -77,12 +77,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
 
     useEffect(() => {
-        // Set the audio source once and for all
-        if (audioRef.current && !audioRef.current.src) {
-            audioRef.current.src = `/api/stream?stationId=${stationId}`;
-            audioRef.current.load();
-        }
-
         const unsubscribe = onPlayerStateChange(stationId, async (newState) => {
             if (newState) {
                 const hasSongChanged = playerState?.currentSong?.id !== newState.currentSong?.id;
@@ -92,16 +86,16 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
                 
                 if (hasSongChanged && audioRef.current) {
                     console.log(`[Player] Song changed to: ${newState.currentSong.title}. Reloading stream.`);
-                    // Reload the stream to get the new song
+                    // Resetting the src forces the browser to make a new request to the stream endpoint
+                    audioRef.current.src = `/api/stream?stationId=${stationId}&t=${Date.now()}`;
                     audioRef.current.load();
                 }
 
-                if (audioRef.current && newState.isPlaying && hasInteracted.current) {
-                    if (audioRef.current.paused) {
-                        console.log("State is playing and user has interacted, attempting to play.");
+                if (audioRef.current && isPlaying) {
+                     if (audioRef.current.paused) {
                         audioRef.current.play().catch(e => console.warn("Autoplay was prevented:", e));
                     }
-                } else if (audioRef.current && !newState.isPlaying) {
+                } else if (audioRef.current && !isPlaying) {
                     audioRef.current.pause();
                 }
 
@@ -117,7 +111,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         });
 
         return () => unsubscribe();
-    }, [stationId, playerState?.currentSong?.id]); // Re-run if stationId changes.
+    }, [stationId, playerState?.currentSong?.id, isPlaying]);
 
     // Fetch favorite status
     useEffect(() => {
@@ -127,6 +121,14 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             setIsLiked(false);
         }
     }, [nowPlaying?.id, user]);
+    
+    // Set initial audio source
+    useEffect(() => {
+        if (audioRef.current && !audioRef.current.src) {
+             audioRef.current.src = `/api/stream?stationId=${stationId}`;
+        }
+    }, [stationId]);
+
 
     const toggleLike = useCallback(async () => {
         if (!user) {
@@ -155,26 +157,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         });
     };
     
-    // One-time interaction handler
-    const handleInteraction = useCallback(() => {
-        if (hasInteracted.current) return;
-        hasInteracted.current = true;
-        console.log("User has interacted with the page.");
-        if (audioRef.current && audioRef.current.paused && isPlaying) {
-             audioRef.current.play().catch(e => console.warn("Autoplay was prevented on interaction:", e));
-        }
-    }, [isPlaying]);
-
-    useEffect(() => {
-        window.addEventListener('click', handleInteraction, { once: true });
-        window.addEventListener('keydown', handleInteraction, { once: true });
-        window.addEventListener('touchstart', handleInteraction, { once: true });
-        return () => {
-            window.removeEventListener('click', handleInteraction);
-            window.removeEventListener('keydown', handleInteraction);
-            window.removeEventListener('touchstart', handleInteraction);
-        }
-    }, [handleInteraction]);
 
     return (
         <PlayerContext.Provider value={{ 
@@ -204,6 +186,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
               }}
               crossOrigin="anonymous"
               preload="auto"
+              autoPlay
             />
         </PlayerContext.Provider>
     );
