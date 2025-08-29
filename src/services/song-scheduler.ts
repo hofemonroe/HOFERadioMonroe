@@ -3,7 +3,7 @@ import { getAvailableSongs } from './music-service.server';
 import { SongMetadata, incrementStreamCount } from './music-service';
 import { PlayerState, updatePlayerState } from './player-state-service';
 import { db } from '@/lib/firebase';
-import { collection, onSnapshot, query, where, Timestamp, Unsubscribe } from 'firebase/firestore';
+import { collection, onSnapshot, query, Unsubscribe } from 'firebase/firestore';
 
 
 const PLAYLIST_PRELOAD_SIZE = 10;
@@ -109,7 +109,9 @@ export class SongScheduler {
     }
     const commandsRef = collection(db, 'stationCommands', this.stationId, 'commands');
     
-    const q = query(commandsRef, where("createdAt", ">", Timestamp.now()));
+    // Listen to all new documents added to the collection.
+    // The previous query with a timestamp was unreliable.
+    const q = query(commandsRef);
 
     this.commandListenerUnsubscribe = onSnapshot(q, (snapshot) => {
         snapshot.docChanges().forEach((change) => {
