@@ -1,7 +1,9 @@
 
 import { db } from '@/lib/firebase';
 import { doc, onSnapshot, getDoc, setDoc, Timestamp, runTransaction, Transaction } from "firebase/firestore";
-import { SongMetadata, getRandomSong, getSongsByIds } from './music-service';
+import { SongMetadata, getSongsByIds } from './music-service';
+import { getRandomSong } from './music-service.server';
+
 
 const PLAYER_STATE_COLLECTION = 'playerState';
 const QUEUE_SIZE = 3;
