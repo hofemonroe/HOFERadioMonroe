@@ -41,8 +41,8 @@ export class SongScheduler {
         console.log(`[${this.stationId}] Scheduler stopped.`);
     }
     
-    private async advanceAndReset() {
-        console.log(`[${this.stationId}] Advancing to next song.`);
+    private async advanceAndReset(reason: string) {
+        console.log(`[${this.stationId}] Advancing to next song. Reason: ${reason}`);
         this.currentSongEndTime = null; 
         try {
             await advanceToNextSong(this.stationId);
@@ -60,7 +60,7 @@ export class SongScheduler {
         try {
             // If we have a calculated end time, check if the song should be over.
             if (this.currentSongEndTime && Date.now() >= this.currentSongEndTime) {
-                await this.advanceAndReset();
+                await this.advanceAndReset("Song finished playing.");
             } else if (!this.currentSongEndTime) {
                 // If we don't have an end time, it's startup or a new song has just been set.
                 // We need to fetch the state and calculate the end time.
@@ -70,13 +70,12 @@ export class SongScheduler {
                     await this.processNewSongState(state);
                 } else {
                     // The station is offline or uninitialized. Start it up.
-                    console.log(`[${this.stationId}] Station is offline or uninitialized. Advancing to start playlist.`);
-                    await this.advanceAndReset();
+                    await this.advanceAndReset("Station is offline or uninitialized.");
                 }
             }
         } catch (error) {
             console.error(`[${this.stationId}] Error in scheduler tick. Advancing to recover.`, error);
-            await this.advanceAndReset();
+            await this.advanceAndReset("Error in scheduler tick.");
         } finally {
             this.isProcessing = false;
             if (this.isRunning) {
@@ -88,6 +87,7 @@ export class SongScheduler {
     private async processNewSongState(state: LivePlayerState): Promise<void> {
         if (!state.currentSongId) {
             this.currentSongEndTime = null;
+            await this.advanceAndReset("No current song ID in state.");
             return;
         }
 
@@ -101,15 +101,13 @@ export class SongScheduler {
             
             // If the calculated end time is in the past, the station is stale. Advance it.
             if (Date.now() >= endTime) {
-                console.warn(`[${this.stationId}] Stale song detected ("${currentSong.title}"). Advancing immediately.`);
-                await this.advanceAndReset();
+                await this.advanceAndReset(`Stale song detected: "${currentSong.title}".`);
             } else {
                 this.currentSongEndTime = endTime;
                 console.log(`[${this.stationId}] Now playing: "${currentSong.title}". Scheduled to end at: ${new Date(this.currentSongEndTime).toLocaleTimeString()}`);
             }
         } else {
-            console.warn(`[${this.stationId}] Song "${currentSong?.title}" (ID: ${state.currentSongId}) has no valid duration. Advancing immediately.`);
-            await this.advanceAndReset();
+             await this.advanceAndReset(`Song "${currentSong?.title}" (ID: ${state.currentSongId}) has no valid duration.`);
         }
     }
 }

@@ -1,3 +1,4 @@
+
 import { db } from '@/lib/firebase';
 import { doc, onSnapshot, getDoc, setDoc, Timestamp, runTransaction, Transaction } from "firebase/firestore";
 import { SongMetadata, getRandomSong, getSongsByIds } from './music-service';
@@ -71,8 +72,11 @@ export async function advanceToNextSong(stationId: string): Promise<void> {
                 currentState = stateSnap.data() as LivePlayerState;
                 currentQueue = Array.isArray(currentState.upNextQueue) ? currentState.upNextQueue : [];
                 if(currentState.currentSongId) {
-                    const songDocs = await getSongsByIds([currentState.currentSongId]);
-                    currentSongData = songDocs[0] || null;
+                    // This needs to be a direct getDoc, not using a function that depends on another service call within the transaction.
+                    const songDoc = await transaction.get(doc(db, 'songs', currentState.currentSongId));
+                    if (songDoc.exists()) {
+                        currentSongData = { id: songDoc.id, ...songDoc.data() } as SongMetadata;
+                    }
                 }
             } else {
                 // If no state exists, create a fresh one.
