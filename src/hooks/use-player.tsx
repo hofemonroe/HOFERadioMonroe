@@ -13,6 +13,7 @@ interface PlayerContextType {
     error: string | null;
     isPlaying: boolean;
     isMuted: boolean;
+    nowPlaying: SongMetadata | null;
     toggleMute: () => void;
     togglePlay: () => void;
     audioRef: React.RefObject<HTMLAudioElement>;
@@ -36,6 +37,8 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
     const audioRef = useRef<HTMLAudioElement>(null);
     const stationId = 'monroe'; // Hardcoded for now
+    
+    const nowPlaying = playerState?.currentSong ?? null;
     
     const togglePlay = useCallback(() => {
         if (!audioRef.current) return;
@@ -70,12 +73,12 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
     // Fetch favorite status
     useEffect(() => {
-        if (playerState?.currentSong?.id && user) {
-            isSongFavorite(user.uid, playerState.currentSong.id).then(setIsLiked);
+        if (nowPlaying?.id && user) {
+            isSongFavorite(user.uid, nowPlaying.id).then(setIsLiked);
         } else {
             setIsLiked(false);
         }
-    }, [playerState?.currentSong?.id, user]);
+    }, [nowPlaying?.id, user]);
 
     const toggleLike = useCallback(async () => {
         if (!user) {
@@ -83,15 +86,15 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             console.log("User must be logged in to like songs.");
             return;
         }
-        if (!playerState?.currentSong?.id) return;
+        if (!nowPlaying?.id) return;
 
         try {
-            const newLikedState = await toggleFavoriteSong(user.uid, playerState.currentSong.id);
+            const newLikedState = await toggleFavoriteSong(user.uid, nowPlaying.id);
             setIsLiked(newLikedState);
         } catch (error) {
             console.error("Failed to toggle like:", error);
         }
-    }, [user, playerState?.currentSong?.id]);
+    }, [user, nowPlaying?.id]);
 
 
     useEffect(() => {
@@ -157,6 +160,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             error,
             isPlaying,
             isMuted,
+            nowPlaying,
             toggleMute,
             togglePlay,
             audioRef,

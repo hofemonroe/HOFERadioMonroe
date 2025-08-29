@@ -16,16 +16,15 @@ import { SongMetadata } from "@/services/music-service";
 const PlayerContent = () => {
     const { user } = useAuth();
     const { 
-        playerState,
         isLoading,
         error,
         isPlaying,
         isLiked,
         toggleLike,
         togglePlay,
+        nowPlaying,
     } = usePlayer();
 
-    const nowPlaying = playerState?.currentSong;
     
     if (isLoading) {
       return <div className="flex flex-col items-center justify-center h-full min-h-[300px]"><Loader2 className="w-8 h-8 animate-spin" /> <p className="mt-2 text-muted-foreground">Connecting to Live Stream...</p></div>;
@@ -119,11 +118,11 @@ export default function LivePlayer() {
   const { 
     isLoading,
     error,
-    playerState,
+    nowPlaying,
     upNext,
   } = usePlayer();
 
-  const showUpNext = !isLoading && !error && playerState?.currentSong && upNext.length > 0;
+  const showUpNext = !isLoading && !error && nowPlaying && upNext.length > 0;
 
   return (
     <Card className="w-full overflow-hidden border-2 border-primary/20 shadow-lg shadow-primary/10">

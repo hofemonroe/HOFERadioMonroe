@@ -25,7 +25,7 @@ export default function MiniPlayer() {
                 {/* Song Info */}
                 <div className="flex items-center gap-3 flex-1 min-w-0">
                     <Image
-                        src={nowPlaying.artwork || `https://picsum.photos/seed/${nowPlaying.title}/50/50`}
+                        src={nowPlaying.artistImageUrl || `https://picsum.photos/seed/${nowPlaying.title}/50/50`}
                         alt={nowPlaying.artist || 'album art'}
                         width={48}
                         height={48}
