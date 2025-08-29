@@ -3,10 +3,42 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // Allow authenticated users to read/write all files.
-    // This is not secure for production but will unblock development.
+    
+    // Default deny all access
     match /{allPaths=**} {
-      allow read, write: if request.auth != null;
+      allow read, write: if false;
+    }
+
+    // Allow public read for images
+    match /artist-images/{allPaths=**} {
+      allow get: if true;
+    }
+    match /event-images/{allPaths=**} {
+      allow get: if true;
+    }
+     match /avatars/{allPaths=**} {
+      allow get: if true;
+    }
+
+    // Allow writes for authorized users
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email.matches(".*@hofe\\.radio$|hofemonroe@gmail.com");
+    }
+
+    match /songs/{allPaths=**} {
+        allow write: if isAdmin();
+    }
+    
+    match /event-images/{allPaths=**} {
+        allow write: if isAdmin();
+    }
+
+    match /artist-images/{allPaths=**} {
+        allow write: if isAdmin();
+    }
+
+    match /avatars/{userId}/{allPaths=**} {
+        allow write: if request.auth != null && request.auth.uid == userId;
     }
   }
 }
