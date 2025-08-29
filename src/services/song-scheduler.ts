@@ -7,16 +7,16 @@ const CHECK_INTERVAL = 1000; // Check every second
 const MAX_SONG_STALE_TIME = 10 * 60 * 1000; // 10 minutes, a fallback for songs with no duration
 
 /**
- * A robust shuffling algorithm.
+ * A robust shuffling algorithm (Fisher-Yates).
  */
 function shuffle<T>(array: T[]): T[] {
-    let currentIndex = array.length,  randomIndex;
+    let currentIndex = array.length;
     const newArray = [...array]; // Create a copy
 
     // While there remain elements to shuffle.
     while (currentIndex !== 0) {
         // Pick a remaining element.
-        randomIndex = Math.floor(Math.random() * currentIndex);
+        const randomIndex = Math.floor(Math.random() * currentIndex);
         currentIndex--;
 
         // And swap it with the current element.
@@ -47,31 +47,24 @@ export class SongScheduler {
         console.log(`[${this.stationId}] Scheduler initialized.`);
     }
 
-    private async refreshSongLibrary(): Promise<boolean> {
-        console.log(`[${this.stationId}] Refreshing song library...`);
+    private async refreshAndShuffleLibrary(): Promise<boolean> {
+        console.log(`[${this.stationId}] Refreshing and shuffling song library...`);
         try {
             this.songLibrary = await getAvailableSongs();
             if (this.songLibrary.length === 0) {
-                console.warn(`[${this.stationId}] Library is empty after refresh.`);
+                console.warn(`[${this.stationId}] Library is empty. Cannot create playlist.`);
+                this.shuffledPlaylist = [];
                 return false;
             }
-            console.log(`[${this.stationId}] Library refreshed with ${this.songLibrary.length} songs.`);
+            this.shuffledPlaylist = shuffle(this.songLibrary);
+            this.currentPlaylistIndex = 0;
+            console.log(`[${this.stationId}] Library refreshed with ${this.shuffledPlaylist.length} songs.`);
             return true;
         } catch (error) {
              console.error(`[${this.stationId}] CRITICAL: Failed to refresh song library.`, error);
+             this.shuffledPlaylist = [];
              return false;
         }
-    }
-
-    private async initializePlaylist(): Promise<boolean> {
-        console.log(`[${this.stationId}] Initializing playlist...`);
-        const success = await this.refreshSongLibrary();
-        if(success) {
-            this.shuffledPlaylist = shuffle(this.songLibrary);
-            this.currentPlaylistIndex = 0;
-            console.log(`[${this.stationId}] Playlist initialized with ${this.shuffledPlaylist.length} songs.`);
-        }
-        return success;
     }
 
     public async start(): Promise<void> {
@@ -80,11 +73,10 @@ export class SongScheduler {
             return;
         }
         
-        const ready = await this.initializePlaylist();
+        const ready = await this.refreshAndShuffleLibrary();
         if (!ready) {
-             console.error(`[${this.stationId}] Halting scheduler start due to initialization failure.`);
-             // Retry initialization after a delay
-             setTimeout(() => this.start(), 30000); // Retry in 30 seconds
+             console.error(`[${this.stationId}] Halting scheduler start due to initialization failure. Retrying in 30s.`);
+             setTimeout(() => this.start(), 30000);
              return;
         }
 
@@ -102,41 +94,36 @@ export class SongScheduler {
         console.log(`[${this.stationId}] Scheduler stopped.`);
     }
     
-    private async advanceAndReset(reason: string) {
+    private async playNextSong(reason: string): Promise<void> {
         console.log(`[${this.stationId}] Advancing to next song. Reason: ${reason}`);
 
-        // Check if we need to reshuffle
+        // If we've reached the end of the playlist, refresh and reshuffle
         if (this.currentPlaylistIndex >= this.shuffledPlaylist.length) {
-            console.log(`[${this.stationId}] End of playlist reached. Refreshing library and reshuffling.`);
-            const refreshed = await this.refreshSongLibrary();
+            console.log(`[${this.stationId}] End of playlist reached. Refreshing...`);
+            const refreshed = await this.refreshAndShuffleLibrary();
             if (!refreshed) {
-                 console.error(`[${this.stationId}] Cannot advance, library refresh failed.`);
-                 return; // Wait for next tick to retry
-            }
-            this.shuffledPlaylist = shuffle(this.songLibrary);
-            this.currentPlaylistIndex = 0;
-             if (this.shuffledPlaylist.length === 0) {
-                console.error(`[${this.stationId}] CRITICAL: Reshuffled playlist is empty. Cannot advance.`);
-                return; // Wait for next tick
+                 console.error(`[${this.stationId}] Cannot advance, library refresh failed. Waiting for next tick.`);
+                 return;
             }
         }
         
         const nextSong = this.shuffledPlaylist[this.currentPlaylistIndex];
         
         if (!nextSong) {
-            console.error(`[${this.stationId}] CRITICAL: No next song found at index ${this.currentPlaylistIndex}. Resetting playlist.`);
-            await this.initializePlaylist();
+            console.error(`[${this.stationId}] CRITICAL: Playlist is empty or index is out of bounds. Attempting to re-initialize.`);
+            await this.refreshAndShuffleLibrary(); // Try to recover
             return;
         }
 
-        this.currentPlaylistIndex++;
-        
         const upNextForDisplay = this.shuffledPlaylist
-            .slice(this.currentPlaylistIndex, this.currentPlaylistIndex + 3)
+            .slice(this.currentPlaylistIndex + 1, this.currentPlaylistIndex + 4)
             .map(song => song.id);
 
         try {
             await setNextSong(this.stationId, nextSong, upNextForDisplay);
+            console.log(`[${this.stationId}] Now Playing: "${nextSong.title}" by ${nextSong.artist}`);
+            // Only advance the index *after* successfully setting the next song
+            this.currentPlaylistIndex++;
         } catch(e) {
             console.error(`[${this.stationId}] CRITICAL: Failed to set next song in player state.`, e);
         }
@@ -151,24 +138,31 @@ export class SongScheduler {
         try {
             const state = await getLivePlayerState(this.stationId);
 
-            // Case 1: The station is offline or has no song playing.
+            // Case 1: Station is offline or uninitialized.
             if (!state || !state.currentSongId || !state.currentSong) {
-                await this.advanceAndReset("Station is offline or uninitialized. Attempting to start.");
+                await this.playNextSong("Station is offline or uninitialized. Starting playlist.");
             } else {
-                // Case 2: The current song has a valid duration.
+                // Case 2: Check if the current song has finished.
                 const song = state.currentSong;
                 const startedAt = state.startedAt.toMillis();
+                const songHasDuration = song.duration && song.duration > 0;
 
-                if (song.duration && song.duration > 0) {
-                    const durationMs = song.duration * 1000;
+                let shouldAdvance = false;
+
+                if (songHasDuration) {
+                    const durationMs = song.duration! * 1000;
                     const endTime = startedAt + durationMs;
-
-                    if (Date.now() >= endTime + 500) { // Add 500ms buffer
-                        await this.advanceAndReset(`Song "${song.title}" finished.`);
+                    // Add a 500ms buffer to account for network latency
+                    if (Date.now() >= endTime + 500) { 
+                        shouldAdvance = true;
                     }
-                // Case 3: The song is stale (playing too long, possibly no duration).
                 } else if (Date.now() - startedAt > MAX_SONG_STALE_TIME) {
-                    await this.advanceAndReset(`Song "${song.title}" exceeded max stale time.`);
+                    // Case 3: Song is stale (playing too long, no duration data).
+                    shouldAdvance = true;
+                }
+
+                if (shouldAdvance) {
+                    await this.playNextSong(`Song "${song.title}" finished or became stale.`);
                 }
             }
         } catch (error) {
