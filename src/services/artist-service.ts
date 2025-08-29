@@ -11,6 +11,7 @@ export interface Artist {
   article: string;
   imageUrl: string;
   imagePath: string;
+  videoUrl?: string;
   updatedAt: Timestamp;
 }
 
