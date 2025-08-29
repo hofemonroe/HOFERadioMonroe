@@ -1,12 +1,45 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    
+    // Default deny all
     match /{document=**} {
-      // WARNING: This is a temporary, insecure rule to unblock development.
-      // It allows anyone to read, write, and delete any data in your Firestore database.
-      allow read, write: if true;
+      allow read, write: if false;
+    }
+
+    // Admins can do anything
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email in ["admin@hofe.radio", "hofemonroe@gmail.com"];
+    }
+
+    // Logged-in users can manage their own data
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // Public read for collections that anyone can see
+    match /(events|songs|playerState|artistOfTheWeek)/{docId} {
+      allow get, list: if true;
+      allow write: if isAdmin();
+    }
+    
+    // User Profiles
+    match /users/{userId} {
+      allow read: if true; // Allow reading basic profile info
+      allow write: if isOwner(userId) || isAdmin(); // Owner or admin can write
+      
+      // Favorites subcollection
+      match /favorites/{songId} {
+        allow read, write, delete: if isOwner(userId);
+      }
+    }
+    
+    // Profiles Collection (extended user data)
+    match /profiles/{userId} {
+       allow get: if true; // Anyone can view a profile
+       allow list: if request.auth != null; // Logged-in users can list profiles
+       allow write: if isOwner(userId) || isAdmin(); // Only owner or admin can update
     }
   }
 }

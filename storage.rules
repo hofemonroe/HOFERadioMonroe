@@ -1,12 +1,34 @@
-
 rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
+  
+    // Default deny all
     match /{allPaths=**} {
-      // WARNING: This is a temporary, insecure rule to unblock development.
-      // It allows anyone to upload, overwrite, and delete any file in your Storage bucket.
-      allow read, write: if true;
+      allow read, write: if false;
+    }
+    
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email in ["admin@hofe.radio", "hofemonroe@gmail.com"];
+    }
+
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // Anyone can read images
+    match /(artist-images/{imageId}|event-images/{imageId}|avatars/{userId}/{imageId}) {
+      allow get: if true;
+    }
+    
+    // Admins can upload songs and event images
+    match /(songs/{songId}|event-images/{imageId}|artist-images/{imageId}) {
+       allow write: if isAdmin();
+    }
+
+    // Logged-in users can upload to their own avatar folder
+    match /avatars/{userId}/{imageId} {
+      allow write: if isOwner(userId);
     }
   }
 }
