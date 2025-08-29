@@ -102,7 +102,7 @@ export async function advanceToNextSong(stationId: string): Promise<void> {
             // Exclude last song, new song, and what's already in the queue.
             const replenishExcludeIds = [lastSongId, nextSongId, ...newQueue].filter(id => id) as string[];
             while (newQueue.length < QUEUE_SIZE) {
-                const song = await getRandomSong(replenishExcludeIds, lastArtist);
+                const song = await getRandomSong(replenishExcludeIds);
                 if (song) {
                     newQueue.push(song.id);
                     replenishExcludeIds.push(song.id); // Also exclude newly added songs from next random pick in same loop

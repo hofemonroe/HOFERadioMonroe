@@ -243,7 +243,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         });
 
         return () => unsubscribe();
-    }, [stationId, onDemandSong]);
+    }, [stationId, onDemandSong, liveCurrentSong?.id]); // Re-added liveCurrentSong.id to dependencies
     
      const toggleMute = () => {
         if(audioRef.current) {
