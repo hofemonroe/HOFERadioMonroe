@@ -2,32 +2,31 @@
 "use client";
 
 import Image from "next/image";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Radio, Loader2, AlertCircle, Heart, Music, Play, Pause, ListMusic } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Radio, Loader2, AlertCircle, Heart, Music, Play, Pause, ListMusic, SkipForward } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { usePlayer } from "@/hooks/use-player";
 import { Button } from "./ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { Separator } from "./ui/separator";
+import { SongMetadata } from "@/services/music-service";
 
 
-export default function LivePlayer() {
-  const { user } = useAuth();
-  const { 
-    playerState,
-    isLoading,
-    error,
-    isPlaying,
-    isLiked,
-    toggleLike,
-    upNext,
-    togglePlay,
-  } = usePlayer();
+const PlayerContent = () => {
+    const { user } = useAuth();
+    const { 
+        playerState,
+        isLoading,
+        error,
+        isPlaying,
+        isLiked,
+        toggleLike,
+        togglePlay,
+    } = usePlayer();
 
-  const nowPlaying = playerState?.currentSong;
-
-  const renderPlayerContent = () => {
+    const nowPlaying = playerState?.currentSong;
+    
     if (isLoading) {
       return <div className="flex flex-col items-center justify-center h-full min-h-[300px]"><Loader2 className="w-8 h-8 animate-spin" /> <p className="mt-2 text-muted-foreground">Connecting to Live Stream...</p></div>;
     }
@@ -66,34 +65,28 @@ export default function LivePlayer() {
                   <p className="text-lg text-muted-foreground">{nowPlaying.artist || 'Live Mix'}</p>
               </div>
           </div>
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" onClick={toggleLike} disabled={!user} title={user ? "Favorite song" : "Log in to favorite"}>
-              <Heart className={cn("w-6 h-6", isLiked ? "text-red-500 fill-current" : "text-muted-foreground")} />
+          <div className="flex items-center justify-center gap-4 w-full">
+            <Button variant="ghost" size="icon" disabled title="Next Song">
+                <SkipForward className="w-6 h-6 text-muted-foreground" />
             </Button>
-
-             <Button size="icon" onClick={togglePlay} className="h-14 w-14 rounded-full">
+            
+             <Button size="icon" onClick={togglePlay} className="h-16 w-16 rounded-full shadow-lg">
                 {isPlaying ? <Pause className="h-8 w-8" /> : <Play className="h-8 w-8 -mr-1" />}
              </Button>
 
-            <div className="flex flex-col items-start gap-1 w-16">
-                <div className="flex items-center gap-1 text-muted-foreground">
-                    <Play className="w-4 h-4" />
-                    <span className="text-sm font-medium">{nowPlaying.streamCount || 0}</span>
-                </div>
-                 <div className="flex items-center gap-1 text-muted-foreground">
-                    <Heart className="w-4 h-4" />
-                    <span className="text-sm font-medium">{nowPlaying.likeCount || 0}</span>
-                </div>
-            </div>
+            <Button variant="ghost" className="h-16 w-16 rounded-full flex flex-col items-center justify-center gap-1" onClick={toggleLike} disabled={!user} title={user ? "Favorite song" : "Log in to favorite"}>
+              <Heart className={cn("w-6 h-6", isLiked ? "text-red-500 fill-current" : "text-muted-foreground")} />
+              <span className={cn("text-sm font-medium", isLiked ? "text-red-500" : "text-muted-foreground")}>{nowPlaying.likeCount || 0}</span>
+            </Button>
           </div>
       </div>
-    )
-  }
+    );
+};
 
-  const renderUpNext = () => {
-    if (isLoading || error || !nowPlaying || upNext.length === 0) {
-      return null;
-    }
+
+const UpNextList = ({ upNext }: { upNext: SongMetadata[] }) => {
+    if (upNext.length === 0) return null;
+
     return (
         <>
             <Separator className="my-4" />
@@ -119,14 +112,25 @@ export default function LivePlayer() {
             </div>
         </>
     );
-  }
+};
+
+
+export default function LivePlayer() {
+  const { 
+    isLoading,
+    error,
+    playerState,
+    upNext,
+  } = usePlayer();
+
+  const showUpNext = !isLoading && !error && playerState?.currentSong && upNext.length > 0;
 
   return (
     <Card className="w-full overflow-hidden border-2 border-primary/20 shadow-lg shadow-primary/10">
       <CardContent className="p-4 md:p-6 pb-0">
-        {renderPlayerContent()}
+        <PlayerContent />
       </CardContent>
-      {renderUpNext()}
+      {showUpNext && <UpNextList upNext={upNext} />}
     </Card>
   );
 }
