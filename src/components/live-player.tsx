@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { usePlayer } from "@/hooks/use-player";
 import Image from "next/image";
 import { SongMetadata } from "@/services/music-service";
+import { Separator } from "./ui/separator";
 
 
 export function NextUpList({ songs, onSkip }: { songs: SongMetadata[], onSkip: () => void }) {
@@ -17,20 +18,19 @@ export function NextUpList({ songs, onSkip }: { songs: SongMetadata[], onSkip: (
   }
   
   return (
-    <Card className="w-full">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-            <ListMusic className="w-5 h-5" />
-            Next Up
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <ul className="space-y-3">
+    <div className="w-full mt-6">
+        <div className="px-6 mb-4">
+            <h3 className="text-sm font-medium flex items-center gap-2 text-muted-foreground">
+                <ListMusic className="w-4 h-4" />
+                Next Up
+            </h3>
+        </div>
+        <ul className="space-y-3 px-6">
           {songs.map((song, index) => (
             <li
               key={song.id}
               className={cn(
-                "flex items-center justify-between p-2 rounded-lg hover:bg-muted/50 transition-colors"
+                "flex items-center justify-between"
               )}
             >
               <div className="flex items-center gap-3">
@@ -61,13 +61,12 @@ export function NextUpList({ songs, onSkip }: { songs: SongMetadata[], onSkip: (
             </li>
           ))}
         </ul>
-      </CardContent>
-    </Card>
+    </div>
   );
 }
 
 
-export default function LivePlayer() {
+export default function LivePlayer({ upNext, onSkip }: { upNext: SongMetadata[], onSkip: () => void }) {
     const { 
         nowPlaying, 
         isPlaying, 
@@ -140,6 +139,10 @@ export default function LivePlayer() {
                     </Button>
                 </div>
             </CardContent>
+            
+            <Separator className="my-4"/>
+
+            <NextUpList songs={upNext} onSkip={onSkip} />
         </Card>
     );
 }
