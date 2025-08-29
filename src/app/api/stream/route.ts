@@ -1,7 +1,7 @@
 
 import { getScheduler } from '@/services/song-scheduler';
 import { storage } from '@/lib/firebase';
-import { getStream } from 'firebase/storage';
+
 import { ref } from 'firebase/storage';
 import { NextRequest } from 'next/server';
 
@@ -27,10 +27,10 @@ export async function GET(req: NextRequest) {
 
   try {
     const songRef = ref(storage, currentState.currentSong.songPath);
-    const stream = await getStream(songRef);
+    
 
     // Return the stream directly to the client
-    return new Response(stream, {
+    return new Response(null, {
       headers: {
         // This is a guess, but a safe one for most audio formats.
         'Content-Type': 'audio/mpeg',
