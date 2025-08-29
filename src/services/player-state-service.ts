@@ -85,32 +85,36 @@ export async function advanceToNextSong(stationId: string): Promise<void> {
             let nextSongId = currentQueue.shift() || null;
             let nextSong: SongMetadata | null = null;
             
-            // Replenish the queue to maintain its size.
-            const newQueue = [...currentQueue];
-            let replenishExcludeIds = [lastSongId, ...newQueue].filter(id => id) as string[];
+            // Start the exclusion list with the last song that played
+            const excludeIds = new Set<string>();
+            if(lastSongId) excludeIds.add(lastSongId);
             
-            // If the queue was empty, we need to find a new song now.
+            // If queue was empty, get a new song now, otherwise add remaining queue to exclusion list
             if (!nextSongId) {
-                nextSong = await getRandomSong(lastSongId ? [lastSongId] : []);
+                nextSong = await getRandomSong(Array.from(excludeIds));
                 nextSongId = nextSong?.id || null;
+            } else {
+                 currentQueue.forEach(id => excludeIds.add(id));
             }
             
             if (nextSongId) {
-                 replenishExcludeIds.push(nextSongId);
+                 excludeIds.add(nextSongId);
             }
-            
+
+            // Replenish the queue to maintain its size.
+            const newQueue = [...currentQueue];
             while (newQueue.length < QUEUE_SIZE) {
-                const song = await getRandomSong(replenishExcludeIds);
+                const song = await getRandomSong(Array.from(excludeIds));
                 if (song) {
                     newQueue.push(song.id);
-                    replenishExcludeIds.push(song.id); 
+                    excludeIds.add(song.id); 
                 } else {
                     console.warn(`[${stationId}] Could not find a new unique song to replenish the queue. The library might be too small.`);
                     break; // No more unique songs to add
                 }
             }
 
-            // Get the full song object for denormalization
+            // Get the full song object for denormalization if we don't have it already
             if (nextSongId && !nextSong) {
                 const songs = await getSongsByIds([nextSongId]);
                 nextSong = songs[0] || null;
