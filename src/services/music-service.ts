@@ -142,64 +142,66 @@ export async function getSongsByIds(songIds: string[]): Promise<SongMetadata[]> 
 }
 
 /**
- * Fetches a random song from the library, optionally excluding specific IDs.
+ * Fetches a random song from the library, optionally excluding specific IDs and artists.
  */
-export async function getRandomSong(excludeIds: string[] = []): Promise<SongMetadata | null> {
+export async function getRandomSong(
+    excludeIds: string[] = [],
+    excludeArtist?: string
+): Promise<SongMetadata | null> {
     const songsColl = collection(db, SONGS_COLLECTION);
-    const randomId = doc(collection(db, '_')).id; // Generate a random document ID safely.
+    const totalSongsSnap = await getCountFromServer(songsColl);
+    const totalSongs = totalSongsSnap.data().count;
 
-    let q = query(
-        songsColl,
+    if (totalSongs === 0) return null;
+    if (totalSongs > 0 && totalSongs <= excludeIds.length) {
+        console.warn("All available songs are in the exclusion list. Cannot pick a new song.");
+        return null;
+    }
+
+    const randomId = doc(collection(db, '_')).id;
+
+    // Base query constraints
+    let queryConstraints = [
         where(documentId(), ">=", randomId),
         orderBy(documentId()),
         limit(1)
-    );
-    
+    ];
+
     if (excludeIds.length > 0) {
-        // Firestore 'not-in' query is limited to 10 elements.
-        // For robust exclusion, fetch and filter might be needed if excludeIds can be large.
-        // For now, we assume it's a small list (current song + queue).
-         q = query(
-            songsColl,
-            where(documentId(), ">=", randomId),
-            where(documentId(), 'not-in', excludeIds.slice(0, 10)),
-            orderBy(documentId()),
-            limit(1)
-        );
+        queryConstraints.push(where(documentId(), 'not-in', excludeIds.slice(0, 10)));
     }
-    
+    if (excludeArtist) {
+        queryConstraints.push(where('artist', '!=', excludeArtist));
+    }
+
+    let q = query(songsColl, ...queryConstraints);
     let querySnapshot = await getDocs(q);
 
-    // If no song is found with an ID >= randomId, wrap around and search from the beginning.
+    // Fallback if the first query returns empty
     if (querySnapshot.empty) {
-        let fallbackQuery = query(
-            songsColl,
-            orderBy(documentId()),
-            limit(1)
-        );
-        if (excludeIds.length > 0) {
-            fallbackQuery = query(
-                songsColl,
-                where(documentId(), 'not-in', excludeIds.slice(0, 10)),
-                orderBy(documentId()),
-                limit(1)
-            );
-        }
-        querySnapshot = await getDocs(fallbackQuery);
+        // Remove the randomId constraint to search from the beginning
+        queryConstraints.shift(); 
+        q = query(songsColl, ...queryConstraints);
+        querySnapshot = await getDocs(q);
     }
     
+    // If still empty (e.g., excludeArtist filtered everything), try again without artist exclusion
+    if (querySnapshot.empty && excludeArtist) {
+        const finalQueryConstraints = [
+            where(documentId(), ">=", randomId),
+            orderBy(documentId()),
+            limit(1)
+        ];
+         if (excludeIds.length > 0) {
+            finalQueryConstraints.push(where(documentId(), 'not-in', excludeIds.slice(0, 10)));
+        }
+        q = query(songsColl, ...finalQueryConstraints);
+        querySnapshot = await getDocs(q);
+    }
+
     if (querySnapshot.empty) {
-        // This case can happen if all songs are in the excludeIds list.
-        // Try one more time without any exclusion.
-        if (excludeIds.length > 0) {
-            const lastResortQuery = query(songsColl, orderBy(documentId()), limit(1));
-            querySnapshot = await getDocs(lastResortQuery);
-        }
-        
-        if (querySnapshot.empty) {
-            console.warn("No songs available to select from in the library.");
-            return null;
-        }
+        console.warn("No songs available to select from in the library matching criteria.");
+        return null;
     }
     
     const docResult = querySnapshot.docs[0];

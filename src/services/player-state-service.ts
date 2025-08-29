@@ -1,7 +1,7 @@
 
 import { db } from '@/lib/firebase';
 import { doc, onSnapshot, getDoc, setDoc, Timestamp, runTransaction, Transaction } from "firebase/firestore";
-import { SongMetadata, getRandomSong } from './music-service';
+import { SongMetadata, getRandomSong, getSongsByIds } from './music-service';
 
 const PLAYER_STATE_COLLECTION = 'playerState';
 const QUEUE_SIZE = 3;
@@ -63,39 +63,40 @@ export async function advanceToNextSong(stationId: string): Promise<void> {
     try {
         await runTransaction(db, async (transaction) => {
             const stateSnap = await transaction.get(stateDocRef);
+            let currentSong: SongMetadata | null = null;
             let currentState: LivePlayerState;
             let currentQueue: string[];
 
             if (stateSnap.exists()) {
                 currentState = stateSnap.data() as LivePlayerState;
                 currentQueue = Array.isArray(currentState.upNextQueue) ? currentState.upNextQueue : [];
+                if(currentState.currentSongId) {
+                    const songData = await getSongsByIds([currentState.currentSongId]);
+                    currentSong = songData[0] || null;
+                }
             } else {
-                currentState = {
-                    currentSongId: null,
-                    upNextQueue: [],
-                    startedAt: Timestamp.now(),
-                };
+                currentState = { currentSongId: null, upNextQueue: [], startedAt: Timestamp.now() };
                 currentQueue = [];
             }
 
             const excludeIds = [currentState.currentSongId, ...currentQueue].filter(id => id !== null) as string[];
+            const excludeArtist = currentSong?.artist;
 
             let newCurrentSongId = currentQueue.shift() || null;
             
-            // If the queue was empty, we need to get a new song to play now.
             if (!newCurrentSongId) {
-                const song = await getRandomSong(excludeIds);
+                const song = await getRandomSong(excludeIds, excludeArtist);
                 if (song) {
                     newCurrentSongId = song.id;
-                    excludeIds.push(song.id); // Also exclude this new song from the *next* queue selection
                 }
             }
             
-            const newQueue = [...currentQueue]; // The queue after promoting the next song
+            const newQueue = [...currentQueue];
 
             // Replenish the queue
+            const replenishExcludeIds = [...excludeIds, newCurrentSongId].filter(id => id) as string[];
             while (newQueue.length < QUEUE_SIZE) {
-                const song = await getRandomSong([...excludeIds, ...newQueue]);
+                const song = await getRandomSong(replenishExcludeIds.concat(newQueue), excludeArtist);
                 if (song) {
                     newQueue.push(song.id);
                 } else {

@@ -139,7 +139,7 @@ export default function LivePlayer() {
                     {isMuted ? <VolumeX className="w-6 h-6" /> : <Volume2 className="w-6 h-6" />}
                   </Button>
                   <Button size="icon" className="w-16 h-16 rounded-full shadow-lg" onClick={togglePlayPause}>
-                      {isPlaying ? <Pause className="w-8 h-8"/> : <Play className="w-8 h-8 ml-1"/>}
+                      {isPlaying ? <Pause className="w-8 h-8"/> : <Play className="w-8 h-8"/>}
                   </Button>
                    <Button variant="ghost" size="icon" onClick={handleSkip} disabled={isLoading || !!error || !isLive}>
                       <SkipForward className="w-6 h-6"/>
@@ -157,9 +157,9 @@ export default function LivePlayer() {
                                 {song.artistImageUrl && <AvatarImage src={song.artistImageUrl} alt={song.artist} />}
                                 <AvatarFallback><Music className="w-5 h-5"/></AvatarFallback>
                             </Avatar>
-                             <div className="text-sm text-left">
-                                <p className="font-medium text-foreground">{song.title}</p>
-                                <p className="text-muted-foreground">by {song.artist}</p>
+                             <div className="text-sm text-left overflow-hidden">
+                                <p className="font-medium text-foreground truncate">{song.title}</p>
+                                <p className="text-muted-foreground truncate">by {song.artist}</p>
                             </div>
                         </div>
                     ))}
