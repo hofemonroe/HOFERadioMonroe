@@ -10,7 +10,7 @@ import { getStorage, FirebaseStorage } from "firebase/storage";
 export const firebaseConfig = {
   "projectId": "hofe-radio",
   "appId": "1:368034340365:web:425b8eddf6f338f72dbf44",
-  "storageBucket": "hofe-radio.firebasestorage.app",
+  "storageBucket": "hofe-radio.appspot.com",
   "apiKey": "AIzaSyBR4eny2QpO3d_bCkRaUUeh4ay9zU7oqLs",
   "authDomain": "hofe-radio.firebaseapp.com",
   "measurementId": "",
