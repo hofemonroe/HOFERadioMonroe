@@ -55,8 +55,8 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         };
         
         window.addEventListener('click', handleFirstInteraction, true);
-        window.addEventListener('keydown', handleFirstInteraction, true);
-        window.addEventListener('touchstart', handleFirstInteraction, true);
+        window.removeEventListener('keydown', handleFirstInteraction, true);
+        window.removeEventListener('touchstart', handleFirstInteraction, true);
 
 
         return () => {
@@ -98,13 +98,12 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             
             if (isNewSong && audioRef.current) {
                 audioRef.current.src = newState.currentSong.url;
-                try {
-                    // Only try to play if user has interacted with the page
-                    if(interactionRef.current) {
+                if (interactionRef.current) {
+                    try {
                         await audioRef.current.play();
+                    } catch(e) {
+                        console.warn("Autoplay was prevented on new song.", e);
                     }
-                } catch(e) {
-                    console.warn("Autoplay was prevented", e);
                 }
             }
         };
