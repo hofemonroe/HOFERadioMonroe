@@ -64,7 +64,7 @@ const ArtistOfTheWeek = () => {
             return <div className="flex flex-col items-center justify-center h-40 text-destructive"><AlertTriangle className="w-8 h-8 mb-2" /><p>{error}</p></div>;
         }
         if (!artist) {
-            return <div className="text-center text-muted-foreground py-8">Check back soon for the next Artist of the Month #1!</div>
+            return <div className="text-center text-muted-foreground py-8">Check back soon for the next artist!</div>
         }
         return (
             <div className="flex flex-col md:flex-row gap-6 items-center">
@@ -81,7 +81,7 @@ const ArtistOfTheWeek = () => {
                                 </DialogTrigger>
                                 <DialogContent>
                                     <DialogHeader>
-                                        <DialogTitle>{artist.name} - Artist of the Month #1</DialogTitle>
+                                        <DialogTitle>{artist.name} - Meet The Artist</DialogTitle>
                                     </DialogHeader>
                                     <ScrollArea className="max-h-[60vh] pr-4">
                                        <div className="flex justify-center mb-4">
@@ -125,7 +125,7 @@ const ArtistOfTheWeek = () => {
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     <Award className="w-6 h-6 text-primary" />
-                    Artist of the Month #1
+                    Meet The Artist
                 </CardTitle>
             </CardHeader>
             <CardContent>

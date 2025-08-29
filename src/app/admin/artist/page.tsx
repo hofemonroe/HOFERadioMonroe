@@ -90,11 +90,11 @@ export default function AdminArtistPage() {
 
         try {
             await updateArtistOfTheWeek(updatedData, imageFile, setUploadProgress);
-            toast({ title: 'Success', description: 'Artist of the Month #1 updated successfully.' });
+            toast({ title: 'Success', description: 'Meet The Artist updated successfully.' });
             fetchArtistData();
         } catch (error) {
             console.error("Failed to update artist:", error);
-            toast({ variant: 'destructive', title: 'Error', description: 'Failed to update Artist of the Month #1.' });
+            toast({ variant: 'destructive', title: 'Error', description: 'Failed to update Meet The Artist.' });
         } finally {
             setIsSaving(false);
             setImageFile(null); // Reset file input after submission
@@ -117,7 +117,7 @@ export default function AdminArtistPage() {
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-2xl">
                             <Award className="w-6 h-6" />
-                            Manage Artist of the Month #1
+                            Manage Meet The Artist
                         </CardTitle>
                         <CardDescription>Update the featured artist, their stats, article, and video.</CardDescription>
                     </CardHeader>
