@@ -44,7 +44,7 @@ export default function Home() {
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                         <Youtube className="w-6 h-6 text-red-600" />
-                        Featured Video
+                        City Wars Trailer
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
