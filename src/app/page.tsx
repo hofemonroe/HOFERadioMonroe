@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Award, Loader2, AlertTriangle, Mic, Youtube, Video } from "lucide-react";
 import LiveChat from "@/components/live-chat";
-import LivePlayer from "@/components/live-player";
+import LivePlayer, { NextUpList } from "@/components/live-player";
 import Header from "@/components/header";
 import Image from "next/image";
 import { useEffect, useState } from "react";
@@ -13,6 +13,7 @@ import { Artist, getArtistOfTheWeek } from "@/services/artist-service";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger }from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import PwaInstallGuide from "@/components/pwa-install-guide";
+import { usePlayer } from "@/hooks/use-player";
 
 function extractYouTubeVideoId(url: string): string | null {
     if (!url) return null;
@@ -136,6 +137,7 @@ const ArtistOfTheWeek = () => {
 
 
 export default function Home() {
+  const { upNext, skipSong } = usePlayer();
 
   return (
     <div className="flex flex-col min-h-screen bg-background font-sans antialiased">
@@ -144,6 +146,7 @@ export default function Home() {
         <div className="grid gap-8 md:grid-cols-2">
           <div className="md:col-span-1 flex flex-col gap-8">
             <LivePlayer />
+            <NextUpList songs={upNext} onSkip={skipSong} />
           </div>
           <div className="md:col-span-1 flex flex-col gap-8">
             <LiveChat stationId="monroe" />

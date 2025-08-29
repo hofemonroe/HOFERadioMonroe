@@ -75,7 +75,6 @@ export default function LivePlayer() {
         isLoading, 
         isLiked, 
         toggleLike,
-        upNext,
         skipSong,
         isSkipping
     } = usePlayer();
@@ -90,61 +89,57 @@ export default function LivePlayer() {
     }
     
     return (
-        <div className="flex flex-col gap-4">
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                            <Radio className="w-6 h-6 text-primary animate-pulse"/>
-                            Live Stream
-                        </div>
-                        <span className="text-xs font-normal bg-primary/20 text-primary-foreground px-2 py-1 rounded">
-                            {nowPlaying ? "ON AIR" : "OFFLINE"}
-                        </span>
-                    </CardTitle>
-                </CardHeader>
-                <CardContent className="flex flex-col items-center gap-6 text-center">
-                    <div className="relative">
-                        <Image 
-                             src={nowPlaying?.artistImageUrl || 'https://picsum.photos/300/300'}
-                             alt={nowPlaying?.title || 'HOFE Radio'}
-                             width={300}
-                             height={300}
-                             className="rounded-lg object-cover aspect-square shadow-lg"
-                        />
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                        <Radio className="w-6 h-6 text-primary animate-pulse"/>
+                        Live Stream
                     </div>
-                     <div>
-                        <h2 className="text-2xl font-bold">{nowPlaying?.title || 'Radio Silence'}</h2>
-                        <p className="text-muted-foreground">{nowPlaying?.artist || 'Check back soon'}</p>
-                    </div>
+                    <span className="text-xs font-normal bg-primary/20 text-primary-foreground px-2 py-1 rounded">
+                        {nowPlaying ? "ON AIR" : "OFFLINE"}
+                    </span>
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col items-center gap-6 text-center">
+                <div className="relative">
+                    <Image 
+                         src={nowPlaying?.artistImageUrl || 'https://picsum.photos/300/300'}
+                         alt={nowPlaying?.title || 'HOFE Radio'}
+                         width={300}
+                         height={300}
+                         className="rounded-lg object-cover aspect-square shadow-lg"
+                    />
+                </div>
+                 <div>
+                    <h2 className="text-2xl font-bold">{nowPlaying?.title || 'Radio Silence'}</h2>
+                    <p className="text-muted-foreground">{nowPlaying?.artist || 'Check back soon'}</p>
+                </div>
 
-                    <div className="flex items-center gap-4">
-                        <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            onClick={toggleLike} 
-                            disabled={!nowPlaying}
-                            className="w-12 h-12"
-                        >
-                            <Heart className={cn("w-6 h-6", isLiked && "fill-primary text-primary")} />
-                        </Button>
-                        <Button onClick={togglePlay} disabled={!nowPlaying} className="w-16 h-16 rounded-full">
-                            {isPlaying ? <Pause className="w-8 h-8" /> : <Play className="w-8 h-8" />}
-                        </Button>
-                        <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            onClick={skipSong} 
-                            disabled={!nowPlaying || isSkipping}
-                            className="w-12 h-12"
-                        >
-                            {isSkipping ? <Loader2 className="w-6 h-6 animate-spin" /> : <SkipForward className="w-6 h-6" />}
-                        </Button>
-                    </div>
-                </CardContent>
-            </Card>
-            <NextUpList songs={upNext} onSkip={skipSong}/>
-        </div>
+                <div className="flex items-center gap-4">
+                    <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        onClick={toggleLike} 
+                        disabled={!nowPlaying}
+                        className="w-12 h-12"
+                    >
+                        <Heart className={cn("w-6 h-6", isLiked && "fill-primary text-primary")} />
+                    </Button>
+                    <Button onClick={togglePlay} disabled={!nowPlaying} className="w-16 h-16 rounded-full">
+                        {isPlaying ? <Pause className="w-8 h-8" /> : <Play className="w-8 h-8" />}
+                    </Button>
+                    <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        onClick={skipSong} 
+                        disabled={!nowPlaying || isSkipping}
+                        className="w-12 h-12"
+                    >
+                        {isSkipping ? <Loader2 className="w-6 h-6 animate-spin" /> : <SkipForward className="w-6 h-6" />}
+                    </Button>
+                </div>
+            </CardContent>
+        </Card>
     );
 }
-
