@@ -99,15 +99,6 @@ export default function LivePlayer() {
                   </Avatar>
                   <p className="text-lg text-muted-foreground">by {currentSong.artist}</p>
                 </div>
-
-                <div className="flex items-center justify-between mt-4">
-                     <div className="flex flex-col items-end gap-1 flex-1">
-                        <p className="text-xs text-muted-foreground">like to add to your favorits playlist</p>
-                        <Button variant="ghost" size="icon" onClick={onFavoriteClick} disabled={isFavoriteLoading || !user} className="self-end">
-                            {isFavoriteLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Heart className={cn("w-5 h-5", isFavorited ? "fill-red-500 text-red-500" : "text-muted-foreground")} />}
-                        </Button>
-                    </div>
-                 </div>
               </div>
               
               <div className="flex flex-col gap-3">
@@ -138,36 +129,41 @@ export default function LivePlayer() {
           </div>
         </div>
         
-        <div className="flex items-center gap-4 text-sm text-muted-foreground border-t pt-4 mt-6">
-            <div className="flex items-center gap-1.5">
-                <Heart className="w-4 h-4 text-red-500/80"/>
-                <span>{currentSong.likeCount || 0} Likes</span>
-            </div>
-             <div className="flex items-center gap-1.5">
-                <BarChart2 className="w-4 h-4 text-primary/80"/>
-                <span>{currentSong.streamCount || 0} Streams</span>
-            </div>
-        </div>
+        <div className="mt-6 pt-4 border-t">
+          <div className="flex flex-col items-center gap-2 mb-4">
+              <p className="text-sm text-muted-foreground">like to add to your favorites playlist</p>
+              <div className="flex items-center gap-6 text-sm text-muted-foreground">
+                  <Button variant="ghost" className="flex items-center gap-1.5 px-2 h-auto" onClick={onFavoriteClick} disabled={isFavoriteLoading || !user}>
+                      {isFavoriteLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Heart className={cn("w-4 h-4", isFavorited ? "fill-red-500 text-red-500" : "text-muted-foreground")} />}
+                      <span>{currentSong.likeCount || 0} Likes</span>
+                  </Button>
+                  <div className="flex items-center gap-1.5">
+                      <BarChart2 className="w-4 h-4 text-primary/80"/>
+                      <span>{currentSong.streamCount || 0} Streams</span>
+                  </div>
+              </div>
+          </div>
 
-         {isLive && upNextSongs.length > 0 && (
-            <div className="mt-4 pt-4 border-t">
-                <h3 className="text-xs font-semibold tracking-widest text-muted-foreground uppercase text-left mb-4">Up Next...</h3>
-                <div className="space-y-3 text-left">
-                    {upNextSongs.map((song) => (
-                        <div key={song.id} className="flex items-center justify-start gap-4">
-                             <Avatar className="h-10 w-10">
-                                {song.artistImageUrl && <AvatarImage src={song.artistImageUrl} alt={song.artist} />}
-                                <AvatarFallback><Music className="w-5 h-5"/></AvatarFallback>
-                            </Avatar>
-                             <div className="text-sm text-left overflow-hidden">
-                                <p className="font-medium text-foreground truncate">{song.title}</p>
-                                <p className="text-muted-foreground truncate">by {song.artist}</p>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            </div>
-        )}
+          {isLive && upNextSongs.length > 0 && (
+              <div>
+                  <h3 className="text-xs font-semibold tracking-widest text-muted-foreground uppercase text-left mb-4">Up Next...</h3>
+                  <div className="space-y-3 text-left">
+                      {upNextSongs.map((song) => (
+                          <div key={song.id} className="flex items-center justify-start gap-4">
+                              <Avatar className="h-10 w-10">
+                                  {song.artistImageUrl && <AvatarImage src={song.artistImageUrl} alt={song.artist} />}
+                                  <AvatarFallback><Music className="w-5 h-5"/></AvatarFallback>
+                              </Avatar>
+                              <div className="text-sm text-left overflow-hidden">
+                                  <p className="font-medium text-foreground truncate">{song.title}</p>
+                                  <p className="text-muted-foreground truncate">by {song.artist}</p>
+                              </div>
+                          </div>
+                      ))}
+                  </div>
+              </div>
+          )}
+        </div>
       </div>
     )
   }
