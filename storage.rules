@@ -2,10 +2,57 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // Allow read/write access to all files for any authenticated user.
-    // This is a basic rule to get started and should be secured further.
+
+    // Helper function to check if a user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Helper function to check if the uploaded file is an image
+    function isImage() {
+      return request.resource.contentType.matches('image/.*');
+    }
+
+    // Helper function to check if the uploaded file is an audio file
+    function isAudio() {
+      return request.resource.contentType.matches('audio/.*');
+    }
+    
+    // Helper function to check file size (e.g., max 10MB)
+    function isWithinSizeLimit() {
+      return request.resource.size < 10 * 1024 * 1024;
+    }
+
+    // By default, allow public read access to all files
     match /{allPaths=**} {
-      allow read, write: if request.auth != null;
+      allow read;
+    }
+
+    // --- Write Rules for Specific Folders ---
+
+    // Allow authenticated users to upload their own avatar
+    match /avatars/{userId}/{fileName} {
+      allow write: if isAuthenticated() && request.auth.uid == userId && isImage() && isWithinSizeLimit();
+    }
+
+    // Allow authenticated users to upload their own profile pictures
+    match /profile-pictures/{userId}/{fileName} {
+       allow write: if isAuthenticated() && request.auth.uid == userId && isImage() && isWithinSizeLimit();
+    }
+
+    // Allow authenticated users (admins) to upload songs
+    match /songs/{fileName} {
+      allow write: if isAuthenticated() && isAudio() && isWithinSizeLimit();
+    }
+    
+    // Allow authenticated users (admins) to upload event images
+    match /event-images/{fileName} {
+       allow write: if isAuthenticated() && isImage() && isWithinSizeLimit();
+    }
+    
+    // Allow authenticated users (admins) to upload artist images
+    match /artist-images/{fileName} {
+       allow write: if isAuthenticated() && isImage() && isWithinSizeLimit();
     }
   }
 }
