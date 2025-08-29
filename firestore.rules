@@ -2,27 +2,40 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Player State: Public read-only
-    match /playerState/{stationId} {
-      allow read: if true;
-      allow write: if request.auth != null && request.auth.token.email in ["admin@hofe.radio", "hofemonroe@gmail.com"];
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
     }
 
-    // Songs, Events, Artist of the Week: Public read, admin write
-    match /{collection}/{docId} {
+    // Allow public read on content.
+    // Allow writes only by authenticated users for now to avoid complex rules.
+    match /songs/{songId} {
       allow read: if true;
-      allow write: if request.auth != null && request.auth.token.email in ["admin@hofe.radio", "hofemonroe@gmail.com"];
+      allow write: if request.auth != null; // Simplified rule
     }
-
-    // User Profiles: Users can read all profiles, but only write to their own.
+    match /events/{eventId} {
+      allow read: if true;
+      allow write: if request.auth != null; // Simplified rule
+    }
+    match /artistOfTheWeek/{docId} {
+      allow read: if true;
+      allow write: if request.auth != null; // Simplified rule
+    }
     match /profiles/{userId} {
       allow read: if true;
-      allow create, update: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null && request.auth.uid == userId;
     }
-    
-    // User Favorites: Users can only manage their own favorites.
-    match /users/{userId}/favorites/{songId} {
-        allow read, create, delete: if request.auth != null && request.auth.uid == userId;
+
+    // Users can only manage their own subcollections (e.g., favorites)
+    match /users/{userId}/{collection}/{docId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Allow reads on player state for all users
+    match /playerState/{stationId} {
+        allow read: if true;
+        // Writes are handled by server-side processes, not client rules
+        allow write: if false;
     }
   }
 }
