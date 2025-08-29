@@ -68,13 +68,11 @@ export async function advanceToNextSong(stationId: string): Promise<void> {
             let currentState: LivePlayerState;
             let currentQueue: string[];
             let lastSongId: string | null = null;
-            let lastArtist: string | undefined;
-
+            
             if (stateSnap.exists()) {
                 currentState = stateSnap.data() as LivePlayerState;
                 currentQueue = Array.isArray(currentState.upNextQueue) ? currentState.upNextQueue : [];
                 lastSongId = currentState.currentSongId;
-                lastArtist = currentState.currentSong?.artist;
             } else {
                 // If no state exists, create a fresh one.
                 currentState = { currentSongId: null, currentSong: null, upNextQueue: [], startedAt: Timestamp.now() };
