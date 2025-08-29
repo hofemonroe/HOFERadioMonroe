@@ -84,11 +84,12 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
                 
                 if (hasSongChanged && audioRef.current) {
                     console.log(`[Player] Song changed to: ${newState.currentSong.title}. Reloading stream.`);
+                    const wasPlaying = !audioRef.current.paused;
                     // By changing the src with a timestamp, we force the browser to make a new request.
                     audioRef.current.src = `/api/stream?stationId=${stationId}&t=${Date.now()}`;
                     audioRef.current.load();
                     // If the user was already playing, continue playing the new track.
-                    if (isPlaying) {
+                    if (wasPlaying) {
                         audioRef.current.play().catch(e => console.warn("Autoplay was prevented:", e));
                     }
                 }
@@ -104,7 +105,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         });
 
         return () => unsubscribe();
-    }, [stationId, playerState?.currentSong?.id, isPlaying]);
+    }, [stationId, playerState?.currentSong?.id]);
 
 
     // Fetch favorite status
