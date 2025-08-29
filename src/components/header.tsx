@@ -9,6 +9,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { useAuth } from "@/hooks/use-auth";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import type { User } from "firebase/auth";
 
 const ADMIN_EMAIL = "admin@hofe.radio";
 const SUPER_ADMIN_EMAIL = "hofemonroe@gmail.com";
@@ -33,67 +34,7 @@ const DynamicLogo = () => {
   return <Logo />;
 }
 
-
-export default function Header() {
-  const { user, signOut, loading } = useAuth();
-
-  const handleLogout = async () => {
-    try {
-      await signOut();
-    } catch (error) {
-      console.error("Failed to log out", error);
-    }
-  };
-
-  const MobileNav = () => (
-    <Sheet>
-      <SheetTrigger asChild>
-        <Button variant="outline" size="icon" className="md:hidden">
-          <Menu className="h-4 w-4" />
-          <span className="sr-only">Open menu</span>
-        </Button>
-      </SheetTrigger>
-      <SheetContent side="right">
-        <SheetHeader>
-            <DynamicLogo />
-            <SheetTitle className="sr-only">Menu</SheetTitle>
-            <SheetDescription className="sr-only">Navigate to different sections of the application.</SheetDescription>
-        </SheetHeader>
-        <div className="flex flex-col h-full">
-            <nav className="flex flex-col gap-4 text-lg font-medium mt-8 flex-1">
-                <Link href="/" className="transition-colors hover:text-foreground">Home</Link>
-                <Link href="/events" className="transition-colors hover:text-foreground">Events</Link>
-                <Link href="/clients" className="transition-colors hover:text-foreground">Submit Song</Link>
-                {user && user.email === ADMIN_EMAIL && (
-                    <>
-                        <Link href="/upload" className="transition-colors hover:text-foreground">Admin Upload</Link>
-                        <Link href="/admin/events" className="transition-colors hover:text-foreground">Manage Events</Link>
-                        
-                        <Link href="/admin/player" className="transition-colors hover:text-foreground">Player Control</Link>
-                        <Link href="/admin/notifications" className="transition-colors hover:text-foreground">Notifications</Link>
-                    </>
-                )}
-            </nav>
-            <div className="mt-auto pb-4">
-                {user ? (
-                    <div className="flex flex-col gap-2">
-                         <DropdownMenuSeparator />
-                         
-                         <button onClick={handleLogout} className="flex items-center gap-2 text-left transition-colors hover:text-foreground"><LogOut/> Logout</button>
-                    </div>
-                ) : (
-                    <div className="flex flex-col gap-2">
-                        <Button asChild><Link href="/login">Log In</Link></Button>
-                        <Button variant="secondary" asChild><Link href="/signup">Sign Up</Link></Button>
-                    </div>
-                )}
-            </div>
-        </div>
-      </SheetContent>
-    </Sheet>
-  );
-
-  const UserMenu = () => {
+const UserMenu = ({ user, loading, handleLogout }: { user: User | null, loading: boolean, handleLogout: () => void }) => {
     if (loading) {
       return null;
     }
@@ -169,8 +110,67 @@ export default function Header() {
         </DropdownMenuContent>
       </DropdownMenu>
     );
+};
+
+
+export default function Header() {
+  const { user, signOut, loading } = useAuth();
+
+  const handleLogout = async () => {
+    try {
+      await signOut();
+    } catch (error) {
+      console.error("Failed to log out", error);
+    }
   };
-  
+
+  const MobileNav = () => (
+    <Sheet>
+      <SheetTrigger asChild>
+        <Button variant="outline" size="icon" className="md:hidden">
+          <Menu className="h-4 w-4" />
+          <span className="sr-only">Open menu</span>
+        </Button>
+      </SheetTrigger>
+      <SheetContent side="right">
+        <SheetHeader>
+            <DynamicLogo />
+            <SheetTitle className="sr-only">Menu</SheetTitle>
+            <SheetDescription className="sr-only">Navigate to different sections of the application.</SheetDescription>
+        </SheetHeader>
+        <div className="flex flex-col h-full">
+            <nav className="flex flex-col gap-4 text-lg font-medium mt-8 flex-1">
+                <Link href="/" className="transition-colors hover:text-foreground">Home</Link>
+                <Link href="/events" className="transition-colors hover:text-foreground">Events</Link>
+                <Link href="/clients" className="transition-colors hover:text-foreground">Submit Song</Link>
+                {user && user.email === ADMIN_EMAIL && (
+                    <>
+                        <Link href="/upload" className="transition-colors hover:text-foreground">Admin Upload</Link>
+                        <Link href="/admin/events" className="transition-colors hover:text-foreground">Manage Events</Link>
+                        
+                        <Link href="/admin/player" className="transition-colors hover:text-foreground">Player Control</Link>
+                        <Link href="/admin/notifications" className="transition-colors hover:text-foreground">Notifications</Link>
+                    </>
+                )}
+            </nav>
+            <div className="mt-auto pb-4">
+                {user ? (
+                    <div className="flex flex-col gap-2">
+                         <DropdownMenuSeparator />
+                         
+                         <button onClick={handleLogout} className="flex items-center gap-2 text-left transition-colors hover:text-foreground"><LogOut/> Logout</button>
+                    </div>
+                ) : (
+                    <div className="flex flex-col gap-2">
+                        <Button asChild><Link href="/login">Log In</Link></Button>
+                        <Button variant="secondary" asChild><Link href="/signup">Sign Up</Link></Button>
+                    </div>
+                )}
+            </div>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -186,7 +186,7 @@ export default function Header() {
         
         <div className="flex items-center justify-end">
             <div className="hidden md:flex">
-                <UserMenu />
+                <UserMenu user={user} loading={loading} handleLogout={handleLogout} />
             </div>
             <div className="md:hidden">
                 <MobileNav />
@@ -196,5 +196,3 @@ export default function Header() {
     </header>
   );
 }
-
-    
