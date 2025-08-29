@@ -1,31 +1,38 @@
 rules_version = '2';
-
 service firebase.storage {
   match /b/{bucket}/o {
-    
-    // Default deny all reads and writes
+
+    // Default deny all
     match /{allPaths=**} {
       allow read, write: if false;
     }
 
-    // Allow public read on song files and artist/event/avatar images
-    match /(songs|artist-images|event-images|avatars)/{allPaths=**} {
-        allow read: if true;
-    }
-
-    // Allow admin writes to song and event image folders
-    match /(songs|artist-images|event-images)/{allPaths=**} {
+    // Allow public read on songs, artist images, and event images
+    match /songs/{song} {
+      allow read: if true;
       allow write: if request.auth != null && request.auth.token.email in ["admin@hofe.radio", "hofemonroe@gmail.com"];
     }
 
-    // Allow authenticated users to write to their own avatar folder
-    match /avatars/{userId}/{allPaths=**} {
+    match /artist-images/{image} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.token.email in ["admin@hofe.radio", "hofemonroe@gmail.com"];
+    }
+
+    match /event-images/{image} {
+       allow read: if true;
+       allow write: if request.auth != null && request.auth.token.email in ["admin@hofe.radio", "hofemonroe@gmail.com"];
+    }
+
+    // Avatars: Public read, only owner can write
+    match /avatars/{userId}/{fileName} {
+      allow read: if true;
       allow write: if request.auth != null && request.auth.uid == userId;
     }
-    
-     // Allow authenticated users to write to their own profile pictures folder
-    match /profile-pictures/{userId}/{allPaths=**} {
-      allow write: if request.auth != null && request.auth.uid == userId;
+
+    // Profile Pictures: Public read, only owner can write
+    match /profile-pictures/{userId}/{fileName} {
+        allow read: if true;
+        allow write: if request.auth != null && request.auth.uid == userId;
     }
   }
 }
