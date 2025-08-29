@@ -2,7 +2,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, ReactNode, useRef, useCallback } from 'react';
-import { SongMetadata } from '@/services/music-service';
+import { SongMetadata, getSongsByIds } from '@/services/music-service';
 import { LivePlayerState, onPlayerStateChange } from '@/services/player-state-service';
 import { Timestamp } from 'firebase/firestore';
 
@@ -16,6 +16,7 @@ interface PlayerContextType {
     progress: number;
     audioRef: React.RefObject<HTMLAudioElement>;
     isMuted: boolean;
+    upNextQueue: SongMetadata[];
 }
 
 const PlayerContext = createContext<PlayerContextType | undefined>(undefined);
@@ -23,6 +24,7 @@ const PlayerContext = createContext<PlayerContextType | undefined>(undefined);
 export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const [stationId, setStationId] = useState<string | null>('monroe');
     const [currentSong, setCurrentSong] = useState<SongMetadata | null>(null);
+    const [upNextQueue, setUpNextQueue] = useState<SongMetadata[]>([]);
     
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -50,6 +52,8 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             if (!interactionRef.current) {
                 console.log("User interaction detected. Enabling audio.");
                 interactionRef.current = true;
+                // Unmute if muted by browser
+                if (audioRef.current) audioRef.current.muted = false;
                 playAudio();
             }
             window.removeEventListener('click', handleFirstInteraction, true);
@@ -73,6 +77,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         if (!stationId) {
             setIsLoading(false);
             setCurrentSong(null);
+            setUpNextQueue([]);
             setError(null);
             if(audioRef.current) audioRef.current.src = "";
             return;
@@ -87,6 +92,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             if (!newState || !newState.currentSongId || !newState.currentSong) {
                 setError(`Station "${stationId}" is offline or starting up...`);
                 setCurrentSong(null);
+                setUpNextQueue([]);
                 if (audioRef.current) audioRef.current.src = "";
                 return;
             }
@@ -97,6 +103,14 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             
             setCurrentSong(newState.currentSong);
             songStartedAtRef.current = newState.startedAt;
+
+            // Fetch full metadata for the up next queue
+            if (newState.upNextQueue && newState.upNextQueue.length > 0) {
+                const songs = await getSongsByIds(newState.upNextQueue);
+                setUpNextQueue(songs);
+            } else {
+                setUpNextQueue([]);
+            }
             
             if (isNewSong && audioRef.current) {
                 audioRef.current.src = newState.currentSong.url;
@@ -163,6 +177,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             progress,
             audioRef,
             isMuted,
+            upNextQueue,
         }}>
             {children}
             <audio 
