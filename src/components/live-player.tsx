@@ -151,16 +151,16 @@ export default function LivePlayer() {
             <div className="mt-6 border-t pt-4">
                 <h3 className="text-xs font-semibold tracking-widest text-muted-foreground uppercase text-left mb-4">Up Next...</h3>
                 <div className="space-y-3 text-left">
-                    {upNextSongs.map((song, index) => (
+                    {upNextSongs.map((song) => (
                         <div key={song.id} className="flex items-center justify-start gap-4">
                              <Avatar className="h-10 w-10">
                                 {song.artistImageUrl && <AvatarImage src={song.artistImageUrl} alt={song.artist} />}
                                 <AvatarFallback><Music className="w-5 h-5"/></AvatarFallback>
                             </Avatar>
-                             <p className="text-sm text-left">
-                                <span className="font-medium text-foreground">{song.title}</span>
-                                <span className="text-muted-foreground"> by {song.artist}</span>
-                            </p>
+                             <div className="text-sm text-left">
+                                <p className="font-medium text-foreground">{song.title}</p>
+                                <p className="text-muted-foreground">by {song.artist}</p>
+                            </div>
                         </div>
                     ))}
                 </div>

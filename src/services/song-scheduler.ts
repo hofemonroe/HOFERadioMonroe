@@ -18,7 +18,7 @@ export class SongScheduler {
 
     constructor(stationId: string) {
         this.stationId = stationId;
-        console.log(`[${stationId}] Scheduler initialized.`);
+        console.log(`[${this.stationId}] Scheduler initialized.`);
     }
 
     /**
@@ -47,10 +47,15 @@ export class SongScheduler {
     }
     
     private async advanceAndClearState() {
-        console.log(`[${this.stationId}] Advancing to next song.`);
+        console.log(`[${this.stationId}] Advancing to next song due to time expiration or error.`);
         this.currentSongEndTime = null;
         this.lastSongId = null; 
-        await advanceToNextSong(this.stationId);
+        try {
+            await advanceToNextSong(this.stationId);
+        } catch(e) {
+            console.error(`[${this.stationId}] CRITICAL: Failed to advance to next song. Retrying in 5s.`, e);
+            // Don't reschedule the tick immediately, let the finally block do it after a delay.
+        }
     }
 
     /**
@@ -63,36 +68,41 @@ export class SongScheduler {
         }
 
         try {
-            // If we know the end time, check if we should advance
+            // If we have a calculated end time, check if the song is over.
             if (this.currentSongEndTime && Date.now() >= this.currentSongEndTime) {
                 await this.advanceAndClearState();
+                // After advancing, we don't need to do anything else this tick.
+                // The next tick will pick up the new song.
+                return;
             }
 
-            // If we don't know the end time, let's find it.
-            // This happens on startup or after advancing.
+            // If we DON'T have an end time (on startup, or after advancing), get the current state.
             if (!this.currentSongEndTime) {
                 const state = await getLivePlayerState(this.stationId);
+                
+                // Case 1: There is a song playing.
                 if (state?.currentSongId) {
-                    // Only update if the song is new
+                    // Only process if it's a new song we haven't seen before.
                     if (this.lastSongId !== state.currentSongId) {
-                        await this.updateSongEndTime(state);
                         this.lastSongId = state.currentSongId;
+                        await this.updateSongEndTime(state);
                     }
-                } else {
-                     // If there's no song, advance to get one.
-                    console.log(`[${this.stationId}] No song playing. Advancing to start playlist.`);
-                    await advanceToNextSong(this.stationId);
+                } 
+                // Case 2: There is no song playing. Advance to get one.
+                else {
+                    console.log(`[${this.stationId}] No song is playing. Advancing to start the playlist.`);
+                    await this.advanceAndClearState();
                 }
             }
         } catch (error) {
             console.error(`[${this.stationId}] Error in scheduler tick:`, error);
-            // In case of error, advance the song to prevent getting stuck.
+            // If any error occurs, we assume the state is bad and advance to the next song.
             await this.advanceAndClearState();
-        }
-
-        // Schedule the next check.
-        if (this.isRunning) {
-            this.timer = setTimeout(() => this.tick(), CHECK_INTERVAL);
+        } finally {
+            // ALWAYS schedule the next tick to ensure the scheduler doesn't die.
+            if (this.isRunning) {
+                this.timer = setTimeout(() => this.tick(), CHECK_INTERVAL);
+            }
         }
     }
 
@@ -113,9 +123,9 @@ export class SongScheduler {
             const startTime = state.startedAt.toMillis();
             const durationMs = currentSong.duration * 1000;
             this.currentSongEndTime = startTime + durationMs - SCHEDULER_LATENCY_BUFFER;
-            console.log(`[${this.stationId}] Now playing: "${currentSong.title}". Ends at: ${new Date(this.currentSongEndTime).toLocaleTimeString()}`);
+            console.log(`[${this.stationId}] Now playing: "${currentSong.title}". Scheduled to end at: ${new Date(this.currentSongEndTime).toLocaleTimeString()}`);
         } else {
-            // If song has no duration or duration is 0, advance immediately.
+            // If the song has no duration or something is wrong, we advance immediately.
             console.warn(`[${this.stationId}] Song "${currentSong?.title}" (ID: ${currentSong?.id}) has no valid duration. Advancing immediately.`);
             await this.advanceAndClearState();
         }
