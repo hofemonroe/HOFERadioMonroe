@@ -19,19 +19,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 
 
-// Function to get audio duration from a file on the client-side
-const getAudioDuration = (file: File): Promise<number> => {
-    return new Promise((resolve) => {
-        const audio = document.createElement('audio');
-        audio.src = URL.createObjectURL(file);
-        audio.addEventListener('loadedmetadata', () => {
-            resolve(audio.duration);
-            URL.revokeObjectURL(audio.src);
-        }, { once: true });
-    });
-};
-
-
 // Component for the upload form
 const UploadForm = ({ onUploadSuccess, isUploading, setIsUploading, uploadProgress, setUploadProgress }: {
     onUploadSuccess: () => void;
@@ -80,12 +67,9 @@ const UploadForm = ({ onUploadSuccess, isUploading, setIsUploading, uploadProgre
         setUploadProgress(0);
         
         try {
-            const duration = await getAudioDuration(songFile);
-            
             const metadata: CreatableSong = { 
                 title, 
                 artist,
-                duration,
                 likeCount: 0,
                 streamCount: 0,
              };
@@ -307,4 +291,3 @@ export default function UploadPage() {
     );
 }
 
-    

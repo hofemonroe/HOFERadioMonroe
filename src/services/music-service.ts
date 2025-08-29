@@ -17,11 +17,37 @@ export interface SongMetadata {
   fileName?: string;
 }
 
-export type CreatableSong = Omit<SongMetadata, 'id' | 'url' | 'artistImageUrl' | 'songPath' | 'artistImagePath'>;
+export type CreatableSong = Omit<SongMetadata, 'id' | 'url' | 'artistImageUrl' | 'songPath' | 'artistImagePath' | 'duration'>;
 
 const SONGS_COLLECTION = 'songs';
 const USERS_COLLECTION = 'users';
 const FAVORITES_COLLECTION = 'favorites';
+
+// This function must be defined within this file or imported, as it's used by uploadSongWithArtistImage
+const getAudioDuration = (file: File): Promise<number> => {
+    return new Promise((resolve, reject) => {
+        // This check is important because this code can run in a non-browser environment.
+        if (typeof window === 'undefined' || typeof document === 'undefined') {
+            // In a Node.js environment, you'd need a library like `music-metadata`.
+            // For this project, we assume uploads only happen from the browser.
+            console.warn("Cannot determine audio duration in a non-browser environment. Defaulting to 0.");
+            resolve(0);
+            return;
+        }
+        const audio = document.createElement('audio');
+        audio.preload = 'metadata';
+        audio.onloadedmetadata = () => {
+            URL.revokeObjectURL(audio.src);
+            resolve(audio.duration);
+        };
+        audio.onerror = (e) => {
+            URL.revokeObjectURL(audio.src);
+            reject(new Error("Failed to load audio metadata."));
+        };
+        audio.src = URL.createObjectURL(file);
+    });
+};
+
 
 /**
  * Uploads a file to a specified path in Firebase Storage.
@@ -73,6 +99,9 @@ export async function uploadSongWithArtistImage(
   metadata: CreatableSong,
   onProgress: (progress: number) => void
 ): Promise<void> {
+  // Get duration before uploading
+  const duration = await getAudioDuration(songFile);
+
   const songPath = `${SONGS_COLLECTION}/${songFile.name}_${Date.now()}`;
   const songUrl = await uploadFile(songFile, songPath, onProgress);
 
@@ -86,6 +115,7 @@ export async function uploadSongWithArtistImage(
 
   await addDoc(collection(db, SONGS_COLLECTION), {
     ...metadata,
+    duration,
     url: songUrl,
     songPath: songPath,
     artistImageUrl: artistImageUrl,
