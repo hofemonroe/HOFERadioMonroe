@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, ChangeEvent } from 'react';
-import { Upload, Music, Loader2, Trash2, AlertTriangle } from 'lucide-react';
+import { Upload, Music, Loader2, Trash2, AlertTriangle, Heart, Play } from 'lucide-react';
 import Header from '@/components/header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -184,6 +184,8 @@ const SongList = ({ songs, isLoading, onSongDeleted }: { songs: SongMetadata[]; 
                         <TableHeader>
                             <TableRow>
                                 <TableHead>Song</TableHead>
+                                <TableHead className="text-center">Streams</TableHead>
+                                <TableHead className="text-center">Likes</TableHead>
                                 <TableHead className="text-right">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
@@ -193,6 +195,18 @@ const SongList = ({ songs, isLoading, onSongDeleted }: { songs: SongMetadata[]; 
                                     <TableCell className="font-medium">
                                         <div>{song.title}</div>
                                         <div className="text-sm text-muted-foreground">{song.artist}</div>
+                                    </TableCell>
+                                    <TableCell className="text-center">
+                                        <div className="flex items-center justify-center gap-1">
+                                            <Play className="h-3 w-3 text-muted-foreground"/>
+                                            {song.streamCount || 0}
+                                        </div>
+                                    </TableCell>
+                                     <TableCell className="text-center">
+                                        <div className="flex items-center justify-center gap-1">
+                                            <Heart className="h-3 w-3 text-muted-foreground"/>
+                                            {song.likeCount || 0}
+                                        </div>
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <AlertDialog>
@@ -239,6 +253,7 @@ export default function UploadPage() {
         setIsLoadingSongs(true);
         try {
             const fetchedSongs = await getSongs();
+            fetchedSongs.sort((a,b) => (b.streamCount || 0) - (a.streamCount || 0));
             setSongs(fetchedSongs);
         } catch (error) {
             console.error("Failed to fetch songs:", error);
@@ -291,3 +306,5 @@ export default function UploadPage() {
         </div>
     );
 }
+
+    

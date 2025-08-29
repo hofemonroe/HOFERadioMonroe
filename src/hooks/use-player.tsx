@@ -36,23 +36,33 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
     // Effect for handling the first user interaction to enable autoplay
     useEffect(() => {
-        const handleFirstInteraction = () => {
+        const handleFirstInteraction = async () => {
             if (!interactionRef.current) {
+                console.log("User interaction detected. Enabling audio.");
                 interactionRef.current = true;
                 if (audioRef.current && audioRef.current.paused && audioRef.current.src) {
-                    audioRef.current.play().catch(e => console.warn("Autoplay was prevented by browser.", e));
+                    try {
+                        await audioRef.current.play();
+                    } catch (e) {
+                         console.warn("Autoplay was prevented by browser even after interaction.", e)
+                    }
                 }
             }
+            // It's crucial to remove the listeners after the first interaction
             window.removeEventListener('click', handleFirstInteraction, true);
             window.removeEventListener('keydown', handleFirstInteraction, true);
+            window.removeEventListener('touchstart', handleFirstInteraction, true);
         };
         
         window.addEventListener('click', handleFirstInteraction, true);
         window.addEventListener('keydown', handleFirstInteraction, true);
+        window.addEventListener('touchstart', handleFirstInteraction, true);
+
 
         return () => {
             window.removeEventListener('click', handleFirstInteraction, true);
             window.removeEventListener('keydown', handleFirstInteraction, true);
+            window.removeEventListener('touchstart', handleFirstInteraction, true);
         }
     }, []);
 
@@ -176,3 +186,5 @@ export const usePlayer = () => {
   }
   return context;
 };
+
+    

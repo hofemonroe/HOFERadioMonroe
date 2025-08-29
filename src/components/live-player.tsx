@@ -3,7 +3,7 @@
 
 import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
-import { Radio, Loader2, AlertCircle, User } from "lucide-react";
+import { Radio, Loader2, AlertCircle, User, Heart, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { usePlayer } from "@/hooks/use-player";
@@ -43,7 +43,7 @@ export default function LivePlayer() {
             />
           </div>
 
-          <div className="flex flex-col gap-2 mt-4">
+          <div className="flex flex-col gap-2 mt-4 w-full">
               <div className="flex items-center justify-center gap-2 text-sm text-primary font-semibold uppercase">
                   <Radio className={cn("w-4 h-4", isPlaying && "animate-pulse")} />
                   <span>Live Radio</span>
@@ -55,6 +55,16 @@ export default function LivePlayer() {
                     <AvatarFallback><User className="w-4 h-4"/></AvatarFallback>
                 </Avatar>
                 <p className="text-lg text-muted-foreground">{currentSong.artist}</p>
+              </div>
+               <div className="flex items-center justify-center gap-4 text-muted-foreground mt-2">
+                  <div className="flex items-center gap-1.5">
+                    <Play className="w-4 h-4"/>
+                    <span className="text-sm font-medium">{currentSong.streamCount || 0}</span>
+                  </div>
+                   <div className="flex items-center gap-1.5">
+                    <Heart className="w-4 h-4"/>
+                    <span className="text-sm font-medium">{currentSong.likeCount || 0}</span>
+                  </div>
               </div>
           </div>
       </div>
@@ -69,3 +79,5 @@ export default function LivePlayer() {
     </Card>
   );
 }
+
+    
