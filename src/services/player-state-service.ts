@@ -13,7 +13,6 @@ export interface PlayerState {
   songStartedAt: number; // Timestamp.now()
 }
 
-
 /**
  * Updates the player state for a given station.
  * @param stationId The ID of the station to update.

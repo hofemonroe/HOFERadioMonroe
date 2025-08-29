@@ -1,5 +1,6 @@
 
 'use client';
+
 import { db } from '@/lib/firebase';
 import { doc, onSnapshot, Unsubscribe } from 'firebase/firestore';
 import type { PlayerState } from './player-state-service';
