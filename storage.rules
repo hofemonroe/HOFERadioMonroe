@@ -2,16 +2,11 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // Allow read access to all files for everyone
+    // Allow read access to all files
     match /{allPaths=**} {
-      allow read: if true;
-    }
-    
-    // Allow writes only for authenticated users.
-    // Specific paths can be restricted further if needed.
-    // e.g., match /avatars/{userId}/{fileName} { allow write: if request.auth.uid == userId }
-    match /{allPaths=**} {
-        allow write: if request.auth != null;
+      allow read;
+      // Allow writes only for authenticated users
+      allow write: if request.auth != null;
     }
   }
 }
