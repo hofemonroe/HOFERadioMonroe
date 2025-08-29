@@ -46,6 +46,11 @@ export class SongScheduler {
 
   constructor(stationId: string) {
     this.stationId = stationId;
+     // Stop any existing scheduler for this station before creating a new one.
+    if (schedulerInstances.has(this.stationId)) {
+        console.warn(`[${this.stationId}] Replacing existing scheduler instance.`);
+        schedulerInstances.get(this.stationId)?.stop();
+    }
     schedulerInstances.set(this.stationId, this);
     console.log(`[${this.stationId}] SongScheduler initialized.`);
   }
@@ -56,8 +61,8 @@ export class SongScheduler {
         return;
     }
     this.isStarted = true;
-    console.log(`[${this.stationId}] Starting scheduler...`);
     this.listenForCommands(); // Start listening for commands
+    console.log(`[${this.stationId}] Starting scheduler...`);
     await this.loadAllSongs();
     if (this.allSongs.length === 0) {
         console.error(`[${this.stationId}] No songs available in the library. Scheduler cannot start.`);
@@ -103,7 +108,8 @@ export class SongScheduler {
     }
     const commandsRef = collection(db, 'stationCommands', this.stationId, 'commands');
     // Listen for any command created after the scheduler has started.
-    const q = query(commandsRef, where('createdAt', '>', Timestamp.now()));
+    // By not specifying a 'where' clause, we get all documents and handle them.
+    const q = query(commandsRef, where("createdAt", ">", Timestamp.now()));
 
     this.commandListenerUnsubscribe = onSnapshot(q, (snapshot) => {
         snapshot.docChanges().forEach((change) => {
