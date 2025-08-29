@@ -9,5 +9,4 @@ import { SongScheduler } from '@/services/song-scheduler';
 
 // Start the station schedulers as long-running background processes
 new SongScheduler('monroe').start();
-new SongScheduler('atlanta').start();
     
