@@ -14,6 +14,7 @@ interface PlayerContextType {
     isPlaying: boolean;
     isMuted: boolean;
     toggleMute: () => void;
+    togglePlay: () => void;
     audioRef: React.RefObject<HTMLAudioElement>;
     isLiked: boolean;
     toggleLike: () => void;
@@ -35,6 +36,17 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
     const audioRef = useRef<HTMLAudioElement>(null);
     const stationId = 'monroe'; // Hardcoded for now
+    
+    const togglePlay = useCallback(() => {
+        if (!audioRef.current) return;
+        
+        if (audioRef.current.paused) {
+            audioRef.current.play().catch(e => console.error("Play error:", e));
+        } else {
+            audioRef.current.pause();
+        }
+        hasInteracted.current = true;
+    }, []);
 
     const handleInteraction = useCallback(() => {
         if (!hasInteracted.current) {
@@ -146,6 +158,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             isPlaying,
             isMuted,
             toggleMute,
+            togglePlay,
             audioRef,
             isLiked,
             toggleLike,

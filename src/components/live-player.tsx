@@ -3,7 +3,7 @@
 
 import Image from "next/image";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Radio, Loader2, AlertCircle, Heart, Music, Play, ListMusic } from "lucide-react";
+import { Radio, Loader2, AlertCircle, Heart, Music, Play, Pause, ListMusic } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { usePlayer } from "@/hooks/use-player";
@@ -21,7 +21,8 @@ export default function LivePlayer() {
     isPlaying,
     isLiked,
     toggleLike,
-    upNext
+    upNext,
+    togglePlay,
   } = usePlayer();
 
   const nowPlaying = playerState?.currentSong;
@@ -65,11 +66,16 @@ export default function LivePlayer() {
                   <p className="text-lg text-muted-foreground">{nowPlaying.artist || 'Live Mix'}</p>
               </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-4">
             <Button variant="ghost" size="icon" onClick={toggleLike} disabled={!user} title={user ? "Favorite song" : "Log in to favorite"}>
               <Heart className={cn("w-6 h-6", isLiked ? "text-red-500 fill-current" : "text-muted-foreground")} />
             </Button>
-            <div className="flex items-center gap-4">
+
+             <Button size="icon" onClick={togglePlay} className="h-14 w-14 rounded-full">
+                {isPlaying ? <Pause className="h-8 w-8" /> : <Play className="h-8 w-8 -mr-1" />}
+             </Button>
+
+            <div className="flex flex-col items-start gap-1 w-16">
                 <div className="flex items-center gap-1 text-muted-foreground">
                     <Play className="w-4 h-4" />
                     <span className="text-sm font-medium">{nowPlaying.streamCount || 0}</span>
