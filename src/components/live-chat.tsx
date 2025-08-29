@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -134,7 +133,7 @@ export default function LiveChat({ stationId }: { stationId: string }) {
             Chat Rooms
         </CardTitle>
         <CardDescription>
-            SIGN UP TO CHAT WITH OTHER USERS IN YOUR FAVORITE CHAT ROOM
+            SIGN UP and leave a comment so other users can view your profile
         </CardDescription>
       </CardHeader>
       <CardContent className="flex-1 flex flex-col gap-4 overflow-hidden">
