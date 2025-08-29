@@ -1,5 +1,8 @@
 {
   "projects": {
-    "default": "hofe-radio"
-  }
+    "default": "hofe-radio",
+    "radio": "hofe-radio"
+  },
+  "targets": {},
+  "etags": {}
 }
