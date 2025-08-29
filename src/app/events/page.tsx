@@ -195,7 +195,7 @@ export default function EventsPage() {
                 </section>
 
                 <section className="container mx-auto py-12 md:py-20 px-4">
-                    <h2 className="text-3xl font-bold text-center mb-10">This Weekend...</h2>
+                    <h2 className="text-3xl font-bold text-center mb-10">This Weekend ..... 8/29 - 8/30</h2>
                     <EventList />
                 </section>
                 
