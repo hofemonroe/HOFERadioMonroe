@@ -10,7 +10,6 @@ import { Button } from "./ui/button";
 export default function MiniPlayer() {
     const { 
         nowPlaying, 
-        isPlaying,
         isMuted,
         toggleMute
     } = usePlayer();
@@ -39,7 +38,7 @@ export default function MiniPlayer() {
                 
                 {/* Status Indicator */}
                 <div className="flex items-center justify-center gap-2">
-                   {isPlaying && !isMuted ? (
+                   {nowPlaying ? (
                      <div className="flex items-center gap-2 text-primary">
                         <Radio className="w-4 h-4 animate-pulse"/>
                         <span className="text-sm font-medium hidden sm:inline">LIVE</span>
