@@ -81,9 +81,6 @@ const UserMenu = ({ user, loading, handleLogout, isAdmin }: { user: User | null;
                             <Link href="/admin/events"><CalendarCog className="mr-2 h-4 w-4" /><span>Manage Events</span></Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem asChild>
-                            <Link href="/admin/player"><Radio className="mr-2 h-4 w-4" /><span>Player Control</span></Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem asChild>
                             <Link href="/admin/notifications"><Send className="mr-2 h-4 w-4" /><span>Notifications</span></Link>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
@@ -128,7 +125,6 @@ const MobileNav = ({ user, handleLogout, isAdmin }: { user: User | null; handleL
                             <Link href="/admin/dj-drops" className="transition-colors hover:text-foreground">DJ Drops</Link>
                             <Link href="/admin/artist" className="transition-colors hover:text-foreground">Manage Artist</Link>
                             <Link href="/admin/events" className="transition-colors hover:text-foreground">Manage Events</Link>
-                            <Link href="/admin/player" className="transition-colors hover:text-foreground">Player Control</Link>
                             <Link href="/admin/notifications" className="transition-colors hover:text-foreground">Notifications</Link>
                         </>
                     )}
