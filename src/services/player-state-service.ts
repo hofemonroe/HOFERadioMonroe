@@ -68,10 +68,8 @@ export async function advanceToNextSong(stationId: string): Promise<void> {
 
             if (stateSnap.exists()) {
                 currentState = stateSnap.data() as LivePlayerState;
-                // Ensure upNextQueue is always an array to prevent crashes
                 currentQueue = Array.isArray(currentState.upNextQueue) ? currentState.upNextQueue : [];
             } else {
-                // If no state exists, initialize a new one.
                 currentState = {
                     currentSongId: null,
                     upNextQueue: [],
@@ -80,12 +78,20 @@ export async function advanceToNextSong(stationId: string): Promise<void> {
                 currentQueue = [];
             }
 
-            // Determine the songs to exclude from random selection
             const excludeIds = [currentState.currentSongId, ...currentQueue].filter(id => id !== null) as string[];
 
-            // Promote the first song in the queue to current
-            const newCurrentSongId = currentQueue[0] || null;
-            const newQueue = currentQueue.slice(1);
+            let newCurrentSongId = currentQueue.shift() || null;
+            
+            // If the queue was empty, we need to get a new song to play now.
+            if (!newCurrentSongId) {
+                const song = await getRandomSong(excludeIds);
+                if (song) {
+                    newCurrentSongId = song.id;
+                    excludeIds.push(song.id); // Also exclude this new song from the *next* queue selection
+                }
+            }
+            
+            const newQueue = [...currentQueue]; // The queue after promoting the next song
 
             // Replenish the queue
             while (newQueue.length < QUEUE_SIZE) {
@@ -93,21 +99,12 @@ export async function advanceToNextSong(stationId: string): Promise<void> {
                 if (song) {
                     newQueue.push(song.id);
                 } else {
-                    // Can't find any more unique songs, so break.
                     break;
                 }
             }
 
-            // If there was no queue and we still need a song, get one.
-            let finalCurrentSongId = newCurrentSongId;
-            if (!finalCurrentSongId) {
-                const song = await getRandomSong(excludeIds);
-                finalCurrentSongId = song?.id || null;
-            }
-
-            // Update the state in the transaction
             transaction.set(stateDocRef, {
-                currentSongId: finalCurrentSongId,
+                currentSongId: newCurrentSongId,
                 upNextQueue: newQueue,
                 startedAt: Timestamp.now(),
             });
