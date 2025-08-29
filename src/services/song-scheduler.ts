@@ -152,8 +152,8 @@ export class SongScheduler {
                 if (songHasDuration) {
                     const durationMs = song.duration! * 1000;
                     const endTime = startedAt + durationMs;
-                    // Add a 500ms buffer to account for network latency
-                    if (Date.now() >= endTime + 500) { 
+                    // Add a 1500ms buffer to account for network latency and client-side seeking delays
+                    if (Date.now() >= endTime + 1500) { 
                         shouldAdvance = true;
                     }
                 } else if (Date.now() - startedAt > MAX_SONG_STALE_TIME) {
