@@ -14,6 +14,7 @@ export class SongScheduler {
     private timer: NodeJS.Timeout | null = null;
     private isRunning: boolean = false;
     private currentSongEndTime: number | null = null;
+    private lastSongId: string | null = null;
 
     constructor(stationId: string) {
         this.stationId = stationId;
@@ -44,6 +45,13 @@ export class SongScheduler {
         this.isRunning = false;
         console.log(`[${this.stationId}] Scheduler stopped.`);
     }
+    
+    private async advanceAndClearState() {
+        console.log(`[${this.stationId}] Advancing to next song.`);
+        this.currentSongEndTime = null;
+        this.lastSongId = null; 
+        await advanceToNextSong(this.stationId);
+    }
 
     /**
      * The main loop that checks the current song's status and advances
@@ -57,9 +65,7 @@ export class SongScheduler {
         try {
             // If we know the end time, check if we should advance
             if (this.currentSongEndTime && Date.now() >= this.currentSongEndTime) {
-                console.log(`[${this.stationId}] Song ended. Advancing to next song.`);
-                this.currentSongEndTime = null; // Clear end time to force re-evaluation
-                await advanceToNextSong(this.stationId);
+                await this.advanceAndClearState();
             }
 
             // If we don't know the end time, let's find it.
@@ -67,7 +73,11 @@ export class SongScheduler {
             if (!this.currentSongEndTime) {
                 const state = await getLivePlayerState(this.stationId);
                 if (state?.currentSongId) {
-                    await this.updateSongEndTime(state);
+                    // Only update if the song is new
+                    if (this.lastSongId !== state.currentSongId) {
+                        await this.updateSongEndTime(state);
+                        this.lastSongId = state.currentSongId;
+                    }
                 } else {
                      // If there's no song, advance to get one.
                     console.log(`[${this.stationId}] No song playing. Advancing to start playlist.`);
@@ -76,11 +86,8 @@ export class SongScheduler {
             }
         } catch (error) {
             console.error(`[${this.stationId}] Error in scheduler tick:`, error);
-            // In case of error, wait a bit longer before retrying.
-             if (this.isRunning) {
-                this.timer = setTimeout(() => this.tick(), CHECK_INTERVAL * 5);
-            }
-            return;
+            // In case of error, advance the song to prevent getting stuck.
+            await this.advanceAndClearState();
         }
 
         // Schedule the next check.
@@ -102,15 +109,15 @@ export class SongScheduler {
         const songData = await getSongsByIds([state.currentSongId]);
         const currentSong = songData[0];
 
-        if (currentSong && currentSong.duration) {
+        if (currentSong && currentSong.duration && currentSong.duration > 0) {
             const startTime = state.startedAt.toMillis();
             const durationMs = currentSong.duration * 1000;
             this.currentSongEndTime = startTime + durationMs - SCHEDULER_LATENCY_BUFFER;
             console.log(`[${this.stationId}] Now playing: "${currentSong.title}". Ends at: ${new Date(this.currentSongEndTime).toLocaleTimeString()}`);
         } else {
-            // If song has no duration, advance after a default time (e.g., 5 minutes)
-            console.warn(`[${this.stationId}] Song "${currentSong?.title}" has no duration. Advancing in 5 minutes.`);
-            this.currentSongEndTime = Date.now() + 5 * 60 * 1000;
+            // If song has no duration or duration is 0, advance immediately.
+            console.warn(`[${this.stationId}] Song "${currentSong?.title}" (ID: ${currentSong?.id}) has no valid duration. Advancing immediately.`);
+            await this.advanceAndClearState();
         }
     }
 }
