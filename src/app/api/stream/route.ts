@@ -1,8 +1,7 @@
 
 import { getScheduler } from '@/services/song-scheduler';
 import { storage } from '@/lib/firebase';
-
-import { ref } from 'firebase/storage';
+import { ref, getBlob } from 'firebase/storage';
 import { NextRequest } from 'next/server';
 
 // Opt out of caching
@@ -27,13 +26,14 @@ export async function GET(req: NextRequest) {
 
   try {
     const songRef = ref(storage, currentState.currentSong.songPath);
-    
+    // Fetch the song as a Blob (binary data)
+    const audioBlob = await getBlob(songRef);
 
-    // Return the stream directly to the client
-    return new Response(null, {
+    // Return the Blob data directly to the client.
+    // The browser's <audio> tag can handle this stream.
+    return new Response(audioBlob, {
       headers: {
-        // This is a guess, but a safe one for most audio formats.
-        'Content-Type': 'audio/mpeg',
+        'Content-Type': audioBlob.type || 'audio/mpeg',
         'Cache-Control': 'no-cache, no-store',
       },
     });
