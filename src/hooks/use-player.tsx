@@ -2,7 +2,8 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, ReactNode, useRef, useCallback } from 'react';
-import { onPlayerStateChange, PlayerState } from '@/services/player-state-service';
+import { PlayerState } from '@/services/player-state-service';
+import { onPlayerStateChange } from '@/services/player-state-service.client';
 import { useAuth } from './use-auth';
 import { isSongFavorite, toggleFavoriteSong, SongMetadata } from '@/services/music-service';
 
@@ -30,9 +31,30 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const [isPlaying, setIsPlaying] = useState(false);
     const [isMuted, setIsMuted] = useState(false);
     const [isLiked, setIsLiked] = useState(false);
+    const hasInteracted = useRef(false);
 
     const audioRef = useRef<HTMLAudioElement>(null);
     const stationId = 'monroe'; // Hardcoded for now
+
+    const handleInteraction = useCallback(() => {
+        if (!hasInteracted.current) {
+            hasInteracted.current = true;
+            if (audioRef.current && audioRef.current.paused && playerState?.isPlaying) {
+                 audioRef.current.play().catch(e => console.warn("Autoplay was prevented on interaction:", e));
+            }
+        }
+    }, [playerState]);
+
+    useEffect(() => {
+        window.addEventListener('click', handleInteraction, { once: true });
+        window.addEventListener('keydown', handleInteraction, { once: true });
+
+        return () => {
+            window.removeEventListener('click', handleInteraction);
+            window.removeEventListener('keydown', handleInteraction);
+        }
+    }, [handleInteraction]);
+
 
     // Fetch favorite status
     useEffect(() => {
@@ -70,33 +92,44 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
                 
                 if (audioRef.current) {
                     if (hasSongChanged) {
+                        console.log("Song changed, updating src");
                         audioRef.current.src = newState.currentSong.url;
-                        audioRef.current.load();
+                        audioRef.current.load(); // Important to load the new source
                     }
 
+                    // Always try to sync time
                     const serverTimeOffset = (Date.now() - newState.songStartedAt) / 1000;
                     const clientTime = audioRef.current.currentTime;
                     const timeDifference = Math.abs(serverTimeOffset - clientTime);
-
-                    if (timeDifference > 2) { // 2 second tolerance
+                    
+                    // Only seek if significantly out of sync to avoid jarring skips
+                    if (timeDifference > 5) {
+                        console.log(`Resyncing audio time. Server: ${serverTimeOffset.toFixed(2)}, Client: ${clientTime.toFixed(2)}`);
                         audioRef.current.currentTime = serverTimeOffset;
                     }
                     
-                    if (newState.isPlaying) {
-                        audioRef.current.play().catch(e => console.warn("Autoplay was prevented:", e));
-                    } else {
+                    if (newState.isPlaying && hasInteracted.current) {
+                        if (audioRef.current.paused) {
+                            console.log("State is playing and user has interacted, attempting to play.");
+                            audioRef.current.play().catch(e => console.warn("Autoplay was prevented:", e));
+                        }
+                    } else if (!newState.isPlaying) {
                         audioRef.current.pause();
                     }
                 }
                 setError(null);
             } else {
                 setError("Station is currently offline.");
+                 if (audioRef.current) {
+                    audioRef.current.pause();
+                    audioRef.current.src = '';
+                }
             }
             setIsLoading(false);
         });
 
         return () => unsubscribe();
-    }, [stationId, playerState?.currentSong?.id]);
+    }, [stationId, playerState?.currentSong?.id]); // Re-run if stationId or current song changes
 
     const toggleMute = () => {
         setIsMuted(prev => {
@@ -128,6 +161,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
                   setError("The audio stream could not be loaded.");
               }}
               crossOrigin="anonymous"
+              preload="auto"
             />
         </PlayerContext.Provider>
     );
