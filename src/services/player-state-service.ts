@@ -2,16 +2,14 @@
 import { db } from '@/lib/firebase';
 import { doc, onSnapshot, getDoc, setDoc, Timestamp, runTransaction, Transaction } from "firebase/firestore";
 import { SongMetadata, getSongsByIds } from './music-service';
-import { getRandomSong } from './music-service.server';
 
 
 const PLAYER_STATE_COLLECTION = 'playerState';
-const QUEUE_SIZE = 3;
 
 export interface LivePlayerState {
     currentSongId: string | null;
     currentSong: SongMetadata | null; // Denormalized for convenience
-    upNextQueue: string[]; // Array of song IDs
+    upNextQueue: string[]; // Array of song IDs, just for display
     startedAt: Timestamp;
 }
 
@@ -57,79 +55,31 @@ export async function getLivePlayerState(stationId: string): Promise<LivePlayerS
 }
 
 /**
+ * Updates the player state with a new song. This should be called by the SongScheduler.
+ * @param stationId The ID of the station to update.
+ * @param nextSong The next song to be played.
+ * @param upNextQueue A list of song IDs for display purposes.
+ */
+export async function setNextSong(stationId: string, nextSong: SongMetadata, upNextQueue: string[]): Promise<void> {
+    const stateDocRef = doc(db, PLAYER_STATE_COLLECTION, stationId);
+    
+    const newState: LivePlayerState = {
+        currentSongId: nextSong.id,
+        currentSong: nextSong,
+        upNextQueue: upNextQueue, // Just for display
+        startedAt: Timestamp.now(),
+    };
+    
+    await setDoc(stateDocRef, newState);
+}
+
+
+/**
  * Advances a station to the next song using a transactional update.
- * This function ensures the playlist moves forward seamlessly.
- * @param stationId The ID of the station to advance.
+ * @deprecated This function's random selection logic is flawed. Use the new SongScheduler which manages its own playlist.
  */
 export async function advanceToNextSong(stationId: string): Promise<void> {
-    const stateDocRef = doc(db, PLAYER_STATE_COLLECTION, stationId);
-
-    try {
-        await runTransaction(db, async (transaction) => {
-            const stateSnap = await transaction.get(stateDocRef);
-            let currentState: LivePlayerState;
-            let currentQueue: string[];
-            let lastSongId: string | null = null;
-            
-            if (stateSnap.exists()) {
-                currentState = stateSnap.data() as LivePlayerState;
-                currentQueue = Array.isArray(currentState.upNextQueue) ? currentState.upNextQueue : [];
-                lastSongId = currentState.currentSongId;
-            } else {
-                // If no state exists, create a fresh one.
-                currentState = { currentSongId: null, currentSong: null, upNextQueue: [], startedAt: Timestamp.now() };
-                currentQueue = [];
-            }
-
-            // Determine the next song. Take from queue first.
-            let nextSongId = currentQueue.shift() || null;
-            let nextSong: SongMetadata | null = null;
-            
-            // Start the exclusion list with the last song that played
-            const excludeIds = new Set<string>();
-            if(lastSongId) excludeIds.add(lastSongId);
-            
-            // If queue was empty, get a new song now, otherwise add remaining queue to exclusion list
-            if (!nextSongId) {
-                nextSong = await getRandomSong(Array.from(excludeIds));
-                nextSongId = nextSong?.id || null;
-            } else {
-                 currentQueue.forEach(id => excludeIds.add(id));
-            }
-            
-            if (nextSongId) {
-                 excludeIds.add(nextSongId);
-            }
-
-            // Replenish the queue to maintain its size.
-            const newQueue = [...currentQueue];
-            while (newQueue.length < QUEUE_SIZE) {
-                const song = await getRandomSong(Array.from(excludeIds));
-                if (song) {
-                    newQueue.push(song.id);
-                    excludeIds.add(song.id); 
-                } else {
-                    console.warn(`[${stationId}] Could not find a new unique song to replenish the queue. The library might be too small.`);
-                    break; // No more unique songs to add
-                }
-            }
-
-            // Get the full song object for denormalization if we don't have it already
-            if (nextSongId && !nextSong) {
-                const songs = await getSongsByIds([nextSongId]);
-                nextSong = songs[0] || null;
-            }
-
-            // Set the new state in the transaction.
-            transaction.set(stateDocRef, {
-                currentSongId: nextSongId,
-                currentSong: nextSong,
-                upNextQueue: newQueue,
-                startedAt: Timestamp.now(),
-            });
-        });
-    } catch (error) {
-        console.error(`Transaction failed for advanceToNextSong on station ${stationId}:`, error);
-        throw error;
-    }
+    console.warn(`[${stationId}] DEPRECATED: advanceToNextSong was called. The SongScheduler should be responsible for advancing songs.`);
+    // The new SongScheduler will call setNextSong directly, making this function obsolete.
+    // This is left here to prevent crashes if something old still calls it, but it will do nothing.
 }
