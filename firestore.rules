@@ -1,45 +1,47 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Default deny all
-    match /{document=**} {
-      allow read, write: if false;
-    }
 
-    // Admins can do anything
+    // Helper function to check if user is an admin
     function isAdmin() {
-      return request.auth != null && request.auth.token.email in ["admin@hofe.radio", "hofemonroe@gmail.com"];
+      return get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.roles.hasAny(['admin']);
     }
 
-    // Logged-in users can manage their own data
-    function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
-    }
-
-    // Public read for collections that anyone can see
-    match /(events|songs|playerState|artistOfTheWeek)/{docId} {
-      allow get, list: if true;
+    // Player state, Songs, Events, Artist of the Week should be publicly readable
+    match /playerState/{stationId} {
+      allow read: if true;
       allow write: if isAdmin();
     }
-    
-    // User Profiles
-    match /users/{userId} {
-      allow read: if true; // Allow reading basic profile info
-      allow write: if isOwner(userId) || isAdmin(); // Owner or admin can write
-      
-      // Favorites subcollection
-      match /favorites/{songId} {
-        allow read, write, delete: if isOwner(userId);
-      }
+    match /songs/{songId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /events/{eventId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /artistOfTheWeek/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // User profiles can be read by anyone, but only updated by the owner or an admin
+    match /profiles/{userId} {
+      allow read: if true;
+      allow create, update: if request.auth.uid == userId || isAdmin();
     }
     
-    // Profiles Collection (extended user data)
-    match /profiles/{userId} {
-       allow get: if true; // Anyone can view a profile
-       allow list: if request.auth != null; // Logged-in users can list profiles
-       allow write: if isOwner(userId) || isAdmin(); // Only owner or admin can update
+    // Users can only manage their own favorites
+    match /users/{userId}/favorites/{songId} {
+      allow read, write, delete: if request.auth.uid == userId;
+    }
+    
+    // Chat messages can be read by anyone, but only created by authenticated users
+    match /chats/{stationId}/messages/{messageId} {
+       allow read: if true;
+       allow create: if request.auth != null;
     }
   }
 }
