@@ -1,20 +1,17 @@
-
 rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-  
-    // Allow public read access to all files.
-    // This is necessary for visitors to see images and hear audio.
+    // Allow read access on all files to everyone
     match /{allPaths=**} {
-      allow read;
+      allow read: if true;
     }
 
-    // Allow writes only for authenticated users.
-    // Your app's security (e.g., admin checks in UI and server) is responsible
-    // for controlling WHO can upload WHAT and WHERE.
+    // Allow write access only for authenticated users
+    // This covers song uploads, dj drops, artist images, event images, and user avatars/galleries.
+    // The application logic should ensure users can only write to appropriate paths.
     match /{allPaths=**} {
-       allow write: if request.auth != null;
+      allow write: if request.auth != null;
     }
   }
 }
