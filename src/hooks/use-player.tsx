@@ -39,8 +39,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const [isMuted, setIsMuted] = useState(false);
     const [isLiked, setIsLiked] = useState(false);
     const [isSkipping, setIsSkipping] = useState(false);
-    const hasInteracted = useRef(false);
-
+    
     const audioRef = useRef<HTMLAudioElement>(null);
     const stationId = 'monroe'; // Hardcoded for now
     
@@ -54,7 +53,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         } else {
             audioRef.current.pause();
         }
-        hasInteracted.current = true;
     }, []);
 
     const skipSong = useCallback(async () => {
@@ -77,28 +75,23 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
 
     useEffect(() => {
-        const unsubscribe = onPlayerStateChange(stationId, async (newState) => {
-            if (newState) {
-                const hasSongChanged = playerState?.currentSong?.id !== newState.currentSong?.id;
+        const unsubscribe = onPlayerStateChange(stationId, (newState) => {
+            const hasSongChanged = playerState?.currentSong?.id !== newState?.currentSong?.id;
 
+            if (newState) {
                 setPlayerState(newState);
                 setUpNext(newState.playlist ? newState.playlist.slice(0, 3) : []);
                 
                 if (hasSongChanged && audioRef.current) {
                     console.log(`[Player] Song changed to: ${newState.currentSong.title}. Reloading stream.`);
-                    // Resetting the src forces the browser to make a new request to the stream endpoint
+                    // By changing the src with a timestamp, we force the browser to make a new request.
                     audioRef.current.src = `/api/stream?stationId=${stationId}&t=${Date.now()}`;
                     audioRef.current.load();
-                }
-
-                if (audioRef.current && isPlaying) {
-                     if (audioRef.current.paused) {
+                    // If the user was already playing, continue playing the new track.
+                    if (isPlaying) {
                         audioRef.current.play().catch(e => console.warn("Autoplay was prevented:", e));
                     }
-                } else if (audioRef.current && !isPlaying) {
-                    audioRef.current.pause();
                 }
-
                 setError(null);
             } else {
                 setError("Station is currently offline.");
@@ -112,6 +105,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
         return () => unsubscribe();
     }, [stationId, playerState?.currentSong?.id, isPlaying]);
+
 
     // Fetch favorite status
     useEffect(() => {
@@ -186,7 +180,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
               }}
               crossOrigin="anonymous"
               preload="auto"
-              autoPlay
             />
         </PlayerContext.Provider>
     );
