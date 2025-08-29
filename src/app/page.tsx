@@ -29,18 +29,13 @@ export default function Home() {
     <div className="flex flex-col min-h-screen bg-background font-sans antialiased">
       <Header />
       <main className="flex-1 p-4 md:p-8">
-        <div className="grid gap-8 md:grid-cols-3">
-          <div className="md:col-span-2 flex flex-col gap-8">
+        <div className="grid gap-8 md:grid-cols-2">
+          <div className="flex flex-col gap-8">
             <LivePlayer />
             <LiveChat stationId="monroe" />
           </div>
-          <div className="md:col-span-1 flex flex-col gap-8">
-            <PwaInstallGuide />
-          </div>
-        </div>
-        
-        <div className="mt-8">
-            <Card>
+          <div className="flex flex-col gap-8">
+             <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                         <Youtube className="w-6 h-6 text-red-600" />
@@ -60,6 +55,8 @@ export default function Home() {
                     </div>
                 </CardContent>
             </Card>
+            <PwaInstallGuide />
+          </div>
         </div>
       </main>
     </div>
