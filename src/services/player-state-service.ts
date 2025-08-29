@@ -1,7 +1,7 @@
 
 import { db } from '@/lib/firebase';
-import { doc, onSnapshot, getDoc, setDoc, Timestamp, runTransaction, Transaction } from "firebase/firestore";
-import { SongMetadata, getSongsByIds } from './music-service';
+import { doc, onSnapshot, getDoc, setDoc, Timestamp } from "firebase/firestore";
+import { SongMetadata } from './music-service';
 
 
 const PLAYER_STATE_COLLECTION = 'playerState';
@@ -71,15 +71,4 @@ export async function setNextSong(stationId: string, nextSong: SongMetadata, upN
     };
     
     await setDoc(stateDocRef, newState);
-}
-
-
-/**
- * Advances a station to the next song using a transactional update.
- * @deprecated This function's random selection logic is flawed. Use the new SongScheduler which manages its own playlist.
- */
-export async function advanceToNextSong(stationId: string): Promise<void> {
-    console.warn(`[${stationId}] DEPRECATED: advanceToNextSong was called. The SongScheduler should be responsible for advancing songs.`);
-    // The new SongScheduler will call setNextSong directly, making this function obsolete.
-    // This is left here to prevent crashes if something old still calls it, but it will do nothing.
 }

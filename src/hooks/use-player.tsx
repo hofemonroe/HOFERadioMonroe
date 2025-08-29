@@ -2,7 +2,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, ReactNode, useRef, useCallback } from 'react';
-import { SongMetadata, getSongsByIds } from '@/services/music-service';
+import { SongMetadata } from '@/services/music-service';
 import { LivePlayerState, onPlayerStateChange } from '@/services/player-state-service';
 import { Timestamp } from 'firebase/firestore';
 
@@ -34,37 +34,39 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const songStartedAtRef = useRef<Timestamp | null>(null);
     const interactionRef = useRef(false);
 
+    const playAudio = useCallback(async () => {
+        if (audioRef.current && audioRef.current.paused && audioRef.current.src) {
+            try {
+                await audioRef.current.play();
+            } catch (e) {
+                console.warn("Autoplay was prevented by browser:", e);
+            }
+        }
+    }, []);
+
     // Effect for handling the first user interaction to enable autoplay
     useEffect(() => {
-        const handleFirstInteraction = async () => {
+        const handleFirstInteraction = () => {
             if (!interactionRef.current) {
                 console.log("User interaction detected. Enabling audio.");
                 interactionRef.current = true;
-                if (audioRef.current && audioRef.current.paused && audioRef.current.src) {
-                    try {
-                        await audioRef.current.play();
-                    } catch (e) {
-                         console.warn("Autoplay was prevented by browser even after interaction.", e)
-                    }
-                }
+                playAudio();
             }
-            // It's crucial to remove the listeners after the first interaction
             window.removeEventListener('click', handleFirstInteraction, true);
             window.removeEventListener('keydown', handleFirstInteraction, true);
             window.removeEventListener('touchstart', handleFirstInteraction, true);
         };
         
         window.addEventListener('click', handleFirstInteraction, true);
-        window.removeEventListener('keydown', handleFirstInteraction, true);
-        window.removeEventListener('touchstart', handleFirstInteraction, true);
-
+        window.addEventListener('keydown', handleFirstInteraction, true);
+        window.addEventListener('touchstart', handleFirstInteraction, true);
 
         return () => {
             window.removeEventListener('click', handleFirstInteraction, true);
             window.removeEventListener('keydown', handleFirstInteraction, true);
             window.removeEventListener('touchstart', handleFirstInteraction, true);
         }
-    }, []);
+    }, [playAudio]);
 
     // Effect for subscribing to live player state changes
     useEffect(() => {
@@ -99,11 +101,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             if (isNewSong && audioRef.current) {
                 audioRef.current.src = newState.currentSong.url;
                 if (interactionRef.current) {
-                    try {
-                        await audioRef.current.play();
-                    } catch(e) {
-                        console.warn("Autoplay was prevented on new song.", e);
-                    }
+                    playAudio();
                 }
             }
         };
@@ -119,7 +117,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         );
         
         return () => unsubscribe();
-    }, [stationId, currentSong?.id]); // Depend on stationId and song ID
+    }, [stationId, currentSong?.id, playAudio]); // Depend on stationId, song ID, and playAudio
     
 
     const handleTimeUpdate = () => {
@@ -185,5 +183,3 @@ export const usePlayer = () => {
   }
   return context;
 };
-
-    

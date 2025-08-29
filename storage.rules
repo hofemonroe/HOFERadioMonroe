@@ -1,14 +1,20 @@
+
 rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    
-    // Default rule: allows read access to everyone for all files (songs, images, etc.)
-    // Allows write access only to authenticated users.
-    // The application logic (admin checks, user-specific paths) ensures users can only write to appropriate locations.
+  
+    // Allow public read access to all files.
+    // This is necessary for visitors to see images and hear audio.
     match /{allPaths=**} {
       allow read;
-      allow write: if request.auth != null;
+    }
+
+    // Allow writes only for authenticated users.
+    // Your app's security (e.g., admin checks in UI and server) is responsible
+    // for controlling WHO can upload WHAT and WHERE.
+    match /{allPaths=**} {
+       allow write: if request.auth != null;
     }
   }
 }
