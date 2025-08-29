@@ -139,13 +139,11 @@ export default function LiveChat({ stationId }: { stationId: string }) {
       </CardHeader>
       <CardContent className="flex-1 flex flex-col gap-4 overflow-hidden">
         <Tabs defaultValue="southside" className="flex flex-col flex-1 h-full overflow-hidden">
-            <ScrollArea>
-               <TabsList className="flex flex-wrap h-auto justify-center">
-                  {Object.entries(chatRooms).map(([key, room]) => (
-                      <TabsTrigger key={key} value={key} className="underline data-[state=active]:no-underline">{room.name}</TabsTrigger>
-                  ))}
-              </TabsList>
-            </ScrollArea>
+            <TabsList className="flex flex-wrap h-auto justify-center">
+                {Object.entries(chatRooms).map(([key, room]) => (
+                    <TabsTrigger key={key} value={key} className="underline data-[state=active]:no-underline">{room.name}</TabsTrigger>
+                ))}
+            </TabsList>
             
             {Object.entries(chatRooms).map(([key, room]) => (
               <TabsContent key={key} value={key} className="flex-1 overflow-hidden mt-4">
