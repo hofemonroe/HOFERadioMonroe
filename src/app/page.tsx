@@ -102,13 +102,13 @@ export default function Home() {
     <div className="flex flex-col min-h-screen bg-background font-sans antialiased">
       <Header />
       <main className="flex-1 p-4 md:p-8">
-        <div className="grid gap-8 md:grid-cols-3">
-          <div className="md:col-span-2 flex flex-col gap-8">
+        <div className="grid gap-8 md:grid-cols-2">
+          <div className="md:col-span-1 flex flex-col gap-8">
             <LivePlayer />
-            <LiveChat stationId="monroe" />
-            <AthleteOfTheWeek />
           </div>
           <div className="md:col-span-1 flex flex-col gap-8">
+            <LiveChat stationId="monroe" />
+            <AthleteOfTheWeek />
              <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
