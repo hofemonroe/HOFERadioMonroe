@@ -73,7 +73,7 @@ export async function advanceToNextSong(stationId: string): Promise<void> {
                 currentQueue = Array.isArray(currentState.upNextQueue) ? currentState.upNextQueue : [];
                 if(currentState.currentSongId) {
                     // This needs to be a direct getDoc, not using a function that depends on another service call within the transaction.
-                    const songDoc = await transaction.get(doc(db, 'songs', currentState.currentSongId));
+                    const songDoc = await getDoc(doc(db, 'songs', currentState.currentSongId));
                     if (songDoc.exists()) {
                         currentSongData = { id: songDoc.id, ...songDoc.data() } as SongMetadata;
                     }
