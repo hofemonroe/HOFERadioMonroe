@@ -14,6 +14,7 @@ export interface SongMetadata {
   artistImagePath?: string;
   likeCount?: number;
   streamCount?: number;
+  fileName?: string;
 }
 
 export type CreatableSong = Omit<SongMetadata, 'id' | 'url' | 'artistImageUrl' | 'songPath' | 'artistImagePath'>;
