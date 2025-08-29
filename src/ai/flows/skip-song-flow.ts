@@ -6,7 +6,8 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { getScheduler } from '@/services/song-scheduler';
+import { db } from '@/lib/firebase';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { z } from 'zod';
 
 const SkipSongSchema = z.object({
@@ -26,15 +27,17 @@ const skipSongFlow = ai.defineFlow(
     outputSchema: z.void(),
   },
   async ({ stationId }) => {
-    console.log(`[${stationId}] Received request to skip song.`);
-    const scheduler = getScheduler(stationId);
-    if (scheduler) {
-      scheduler.skipSong();
-    } else {
-      console.error(`[${stationId}] Could not find scheduler instance to skip song.`);
-      // In a real production app, you might want to try to recover or restart the scheduler.
-      // For this example, we throw an error to make it clear something is wrong.
-      throw new Error(`Scheduler for station ${stationId} not found.`);
+    console.log(`[${stationId}] Received request to skip song. Writing command to Firestore.`);
+    const commandsRef = collection(db, 'stationCommands', stationId, 'commands');
+    try {
+        await addDoc(commandsRef, {
+            command: 'skip',
+            createdAt: serverTimestamp(),
+        });
+        console.log(`[${stationId}] Successfully wrote 'skip' command to Firestore.`);
+    } catch (error) {
+        console.error(`[${stationId}] Failed to write skip command to Firestore:`, error);
+        throw new Error('Failed to issue skip command.');
     }
   }
 );

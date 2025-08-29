@@ -2,6 +2,9 @@
 import { getAvailableSongs } from './music-service.server';
 import { SongMetadata, incrementStreamCount } from './music-service';
 import { PlayerState, updatePlayerState } from './player-state-service';
+import { db } from '@/lib/firebase';
+import { collection, onSnapshot, query, where, Timestamp, Unsubscribe } from 'firebase/firestore';
+
 
 const PLAYLIST_PRELOAD_SIZE = 10;
 const STATION_ADVANCE_INTERVAL = 500; // ms to check if song is over
@@ -38,6 +41,7 @@ export class SongScheduler {
   private history: string[] = []; // Keep track of recently played song IDs
   private timer: NodeJS.Timeout | null = null;
   private nextSongIndex = 0;
+  private commandListenerUnsubscribe: Unsubscribe | null = null;
 
   constructor(stationId: string) {
     if (schedulerInstances.has(stationId)) {
@@ -51,6 +55,7 @@ export class SongScheduler {
 
   public async start() {
     console.log(`[${this.stationId}] Starting scheduler...`);
+    this.listenForCommands(); // Start listening for commands
     await this.loadAllSongs();
     if (this.allSongs.length === 0) {
         console.error(`[${this.stationId}] No songs available in the library. Scheduler cannot start.`);
@@ -66,9 +71,13 @@ export class SongScheduler {
     if (this.timer) {
       clearInterval(this.timer);
       this.timer = null;
-      console.log(`[${this.stationId}] Scheduler stopped.`);
+    }
+    if (this.commandListenerUnsubscribe) {
+        this.commandListenerUnsubscribe();
+        this.commandListenerUnsubscribe = null;
     }
     schedulerInstances.delete(this.stationId);
+    console.log(`[${this.stationId}] Scheduler stopped.`);
   }
 
   /**
@@ -81,6 +90,29 @@ export class SongScheduler {
     console.log(`[${this.stationId}] Playlist shuffled due to skip.`);
     // Immediately advance to the next song
     this.advanceToNextSong();
+  }
+
+
+  private listenForCommands() {
+    const commandsRef = collection(db, 'stationCommands', this.stationId, 'commands');
+    // Listen for commands created in the last minute to avoid processing old ones on startup
+    const q = query(commandsRef, where('createdAt', '>', Timestamp.fromMillis(Date.now() - 60000)));
+
+    this.commandListenerUnsubscribe = onSnapshot(q, (snapshot) => {
+        snapshot.docChanges().forEach((change) => {
+            if (change.type === "added") {
+                const commandData = change.doc.data();
+                console.log(`[${this.stationId}] Received command:`, commandData.command);
+                if (commandData.command === 'skip') {
+                    this.skipSong();
+                }
+                // We don't delete commands, Firestore TTL policies should be used in production
+            }
+        });
+    }, (error) => {
+        console.error(`[${this.stationId}] Error listening for commands:`, error);
+    });
+    console.log(`[${this.stationId}] Now listening for commands in Firestore.`);
   }
 
 
