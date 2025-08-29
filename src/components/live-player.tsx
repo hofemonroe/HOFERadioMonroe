@@ -126,7 +126,7 @@ export default function LivePlayer() {
                     max={100} 
                     step={1}
                     onValueChange={(value) => handleSeek(value[0])}
-                    disabled={isLoading || !!error || !duration}
+                    disabled={isLoading || !!error || !duration || isLive}
                 />
                 <div className="flex justify-between text-xs text-muted-foreground">
                   <span>{formatTime(currentTime)}</span>

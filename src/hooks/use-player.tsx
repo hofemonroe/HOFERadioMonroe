@@ -291,7 +291,8 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
     const handleSeek = (value: number) => {
         const audio = audioRef.current;
-        if (!audio || !audio.duration) return;
+        // Seeking is only allowed for on-demand songs.
+        if (!audio || !audio.duration || !onDemandSong) return;
 
         isSeekingRef.current = true;
         if (seekTimeoutRef.current) {
@@ -302,10 +303,9 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         audio.currentTime = newTime;
         setProgress(value);
 
-        const timeoutDuration = onDemandSong ? 500 : 3000;
         seekTimeoutRef.current = setTimeout(() => {
             isSeekingRef.current = false;
-        }, timeoutDuration);
+        }, 500);
     };
 
     useEffect(() => {
