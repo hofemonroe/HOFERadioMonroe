@@ -101,17 +101,7 @@ export default function LivePlayer() {
                 </div>
 
                 <div className="flex items-center justify-between mt-4">
-                    <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                        <div className="flex items-center gap-1.5">
-                            <Heart className="w-4 h-4 text-red-500/80"/>
-                            <span>{currentSong.likeCount || 0} Likes</span>
-                        </div>
-                         <div className="flex items-center gap-1.5">
-                            <BarChart2 className="w-4 h-4 text-primary/80"/>
-                            <span>{currentSong.streamCount || 0} Streams</span>
-                        </div>
-                    </div>
-                     <div className="flex flex-col items-end gap-1">
+                     <div className="flex flex-col items-end gap-1 flex-1">
                         <p className="text-xs text-muted-foreground">Like to add to your favorite playlist</p>
                         <Button variant="ghost" size="icon" onClick={onFavoriteClick} disabled={isFavoriteLoading || !user} className="self-end">
                             {isFavoriteLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Heart className={cn("w-5 h-5", isFavorited ? "fill-red-500 text-red-500" : "text-muted-foreground")} />}
@@ -147,8 +137,20 @@ export default function LivePlayer() {
               </div>
           </div>
         </div>
+        
+        <div className="flex items-center gap-4 text-sm text-muted-foreground border-t pt-4 mt-6">
+            <div className="flex items-center gap-1.5">
+                <Heart className="w-4 h-4 text-red-500/80"/>
+                <span>{currentSong.likeCount || 0} Likes</span>
+            </div>
+             <div className="flex items-center gap-1.5">
+                <BarChart2 className="w-4 h-4 text-primary/80"/>
+                <span>{currentSong.streamCount || 0} Streams</span>
+            </div>
+        </div>
+
          {isLive && upNextSongs.length > 0 && (
-            <div className="mt-6 border-t pt-4">
+            <div className="mt-4 pt-4 border-t">
                 <h3 className="text-xs font-semibold tracking-widest text-muted-foreground uppercase text-left mb-4">Up Next...</h3>
                 <div className="space-y-3 text-left">
                     {upNextSongs.map((song) => (
