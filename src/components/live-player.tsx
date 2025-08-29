@@ -14,7 +14,11 @@ import { Separator } from "./ui/separator";
 
 export function NextUpList({ songs, onSkip }: { songs: SongMetadata[], onSkip: () => void }) {
   if (!songs || songs.length === 0) {
-    return null;
+    return (
+        <div className="w-full mt-6 px-6 text-center text-sm text-muted-foreground">
+            <p>No upcoming songs in the queue.</p>
+        </div>
+    );
   }
   
   return (
@@ -44,19 +48,6 @@ export function NextUpList({ songs, onSkip }: { songs: SongMetadata[], onSkip: (
                   <p className="text-sm font-medium text-foreground">{song.title}</p>
                   <p className="text-xs text-muted-foreground">{song.artist}</p>
                 </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                {index === 0 && (
-                   <Button
-                    size="icon"
-                    variant="ghost"
-                    onClick={onSkip}
-                    className="text-muted-foreground hover:text-foreground"
-                  >
-                    <SkipForward className="h-4 w-4" />
-                  </Button>
-                )}
               </div>
             </li>
           ))}
