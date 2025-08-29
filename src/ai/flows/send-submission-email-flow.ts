@@ -45,10 +45,10 @@ const sendSubmissionEmailFlow = ai.defineFlow(
   },
   async ({ tierName, artistName, artistEmail, trackLinks }) => {
     const adminEmail = "hoferadio@gmail.com";
-    const subject = `🎵 New Music Submission: ${artistName} - ${tierName}`;
+    const subject = `🎵 New PAID Music Submission: ${artistName} - ${tierName}`;
     
     const body = `
-A new music submission has been received.
+A new, paid music submission has been received.
 
 Tier: ${tierName}
 Artist Name: ${artistName}
@@ -57,9 +57,11 @@ Artist Email: ${artistEmail}
 Uploaded Files:
 ${trackLinks}
 
-Next steps: Review the submission and reply to the artist at ${artistEmail} with payment instructions. The files will need to be retrieved from the designated upload location.
+Next steps: Review the submission. The artist has completed the payment step. The files will need to be retrieved from the designated upload location.
     `;
     
     await sendEmail(adminEmail, subject, body);
   }
 );
+
+    

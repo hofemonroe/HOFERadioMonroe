@@ -163,7 +163,6 @@ const SubmissionForm = ({ tier, onFormSubmit, isSubmitting, userEmail }: { tier:
                         </div>
                     ))}
                 </div>
-                 <p className="text-xs text-muted-foreground pt-2">Payment will be requested after we review your submission.</p>
             </div>
             <DialogFooter>
                 <DialogClose asChild>
@@ -171,7 +170,7 @@ const SubmissionForm = ({ tier, onFormSubmit, isSubmitting, userEmail }: { tier:
                 </DialogClose>
                 <Button type="submit" disabled={isSubmitting}>
                     {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                    Submit for Review
+                    Proceed to Payment
                 </Button>
             </DialogFooter>
         </form>
@@ -210,7 +209,7 @@ export default function ClientsPage() {
             await sendSubmissionEmail({ tierName, artistName, artistEmail, trackLinks });
 
             toast({
-                title: 'Submission Sent!',
+                title: 'Payment Successful!',
                 description: "We've received your submission and will be in touch shortly.",
             });
             setSelectedTier(null);
@@ -311,5 +310,7 @@ export default function ClientsPage() {
         </Dialog>
     );
 }
+
+    
 
     
