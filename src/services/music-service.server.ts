@@ -2,7 +2,7 @@
 'use server';
 
 import { db } from '@/lib/firebase';
-import { collection, doc, getDocs, query, where, limit, documentId } from 'firebase/firestore';
+import { collection, doc, getDocs, query, where, limit, documentId, orderBy } from 'firebase/firestore';
 import { SongMetadata } from './music-service';
 
 const SONGS_COLLECTION = 'songs';
@@ -13,7 +13,8 @@ const SONGS_COLLECTION = 'songs';
  */
 export async function getAvailableSongs(): Promise<SongMetadata[]> {
     const songsColl = collection(db, SONGS_COLLECTION);
-    const snapshot = await getDocs(songsColl);
+    // Let the scheduler handle sorting.
+    const snapshot = await getDocs(query(songsColl));
     if (snapshot.empty) {
         return [];
     }

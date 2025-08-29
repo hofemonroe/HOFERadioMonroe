@@ -8,17 +8,6 @@ import { PlayerState, updatePlayerState } from './player-state-service';
 const PLAYLIST_PRELOAD_SIZE = 10;
 const STATION_ADVANCE_INTERVAL = 500; // ms to check if song is over
 
-// Fisher-Yates shuffle algorithm
-function shuffle<T>(array: T[]): T[] {
-  let currentIndex = array.length, randomIndex;
-  while (currentIndex !== 0) {
-    randomIndex = Math.floor(Math.random() * currentIndex);
-    currentIndex--;
-    [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
-  }
-  return array;
-}
-
 export class SongScheduler {
   private stationId: string;
   private state: Omit<PlayerState, 'playlist'> | null = null;
@@ -26,6 +15,7 @@ export class SongScheduler {
   private allSongs: SongMetadata[] = [];
   private history: string[] = []; // Keep track of recently played song IDs
   private timer: NodeJS.Timeout | null = null;
+  private nextSongIndex = 0;
 
   constructor(stationId: string) {
     this.stationId = stationId;
@@ -56,7 +46,9 @@ export class SongScheduler {
   private async loadAllSongs() {
     try {
         this.allSongs = await getAvailableSongs();
-        console.log(`[${this.stationId}] Loaded ${this.allSongs.length} songs into memory.`);
+        // Sort songs by title to ensure a consistent order
+        this.allSongs.sort((a, b) => a.title.localeCompare(b.title));
+        console.log(`[${this.stationId}] Loaded and sorted ${this.allSongs.length} songs into memory.`);
     } catch(error) {
         console.error(`[${this.stationId}] FATAL: Could not load songs from database.`, error);
         this.allSongs = [];
@@ -65,24 +57,22 @@ export class SongScheduler {
 
   private fillPlaylist() {
     if (this.allSongs.length === 0) return;
-    
-    // Get songs that are not in the recent history
-    const eligibleSongs = this.allSongs.filter(song => !this.history.includes(song.id));
 
-    // If all songs have been played recently, clear history to avoid getting stuck
-    if (eligibleSongs.length < PLAYLIST_PRELOAD_SIZE) {
-        console.log(`[${this.stationId}] All songs have been played recently. Resetting history.`);
-        this.history = [];
+    while (this.playlist.length < PLAYLIST_PRELOAD_SIZE) {
+        // If we've reached the end of the song list, loop back to the beginning
+        if (this.nextSongIndex >= this.allSongs.length) {
+            this.nextSongIndex = 0;
+            console.log(`[${this.stationId}] Reached end of master playlist, looping back.`);
+        }
+        
+        const nextSongToAdd = this.allSongs[this.nextSongIndex];
+        
+        // Check if the song is already in the playlist to avoid duplicates
+        if (!this.playlist.some(song => song.id === nextSongToAdd.id)) {
+             this.playlist.push(nextSongToAdd);
+        }
+        this.nextSongIndex++;
     }
-
-    const songsToShuffle = eligibleSongs.length > 0 ? eligibleSongs : [...this.allSongs];
-    const shuffled = shuffle(songsToShuffle);
-    
-    // Add new songs to the playlist until it reaches the desired size
-    while (this.playlist.length < PLAYLIST_PRELOAD_SIZE && shuffled.length > 0) {
-        this.playlist.push(shuffled.pop()!);
-    }
-
     console.log(`[${this.stationId}] Playlist filled. Current length: ${this.playlist.length}`);
   }
   
@@ -103,12 +93,6 @@ export class SongScheduler {
         songStartedAt: Date.now(),
     };
 
-    // Add to history and keep history size limited to avoid memory issues
-    this.history.push(nextSong.id);
-    if (this.history.length > this.allSongs.length / 2) {
-        this.history.shift();
-    }
-    
     console.log(`[${this.stationId}] Advancing to next song: "${nextSong.title}" by ${nextSong.artist}`);
     
     this.broadcastState();
