@@ -66,17 +66,17 @@ const PlayerContent = () => {
               </div>
           </div>
           <div className="flex items-center justify-center gap-4 w-full">
-            <Button variant="ghost" size="icon" disabled title="Next Song">
-                <SkipForward className="w-6 h-6 text-muted-foreground" />
+             <Button variant="ghost" className="h-16 w-16 rounded-full flex flex-col items-center justify-center gap-1" onClick={toggleLike} disabled={!user} title={user ? "Favorite song" : "Log in to favorite"}>
+              <Heart className={cn("w-6 h-6", isLiked ? "text-red-500 fill-current" : "text-muted-foreground")} />
+              <span className={cn("text-sm font-medium", isLiked ? "text-red-500" : "text-muted-foreground")}>{nowPlaying.likeCount || 0}</span>
             </Button>
             
              <Button size="icon" onClick={togglePlay} className="h-16 w-16 rounded-full shadow-lg">
                 {isPlaying ? <Pause className="h-8 w-8" /> : <Play className="h-8 w-8 -mr-1" />}
              </Button>
 
-            <Button variant="ghost" className="h-16 w-16 rounded-full flex flex-col items-center justify-center gap-1" onClick={toggleLike} disabled={!user} title={user ? "Favorite song" : "Log in to favorite"}>
-              <Heart className={cn("w-6 h-6", isLiked ? "text-red-500 fill-current" : "text-muted-foreground")} />
-              <span className={cn("text-sm font-medium", isLiked ? "text-red-500" : "text-muted-foreground")}>{nowPlaying.likeCount || 0}</span>
+            <Button variant="ghost" size="icon" disabled title="Next Song" className="h-16 w-16">
+                <SkipForward className="w-6 h-6 text-muted-foreground" />
             </Button>
           </div>
       </div>
