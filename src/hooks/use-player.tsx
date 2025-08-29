@@ -2,139 +2,121 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, ReactNode, useRef, useCallback } from 'react';
-
-// === CONFIGURATION ==========================================================
-// IMPORTANT: Replace these with your actual Icecast stream and status URLs.
-const ICECAST_STREAM_URL = "http://streaming.radio.co/s8fa1d6b05/listen";
-const ICECAST_STATUS_URL = "https://public.radio.co/stations/s8fa1d6b05/status";
-const METADATA_REFRESH_INTERVAL = 5000; // 5 seconds
-// ============================================================================
-
-
-interface NowPlaying {
-    title: string | null;
-    artist: string | null;
-    artwork: string | null;
-}
+import { onPlayerStateChange, PlayerState } from '@/services/player-state-service';
+import { useAuth } from './use-auth';
+import { isSongFavorite, toggleFavoriteSong, SongMetadata } from '@/services/music-service';
 
 interface PlayerContextType {
-    nowPlaying: NowPlaying | null;
+    playerState: PlayerState | null;
     isLoading: boolean;
     error: string | null;
     isPlaying: boolean;
     isMuted: boolean;
     toggleMute: () => void;
     audioRef: React.RefObject<HTMLAudioElement>;
+    isLiked: boolean;
+    toggleLike: () => void;
+    upNext: SongMetadata[];
 }
 
 const PlayerContext = createContext<PlayerContextType | undefined>(undefined);
 
 export const PlayerProvider = ({ children }: { children: ReactNode }) => {
-    const [nowPlaying, setNowPlaying] = useState<NowPlaying | null>(null);
+    const { user } = useAuth();
+    const [playerState, setPlayerState] = useState<PlayerState | null>(null);
+    const [upNext, setUpNext] = useState<SongMetadata[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [isPlaying, setIsPlaying] = useState(false);
     const [isMuted, setIsMuted] = useState(false);
+    const [isLiked, setIsLiked] = useState(false);
 
     const audioRef = useRef<HTMLAudioElement>(null);
-    const hasStartedPlayback = useRef(false);
+    const stationId = 'monroe'; // Hardcoded for now
 
-    const fetchMetadata = useCallback(async () => {
+    // Fetch favorite status
+    useEffect(() => {
+        if (playerState?.currentSong?.id && user) {
+            isSongFavorite(user.uid, playerState.currentSong.id).then(setIsLiked);
+        } else {
+            setIsLiked(false);
+        }
+    }, [playerState?.currentSong?.id, user]);
+
+    const toggleLike = useCallback(async () => {
+        if (!user) {
+            // Or prompt to login
+            console.log("User must be logged in to like songs.");
+            return;
+        }
+        if (!playerState?.currentSong?.id) return;
+
         try {
-            const response = await fetch(ICECAST_STATUS_URL);
-            if (!response.ok) {
-                throw new Error(`Failed to fetch status: ${response.statusText}`);
+            const newLikedState = await toggleFavoriteSong(user.uid, playerState.currentSong.id);
+            setIsLiked(newLikedState);
+        } catch (error) {
+            console.error("Failed to toggle like:", error);
+        }
+    }, [user, playerState?.currentSong?.id]);
+
+
+    useEffect(() => {
+        const unsubscribe = onPlayerStateChange(stationId, (newState) => {
+            if (newState) {
+                const hasSongChanged = playerState?.currentSong?.id !== newState.currentSong?.id;
+                
+                setPlayerState(newState);
+                setUpNext(newState.playlist.slice(0, 3)); // Update "Up Next" list
+                
+                if (audioRef.current) {
+                    if (hasSongChanged) {
+                        audioRef.current.src = newState.currentSong.url;
+                        audioRef.current.load();
+                    }
+
+                    const serverTimeOffset = (Date.now() - newState.songStartedAt) / 1000;
+                    const clientTime = audioRef.current.currentTime;
+                    const timeDifference = Math.abs(serverTimeOffset - clientTime);
+
+                    if (timeDifference > 2) { // 2 second tolerance
+                        audioRef.current.currentTime = serverTimeOffset;
+                    }
+                    
+                    if (newState.isPlaying) {
+                        audioRef.current.play().catch(e => console.warn("Autoplay was prevented:", e));
+                    } else {
+                        audioRef.current.pause();
+                    }
+                }
+                setError(null);
+            } else {
+                setError("Station is currently offline.");
             }
-            const data = await response.json();
-            
-            const [artist, title] = data.current_track.title.split(' - ');
-            
-            setNowPlaying({
-                title: title || data.current_track.title,
-                artist: artist || 'Live Mix',
-                artwork: data.current_track.artwork_url_large || null,
-            });
-            setError(null);
-        } catch (err) {
-            console.error("Error fetching Icecast metadata:", err);
-            setError("Could not load song details. The stream may be offline.");
-            setNowPlaying(prev => prev || { title: 'Live Stream', artist: 'HOFE Radio', artwork: null });
-        } finally {
             setIsLoading(false);
-        }
-    }, []);
+        });
 
-    const startPlayback = useCallback(() => {
-        if (audioRef.current && !hasStartedPlayback.current) {
-            console.log("Attempting to start audio playback...");
-            audioRef.current.src = ICECAST_STREAM_URL;
-            audioRef.current.load();
-            audioRef.current.play().then(() => {
-                console.log("Audio playback started successfully.");
-                hasStartedPlayback.current = true;
-            }).catch(e => {
-                console.warn("Autoplay was prevented. User interaction is required.", e);
-                // The browser will block this until the user clicks somewhere.
-                // We'll unmute and try again on the first interaction.
-                setIsMuted(true);
-            });
-        }
-    }, []);
-    
-    // Effect to start playback on first user interaction
-    useEffect(() => {
-        const handleFirstInteraction = () => {
-            if (audioRef.current && audioRef.current.paused) {
-                 console.log("User interaction detected, trying to play audio.");
-                 audioRef.current.play().catch(e => console.error("Could not play after interaction", e));
-            }
-            if (isMuted) {
-                setIsMuted(false);
-            }
-            window.removeEventListener('click', handleFirstInteraction, true);
-            window.removeEventListener('keydown', handleFirstInteraction, true);
-        };
-        
-        window.addEventListener('click', handleFirstInteraction, true);
-        window.addEventListener('keydown', handleFirstInteraction, true);
-
-        return () => {
-            window.removeEventListener('click', handleFirstInteraction, true);
-            window.removeEventListener('keydown', handleFirstInteraction, true);
-        };
-    }, [isMuted]);
-
-
-    useEffect(() => {
-        fetchMetadata(); // Fetch metadata on initial load
-        startPlayback(); // Attempt to start playback immediately
-
-        const metadataInterval = setInterval(fetchMetadata, METADATA_REFRESH_INTERVAL);
-        
-        return () => {
-            clearInterval(metadataInterval);
-        };
-    }, [fetchMetadata, startPlayback]);
+        return () => unsubscribe();
+    }, [stationId, playerState?.currentSong?.id]);
 
     const toggleMute = () => {
-        setIsMuted(prev => !prev);
+        setIsMuted(prev => {
+            if(audioRef.current) audioRef.current.muted = !prev;
+            return !prev;
+        });
     };
-    
-    useEffect(() => {
-        if (audioRef.current) {
-            audioRef.current.muted = isMuted;
-        }
-    }, [isMuted]);
 
     return (
         <PlayerContext.Provider value={{ 
-            nowPlaying,
+            playerState,
             isLoading,
             error,
             isPlaying,
             isMuted,
             toggleMute,
             audioRef,
+            isLiked,
+            toggleLike,
+            upNext,
         }}>
             {children}
             <audio 

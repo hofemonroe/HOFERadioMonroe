@@ -6,6 +6,11 @@ import '@/ai/flows/send-welcome-email.ts';
 import '@/ai/flows/send-submission-email-flow.ts';
 import '@/ai/flows/send-artist-notification-flow.ts';
 
-// The SongScheduler has been removed in favor of an Icecast streaming solution.
-// The long-running background process is no longer needed.
+import { SongScheduler } from '@/services/song-scheduler';
+
+// This is a long-running background process that manages the radio station's music.
+// In a real production environment, this would be a separate service.
+// For this example, we run it as part of the Genkit development server.
+const stationScheduler = new SongScheduler('monroe');
+stationScheduler.start();
     
