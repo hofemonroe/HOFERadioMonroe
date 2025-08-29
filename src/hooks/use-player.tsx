@@ -10,7 +10,7 @@ import { Timestamp } from 'firebase/firestore';
 
 interface PlayerContextType {
     stationId: string | null;
-    setStationId: (id: string) => void;
+    setStationId: (id: string | null) => void;
     currentSong: SongMetadata | null;
     liveCurrentSong: SongMetadata | null;
     onDemandSong: SongMetadata | null;
@@ -59,32 +59,36 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const interactionRef = useRef(false);
     const isSeekingRef = useRef(false);
     const seekTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+    const liveStateRef = useRef<LivePlayerState | null>(null);
 
     const currentSong = onDemandSong || liveCurrentSong;
 
     const returnToLive = useCallback(() => {
-        if (!audioRef.current || !liveCurrentSong) {
+        const audio = audioRef.current;
+        if (!audio || !liveCurrentSong) {
              setOnDemandSong(null);
-             if (stationId) setStationId(s => s ? s + '' : null);
+             // Trigger a re-sync
+             setStationId(s => s ? s + '' : null);
              return;
         };
 
-        audioRef.current.pause();
         setOnDemandSong(null);
-        audioRef.current.src = liveCurrentSong.url;
-        audioRef.current.load();
+        audio.pause();
+        audio.src = liveCurrentSong.url;
+        audio.load();
         
-        if (songStartedAtRef.current) {
-            const elapsed = (Date.now() - songStartedAtRef.current.toDate().getTime()) / 1000;
+        const liveState = liveStateRef.current;
+        if (liveState && liveState.startedAt) {
+            const elapsed = (Date.now() - liveState.startedAt.toDate().getTime()) / 1000;
              if (liveCurrentSong.duration && elapsed < liveCurrentSong.duration) {
-                audioRef.current.currentTime = elapsed;
+                audio.currentTime = elapsed;
             }
         }
         
         if(isPlaying) {
-          audioRef.current.play().catch(e => console.error("Return to live play error", e));
+          audio.play().catch(e => console.error("Return to live play error", e));
         }
-    }, [liveCurrentSong, stationId, isPlaying]);
+    }, [liveCurrentSong, isPlaying]);
 
 
     const handleSongEnd = useCallback(() => {
@@ -93,6 +97,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             setProgress(100);
             returnToLive();
         }
+        // Live stream ending is handled by the scheduler, not the 'ended' event.
     }, [onDemandSong, returnToLive]);
 
     // Effect to handle user interaction for autoplay
@@ -150,9 +155,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const playSongNow = (song: SongMetadata) => {
         if (!audioRef.current) return;
         
-        if (isPlaying) {
-            audioRef.current.pause();
-        }
+        audioRef.current.pause();
         
         setOnDemandSong(song);
         hasIncrementedStreamCount.current = false;
@@ -180,6 +183,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         setError(null);
 
         const handleStateChange = async (newState: LivePlayerState | null) => {
+            liveStateRef.current = newState;
             setIsLoading(false);
 
             if (!newState || !newState.currentSongId) {
@@ -202,8 +206,9 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
                 if (audioRef.current && newLiveSong && !onDemandSong) {
                     audioRef.current.src = newLiveSong.url;
                     audioRef.current.load();
-                    if (interactionRef.current && !audioRef.current.paused) {
-                        audioRef.current.play().catch(e => {
+                    if (isPlaying || interactionRef.current && audioRef.current.paused) {
+                         audioRef.current.play().catch(e => {
+                            // Autoplay was likely prevented, update state accordingly
                             setIsPlaying(false);
                         });
                     }
@@ -243,7 +248,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         });
 
         return () => unsubscribe();
-    }, [stationId, onDemandSong, liveCurrentSong?.id]); // Re-added liveCurrentSong.id to dependencies
+    }, [stationId, onDemandSong, isPlaying]);
     
      const toggleMute = () => {
         if(audioRef.current) {

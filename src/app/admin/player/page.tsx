@@ -51,7 +51,7 @@ export default function AdminPlayerPage() {
                     setIsLoading(false);
                     setError(null);
 
-                    if (!newState || !newState.currentSong) {
+                    if (!newState || !newState.currentSongId) {
                          setError("Station is currently offline.");
                          setPlayerState(null);
                          if (audioRef.current) audioRef.current.src = "";
@@ -103,7 +103,7 @@ export default function AdminPlayerPage() {
     const handleSkip = async () => {
         setIsSkipping(true);
         try {
-            await advanceToNextSong(playerState?.currentSong?.id);
+            await advanceToNextSong("monroe");
             toast({ title: 'Success', description: 'Skipped to the next song for all listeners.' });
         } catch (error) {
             console.error("Failed to skip song", error);

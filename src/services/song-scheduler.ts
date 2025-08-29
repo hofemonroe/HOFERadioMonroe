@@ -102,14 +102,14 @@ export class SongScheduler {
     
     private async processNewSongState(state: LivePlayerState): Promise<void> {
         this.lastSeenSongId = state.currentSongId;
+        console.log(`[${this.stationId}] Detected new song: ${state.currentSongId}`);
         
         if (!state.currentSongId) {
              await this.advanceAndReset("No current song ID in new state.");
             return;
         }
 
-        const songData = await getSongsByIds([state.currentSongId]);
-        const currentSong = songData[0];
+        const currentSong = state.currentSong; // Use denormalized song data
         const startTime = state.startedAt.toMillis();
         this.songStartedAtTime = startTime;
 

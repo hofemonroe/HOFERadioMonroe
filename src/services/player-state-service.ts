@@ -8,6 +8,7 @@ const QUEUE_SIZE = 3;
 
 export interface LivePlayerState {
     currentSongId: string | null;
+    currentSong: SongMetadata | null; // Denormalized for convenience
     upNextQueue: string[]; // Array of song IDs
     startedAt: Timestamp;
 }
@@ -64,63 +65,67 @@ export async function advanceToNextSong(stationId: string): Promise<void> {
     try {
         await runTransaction(db, async (transaction) => {
             const stateSnap = await transaction.get(stateDocRef);
-            let currentSongData: SongMetadata | null = null;
             let currentState: LivePlayerState;
             let currentQueue: string[];
+            let lastSongId: string | null = null;
+            let lastArtist: string | undefined;
 
             if (stateSnap.exists()) {
                 currentState = stateSnap.data() as LivePlayerState;
                 currentQueue = Array.isArray(currentState.upNextQueue) ? currentState.upNextQueue : [];
-                if(currentState.currentSongId) {
-                    // Fetch the song that just finished to get its artist
-                    const songDocSnap = await getDoc(doc(db, 'songs', currentState.currentSongId));
-                    if (songDocSnap.exists()) {
-                        currentSongData = { id: songDocSnap.id, ...songDocSnap.data() } as SongMetadata;
-                    }
-                }
+                lastSongId = currentState.currentSongId;
+                lastArtist = currentState.currentSong?.artist;
             } else {
                 // If no state exists, create a fresh one.
-                currentState = { currentSongId: null, upNextQueue: [], startedAt: Timestamp.now() };
+                currentState = { currentSongId: null, currentSong: null, upNextQueue: [], startedAt: Timestamp.now() };
                 currentQueue = [];
             }
 
-            // The song that just finished (or is null on first run)
-            const lastSongId = currentState.currentSongId;
-            const lastArtist = currentSongData?.artist;
-
             // Determine the next song. Take from queue first.
             let nextSongId = currentQueue.shift() || null;
-            
-            // If queue was empty, get a new random song, excluding the last artist.
-            if (!nextSongId) {
-                const song = await getRandomSong(lastSongId ? [lastSongId] : [], lastArtist);
-                if (song) {
-                    nextSongId = song.id;
-                }
-            }
-            
-            const newQueue = [...currentQueue];
+            let nextSong: SongMetadata | null = null;
             
             // Replenish the queue to maintain its size.
-            // Build a comprehensive list of songs to exclude to prevent repeats.
-            const replenishExcludeIds = [lastSongId, nextSongId, ...newQueue].filter(id => id) as string[];
+            const newQueue = [...currentQueue];
+            let replenishExcludeIds = [lastSongId, ...newQueue].filter(id => id) as string[];
+            let lastArtistForReplenish: string | undefined = lastArtist;
+
+            // If the queue was empty, we need to find a new song now.
+            if (!nextSongId) {
+                nextSong = await getRandomSong(lastSongId ? [lastSongId] : [], lastArtist);
+                nextSongId = nextSong?.id || null;
+            }
+            
+            if (nextSongId) {
+                 replenishExcludeIds.push(nextSongId);
+                 // If we had to get a new random song, its artist should be excluded from immediate replenish.
+                 if(nextSong) {
+                    lastArtistForReplenish = nextSong.artist;
+                 }
+            }
             
             while (newQueue.length < QUEUE_SIZE) {
-                // We don't exclude artists when replenishing the queue to avoid running out of songs.
-                const song = await getRandomSong(replenishExcludeIds);
+                const song = await getRandomSong(replenishExcludeIds, lastArtistForReplenish);
                 if (song) {
                     newQueue.push(song.id);
-                    // Also exclude newly added songs from the next random pick in the same loop.
                     replenishExcludeIds.push(song.id); 
+                    lastArtistForReplenish = song.artist; // Don't play the same artist twice in the replenished queue either
                 } else {
                     console.warn(`[${stationId}] Could not find a new unique song to replenish the queue. The library might be too small.`);
                     break; // No more unique songs to add
                 }
             }
 
+            // Get the full song object for denormalization
+            if (nextSongId && !nextSong) {
+                const songs = await getSongsByIds([nextSongId]);
+                nextSong = songs[0] || null;
+            }
+
             // Set the new state in the transaction.
             transaction.set(stateDocRef, {
                 currentSongId: nextSongId,
+                currentSong: nextSong,
                 upNextQueue: newQueue,
                 startedAt: Timestamp.now(),
             });
