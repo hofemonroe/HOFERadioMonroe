@@ -61,7 +61,7 @@ export class SongScheduler {
         return;
     }
     this.isStarted = true;
-    this.listenForCommands(); // Start listening for commands
+    
     console.log(`[${this.stationId}] Starting scheduler...`);
     await this.loadAllSongs();
     if (this.allSongs.length === 0) {
@@ -71,6 +71,7 @@ export class SongScheduler {
     this.fillPlaylist();
     this.advanceToNextSong();
     this.startTimer();
+    this.listenForCommands(); // Start listening for commands
     console.log(`[${this.stationId}] Scheduler started successfully.`);
   }
 
@@ -107,8 +108,7 @@ export class SongScheduler {
         return;
     }
     const commandsRef = collection(db, 'stationCommands', this.stationId, 'commands');
-    // Listen for any command created after the scheduler has started.
-    // By not specifying a 'where' clause, we get all documents and handle them.
+    
     const q = query(commandsRef, where("createdAt", ">", Timestamp.now()));
 
     this.commandListenerUnsubscribe = onSnapshot(q, (snapshot) => {
@@ -119,7 +119,6 @@ export class SongScheduler {
                 if (commandData.command === 'skip') {
                     this.skipSong();
                 }
-                // We don't delete commands, Firestore TTL policies should be used in production
             }
         });
     }, (error) => {
@@ -214,8 +213,6 @@ export class SongScheduler {
   private broadcastState() {
     if (!this.state) {
         console.warn(`[${this.stationId}] Cannot broadcast state, no current state available. Station likely offline.`);
-        // Broadcast a 'stopped' state if possible, though updatePlayerState expects a PlayerState
-        // For simplicity, we'll just not update, the client will eventually time out.
         return;
     }
     const fullState: PlayerState = {
