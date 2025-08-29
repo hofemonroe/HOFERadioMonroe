@@ -108,7 +108,11 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const toggleLike = useCallback(async () => {
         if (!user) {
             // Or prompt to login
-            console.log("User must be logged in to like songs.");
+            toast({
+                variant: 'destructive',
+                title: 'Login Required',
+                description: 'You must be logged in to like songs.',
+            });
             return;
         }
         if (!nowPlaying?.id) return;
@@ -119,7 +123,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         } catch (error) {
             console.error("Failed to toggle like:", error);
         }
-    }, [user, nowPlaying?.id]);
+    }, [user, nowPlaying?.id, toast]);
 
 
     useEffect(() => {
