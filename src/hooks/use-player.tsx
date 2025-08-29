@@ -52,7 +52,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         if (audioRef.current.paused) {
             audioRef.current.play().catch(e => console.error("Play error:", e));
         } else {
-            audio.current.pause();
+            audioRef.current.pause();
         }
         hasInteracted.current = true;
     }, []);
@@ -76,25 +76,48 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     }, [stationId, toast]);
 
 
-    const handleInteraction = useCallback(() => {
-        if (!hasInteracted.current) {
-            hasInteracted.current = true;
-            if (audioRef.current && audioRef.current.paused && playerState?.isPlaying) {
-                 audioRef.current.play().catch(e => console.warn("Autoplay was prevented on interaction:", e));
-            }
-        }
-    }, [playerState]);
-
     useEffect(() => {
-        window.addEventListener('click', handleInteraction, { once: true });
-        window.addEventListener('keydown', handleInteraction, { once: true });
-
-        return () => {
-            window.removeEventListener('click', handleInteraction);
-            window.removeEventListener('keydown', handleInteraction);
+        // Set the audio source once and for all
+        if (audioRef.current && !audioRef.current.src) {
+            audioRef.current.src = `/api/stream?stationId=${stationId}`;
+            audioRef.current.load();
         }
-    }, [handleInteraction]);
 
+        const unsubscribe = onPlayerStateChange(stationId, async (newState) => {
+            if (newState) {
+                const hasSongChanged = playerState?.currentSong?.id !== newState.currentSong?.id;
+
+                setPlayerState(newState);
+                setUpNext(newState.playlist ? newState.playlist.slice(0, 3) : []);
+                
+                if (hasSongChanged && audioRef.current) {
+                    console.log(`[Player] Song changed to: ${newState.currentSong.title}. Reloading stream.`);
+                    // Reload the stream to get the new song
+                    audioRef.current.load();
+                }
+
+                if (audioRef.current && newState.isPlaying && hasInteracted.current) {
+                    if (audioRef.current.paused) {
+                        console.log("State is playing and user has interacted, attempting to play.");
+                        audioRef.current.play().catch(e => console.warn("Autoplay was prevented:", e));
+                    }
+                } else if (audioRef.current && !newState.isPlaying) {
+                    audioRef.current.pause();
+                }
+
+                setError(null);
+            } else {
+                setError("Station is currently offline.");
+                 if (audioRef.current) {
+                    audioRef.current.pause();
+                    audioRef.current.src = '';
+                }
+            }
+            setIsLoading(false);
+        });
+
+        return () => unsubscribe();
+    }, [stationId, playerState?.currentSong?.id]); // Re-run if stationId changes.
 
     // Fetch favorite status
     useEffect(() => {
@@ -107,7 +130,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
     const toggleLike = useCallback(async () => {
         if (!user) {
-            // Or prompt to login
             toast({
                 variant: 'destructive',
                 title: 'Login Required',
@@ -126,68 +148,33 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     }, [user, nowPlaying?.id, toast]);
 
 
-    useEffect(() => {
-        const unsubscribe = onPlayerStateChange(stationId, async (newState) => {
-            if (newState) {
-                const hasSongChanged = playerState?.currentSong?.id !== newState.currentSong?.id;
-                
-                setPlayerState(newState);
-                setUpNext(newState.playlist ? newState.playlist.slice(0, 3) : []);
-                
-                if (audioRef.current) {
-                    if (hasSongChanged && newState.currentSong?.songPath) {
-                        try {
-                            console.log("Song changed, fetching new URL for path:", newState.currentSong.songPath);
-                            const freshUrl = await getSongURL(newState.currentSong.songPath);
-                            audioRef.current.src = freshUrl;
-                            audioRef.current.load();
-                        } catch (e) {
-                             console.error("Audio Element Error:", e);
-                             setError("The audio stream could not be loaded.");
-                             return; // Stop execution if URL fetch fails
-                        }
-                    }
-
-                    // Always try to sync time
-                    const serverTimeOffset = (Date.now() - newState.songStartedAt) / 1000;
-                    const clientTime = audioRef.current.currentTime;
-                    const timeDifference = Math.abs(serverTimeOffset - clientTime);
-                    
-                    // Only seek if significantly out of sync to avoid jarring skips
-                    if (timeDifference > 5) {
-                        console.log(`Resyncing audio time. Server: ${serverTimeOffset.toFixed(2)}, Client: ${clientTime.toFixed(2)}`);
-                        audioRef.current.currentTime = serverTimeOffset;
-                    }
-                    
-                    if (newState.isPlaying && hasInteracted.current) {
-                        if (audioRef.current.paused) {
-                            console.log("State is playing and user has interacted, attempting to play.");
-                            audioRef.current.play().catch(e => console.warn("Autoplay was prevented:", e));
-                        }
-                    } else if (!newState.isPlaying) {
-                        audioRef.current.pause();
-                    }
-                }
-                setError(null);
-            } else {
-                setError("Station is currently offline.");
-                 if (audioRef.current) {
-                    audioRef.current.pause();
-                    audioRef.current.src = '';
-                }
-            }
-            setIsLoading(false);
-        });
-
-        return () => unsubscribe();
-    }, [stationId, playerState?.currentSong?.id]); // Re-run if stationId or current song changes
-
     const toggleMute = () => {
         setIsMuted(prev => {
             if(audioRef.current) audioRef.current.muted = !prev;
             return !prev;
         });
     };
+    
+    // One-time interaction handler
+    const handleInteraction = useCallback(() => {
+        if (hasInteracted.current) return;
+        hasInteracted.current = true;
+        console.log("User has interacted with the page.");
+        if (audioRef.current && audioRef.current.paused && isPlaying) {
+             audioRef.current.play().catch(e => console.warn("Autoplay was prevented on interaction:", e));
+        }
+    }, [isPlaying]);
+
+    useEffect(() => {
+        window.addEventListener('click', handleInteraction, { once: true });
+        window.addEventListener('keydown', handleInteraction, { once: true });
+        window.addEventListener('touchstart', handleInteraction, { once: true });
+        return () => {
+            window.removeEventListener('click', handleInteraction);
+            window.removeEventListener('keydown', handleInteraction);
+            window.removeEventListener('touchstart', handleInteraction);
+        }
+    }, [handleInteraction]);
 
     return (
         <PlayerContext.Provider value={{ 

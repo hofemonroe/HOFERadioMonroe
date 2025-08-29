@@ -100,6 +100,14 @@ export class SongScheduler {
     // Immediately advance to the next song
     this.advanceToNextSong();
   }
+  
+  public getCurrentState(): PlayerState | null {
+      if (!this.state) return null;
+      return {
+          ...this.state,
+          playlist: this.playlist
+      };
+  }
 
 
   private listenForCommands() {
