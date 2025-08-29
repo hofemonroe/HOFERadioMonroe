@@ -1,49 +1,45 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // PUBLIC COLLECTIONS
+
+    // Allow public read access to songs, events, and artist of the week
     match /songs/{songId} {
       allow read: if true;
-      // Write access is limited to admins via the `upload` page's backend logic.
-      // Direct client writes are disabled.
-      allow write: if false; 
+      allow write: if request.auth != null && request.auth.token.email == "admin@hofe.radio";
     }
+
+    match /events/{eventId} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.token.email == "admin@hofe.radio";
+    }
+
+    match /artistOfTheWeek/{docId} {
+        allow read: if true;
+        allow write: if request.auth != null && request.auth.token.email == "admin@hofe.radio";
+    }
+    
+    // Allow any authenticated user to create a command.
+    // The scheduler is server-side and will validate the command.
+    match /stationCommands/{stationId}/commands/{commandId} {
+      allow create: if request.auth != null;
+    }
+
+    // Allow users to manage their own favorites and profiles
+    match /users/{userId}/{document=**} {
+      allow read, write, delete: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    match /profiles/{userId} {
+       allow read: if true;
+       allow write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Player state should only be writable by a trusted server process.
+    // For this app, we will lock it down. The scheduler runs with admin privileges.
     match /playerState/{stationId} {
       allow read: if true;
-      allow write: if false; // Only the backend scheduler can write.
-    }
-     match /events/{eventId} {
-      allow read: if true;
-      allow write: if false; // Managed by backend.
-    }
-     match /artistOfTheWeek/current {
-       allow read: if true;
-       allow write: if false; // Managed by backend.
-    }
-
-    // USER-SPECIFIC COLLECTIONS
-    match /users/{userId}/{document=**} {
-        // Users can only access their own data.
-        allow read, write, delete: if request.auth.uid == userId;
-    }
-    match /profiles/{userId} {
-      allow read: if true;
-      // Users can only write to their own profile.
-      allow write: if request.auth.uid == userId;
-    }
-
-    // COMMANDS
-    match /stationCommands/{stationId}/commands/{commandId} {
-        // Allow any authenticated user to create a command.
-        // The backend scheduler is responsible for validating and acting on commands.
-        allow create: if request.auth != null;
-    }
-
-    // Ensure all other access is denied by default.
-    match /{path=**}/documents/{document} {
-      allow read, write: if false;
+      allow write: if false; // Should only be updated by the backend server
     }
   }
 }

@@ -2,44 +2,16 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // Helper function to check if the user is authenticated
-    function isAuthenticated() {
-      return request.auth != null;
-    }
-
-    // Helper function to check if the user is the owner of the resource
-    function isOwner(userId) {
-      return request.auth.uid == userId;
-    }
-
-    // Public read access for all files by default
+    // Allow read access to all files for everyone
     match /{allPaths=**} {
-      allow read;
+      allow read: if true;
     }
     
-    // Allow authenticated users to write to their own avatar directory.
-    match /avatars/{userId}/{allPaths=**} {
-      allow write: if isOwner(userId);
-    }
-    
-    // Allow authenticated users to write to their own profile gallery.
-    match /profile-pictures/{userId}/{allPaths=**} {
-      allow write: if isOwner(userId);
-    }
-
-    // Allow authenticated users to write to songs, djDrops, artist-images, and event-images directories.
-    // This is secure because the app's UI already restricts access to these upload pages to admins.
-    match /songs/{song=**} {
-        allow write: if isAuthenticated();
-    }
-    match /djDrops/{drop=**} {
-        allow write: if isAuthenticated();
-    }
-    match /artist-images/{image=**} {
-        allow write: if isAuthenticated();
-    }
-    match /event-images/{image=**} {
-        allow write: if isAuthenticated();
+    // Allow writes only for authenticated users.
+    // Specific paths can be restricted further if needed.
+    // e.g., match /avatars/{userId}/{fileName} { allow write: if request.auth.uid == userId }
+    match /{allPaths=**} {
+        allow write: if request.auth != null;
     }
   }
 }
