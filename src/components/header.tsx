@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { Menu, UserCircle, LogOut, ShieldCheck, CalendarCog, Award, Radio, Send } from "lucide-react";
+import { Menu, UserCircle, LogOut, ShieldCheck, CalendarCog, Radio, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "./logo";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
@@ -34,85 +34,109 @@ const DynamicLogo = () => {
   return <Logo />;
 }
 
-const UserMenu = ({ user, loading, handleLogout }: { user: User | null, loading: boolean, handleLogout: () => void }) => {
-    if (loading) {
-      return null;
-    }
+// Standalone UserMenu component
+const UserMenu = ({ user, loading, handleLogout }: { user: User | null; loading: boolean; handleLogout: () => void; }) => {
+    if (loading) return null;
 
     if (!user) {
-      return (
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" asChild>
-            <Link href="/login">Log In</Link>
-          </Button>
-          <Button asChild>
-            <Link href="/signup">Sign Up</Link>
-          </Button>
-        </div>
-      );
-    }
-  
-    return (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-            <Avatar className="h-8 w-8">
-              <AvatarImage src={user.photoURL || undefined} alt={user.displayName || "User"} className="object-cover object-top" />
-              <AvatarFallback>
-                <UserCircle className="w-6 h-6" />
-              </AvatarFallback>
-            </Avatar>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent className="w-56" align="end" forceMount>
-          <DropdownMenuLabel className="font-normal">
-            <div className="flex flex-col space-y-1">
-              <p className="text-sm font-medium leading-none">{user.displayName || "User"}</p>
-              <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
+        return (
+            <div className="flex items-center gap-2">
+                <Button variant="ghost" asChild><Link href="/login">Log In</Link></Button>
+                <Button asChild><Link href="/signup">Sign Up</Link></Button>
             </div>
-          </DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          
-          {user.email === ADMIN_EMAIL && (
-            <>
-              <DropdownMenuItem asChild>
-                <Link href="/upload">
-                    <ShieldCheck className="mr-2 h-4 w-4" />
-                    <span>Song Upload</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/admin/events">
-                    <CalendarCog className="mr-2 h-4 w-4" />
-                    <span>Manage Events</span>
-                </Link>
-              </DropdownMenuItem>
-              
-               <DropdownMenuItem asChild>
-                <Link href="/admin/player">
-                    <Radio className="mr-2 h-4 w-4" />
-                    <span>Player Control</span>
-                </Link>
-              </DropdownMenuItem>
-               <DropdownMenuItem asChild>
-                <Link href="/admin/notifications">
-                    <Send className="mr-2 h-4 w-4" />
-                    <span>Notifications</span>
-                </Link>
-              </DropdownMenuItem>
-            </>
-          )}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={handleLogout}>
-            <LogOut className="mr-2 h-4 w-4" />
-            <span>Log out</span>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+        );
+    }
+
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                    <Avatar className="h-8 w-8">
+                        <AvatarImage src={user.photoURL || undefined} alt={user.displayName || "User"} className="object-cover object-top" />
+                        <AvatarFallback><UserCircle className="w-6 h-6" /></AvatarFallback>
+                    </Avatar>
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-56" align="end" forceMount>
+                <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col space-y-1">
+                        <p className="text-sm font-medium leading-none">{user.displayName || "User"}</p>
+                        <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
+                    </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {(user.email === ADMIN_EMAIL || user.email === SUPER_ADMIN_EMAIL) && (
+                    <>
+                        <DropdownMenuItem asChild>
+                            <Link href="/upload"><ShieldCheck className="mr-2 h-4 w-4" /><span>Song Upload</span></Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                            <Link href="/admin/events"><CalendarCog className="mr-2 h-4 w-4" /><span>Manage Events</span></Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                            <Link href="/admin/player"><Radio className="mr-2 h-4 w-4" /><span>Player Control</span></Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                            <Link href="/admin/notifications"><Send className="mr-2 h-4 w-4" /><span>Notifications</span></Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                    </>
+                )}
+                <DropdownMenuItem onClick={handleLogout}>
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Log out</span>
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 };
 
+// Standalone MobileNav component
+const MobileNav = ({ user, handleLogout }: { user: User | null; handleLogout: () => void; }) => (
+    <Sheet>
+        <SheetTrigger asChild>
+            <Button variant="outline" size="icon" className="md:hidden">
+                <Menu className="h-4 w-4" />
+                <span className="sr-only">Open menu</span>
+            </Button>
+        </SheetTrigger>
+        <SheetContent side="right">
+            <SheetHeader>
+                <DynamicLogo />
+                <SheetTitle className="sr-only">Menu</SheetTitle>
+                <SheetDescription className="sr-only">Navigate to different sections of the application.</SheetDescription>
+            </SheetHeader>
+            <div className="flex flex-col h-full">
+                <nav className="flex flex-col gap-4 text-lg font-medium mt-8 flex-1">
+                    <Link href="/" className="transition-colors hover:text-foreground">Home</Link>
+                    <Link href="/events" className="transition-colors hover:text-foreground">Events</Link>
+                    <Link href="/clients" className="transition-colors hover:text-foreground">Submit Song</Link>
+                    {(user?.email === ADMIN_EMAIL || user?.email === SUPER_ADMIN_EMAIL) && (
+                        <>
+                            <DropdownMenuSeparator />
+                            <Link href="/upload" className="transition-colors hover:text-foreground">Admin Upload</Link>
+                            <Link href="/admin/events" className="transition-colors hover:text-foreground">Manage Events</Link>
+                            <Link href="/admin/player" className="transition-colors hover:text-foreground">Player Control</Link>
+                            <Link href="/admin/notifications" className="transition-colors hover:text-foreground">Notifications</Link>
+                        </>
+                    )}
+                </nav>
+                <div className="mt-auto pb-4">
+                    {user ? (
+                        <Button onClick={handleLogout} variant="ghost" className="w-full justify-start text-lg"><LogOut className="mr-2 h-5 w-5"/> Logout</Button>
+                    ) : (
+                        <div className="flex flex-col gap-2">
+                            <Button asChild><Link href="/login">Log In</Link></Button>
+                            <Button variant="secondary" asChild><Link href="/signup">Sign Up</Link></Button>
+                        </div>
+                    )}
+                </div>
+            </div>
+        </SheetContent>
+    </Sheet>
+);
 
+// Main Header component
 export default function Header() {
   const { user, signOut, loading } = useAuth();
 
@@ -123,54 +147,6 @@ export default function Header() {
       console.error("Failed to log out", error);
     }
   };
-
-  const MobileNav = () => (
-    <Sheet>
-      <SheetTrigger asChild>
-        <Button variant="outline" size="icon" className="md:hidden">
-          <Menu className="h-4 w-4" />
-          <span className="sr-only">Open menu</span>
-        </Button>
-      </SheetTrigger>
-      <SheetContent side="right">
-        <SheetHeader>
-            <DynamicLogo />
-            <SheetTitle className="sr-only">Menu</SheetTitle>
-            <SheetDescription className="sr-only">Navigate to different sections of the application.</SheetDescription>
-        </SheetHeader>
-        <div className="flex flex-col h-full">
-            <nav className="flex flex-col gap-4 text-lg font-medium mt-8 flex-1">
-                <Link href="/" className="transition-colors hover:text-foreground">Home</Link>
-                <Link href="/events" className="transition-colors hover:text-foreground">Events</Link>
-                <Link href="/clients" className="transition-colors hover:text-foreground">Submit Song</Link>
-                {user && user.email === ADMIN_EMAIL && (
-                    <>
-                        <Link href="/upload" className="transition-colors hover:text-foreground">Admin Upload</Link>
-                        <Link href="/admin/events" className="transition-colors hover:text-foreground">Manage Events</Link>
-                        
-                        <Link href="/admin/player" className="transition-colors hover:text-foreground">Player Control</Link>
-                        <Link href="/admin/notifications" className="transition-colors hover:text-foreground">Notifications</Link>
-                    </>
-                )}
-            </nav>
-            <div className="mt-auto pb-4">
-                {user ? (
-                    <div className="flex flex-col gap-2">
-                         <DropdownMenuSeparator />
-                         
-                         <button onClick={handleLogout} className="flex items-center gap-2 text-left transition-colors hover:text-foreground"><LogOut/> Logout</button>
-                    </div>
-                ) : (
-                    <div className="flex flex-col gap-2">
-                        <Button asChild><Link href="/login">Log In</Link></Button>
-                        <Button variant="secondary" asChild><Link href="/signup">Sign Up</Link></Button>
-                    </div>
-                )}
-            </div>
-        </div>
-      </SheetContent>
-    </Sheet>
-  );
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -189,7 +165,7 @@ export default function Header() {
                 <UserMenu user={user} loading={loading} handleLogout={handleLogout} />
             </div>
             <div className="md:hidden">
-                <MobileNav />
+                <MobileNav user={user} handleLogout={handleLogout} />
             </div>
         </div>
       </div>
