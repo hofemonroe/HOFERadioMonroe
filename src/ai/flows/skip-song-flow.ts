@@ -28,15 +28,18 @@ const skipSongFlow = ai.defineFlow(
   },
   async ({ stationId }) => {
     console.log(`[${stationId}] Received request to skip song. Writing command to Firestore.`);
+    // Note: This path uses a subcollection within 'stationCommands' for organization.
+    // e.g., /stationCommands/monroe/commands/{commandId}
     const commandsRef = collection(db, 'stationCommands', stationId, 'commands');
     try {
         await addDoc(commandsRef, {
             command: 'skip',
-            createdAt: serverTimestamp(),
+            createdAt: serverTimestamp(), // Use server-side timestamp for reliability
         });
         console.log(`[${stationId}] Successfully wrote 'skip' command to Firestore.`);
     } catch (error) {
-        console.error(`[${stationId}] Failed to write skip command to Firestore:`, error);
+        console.error(`[${stationId}] FATAL: Failed to write skip command to Firestore. This indicates a potential permissions or configuration issue.`, error);
+        // This error is re-thrown to be caught by the client-side caller, which can then display a toast.
         throw new Error('Failed to issue skip command.');
     }
   }

@@ -42,17 +42,20 @@ export class SongScheduler {
   private timer: NodeJS.Timeout | null = null;
   private nextSongIndex = 0;
   private commandListenerUnsubscribe: Unsubscribe | null = null;
+  private isStarted = false;
 
   constructor(stationId: string) {
-    if (schedulerInstances.has(stationId)) {
-        console.warn(`[${stationId}] Scheduler instance already exists. The old one will be orphaned.`);
-    }
     this.stationId = stationId;
-    schedulerInstances.set(stationId, this); // Register instance, overwriting any previous one.
-    console.log(`[${stationId}] SongScheduler initialized and registered.`);
+    schedulerInstances.set(this.stationId, this);
+    console.log(`[${this.stationId}] SongScheduler initialized.`);
   }
 
   public async start() {
+    if (this.isStarted) {
+        console.warn(`[${this.stationId}] Scheduler already started. Ignoring request.`);
+        return;
+    }
+    this.isStarted = true;
     console.log(`[${this.stationId}] Starting scheduler...`);
     this.listenForCommands(); // Start listening for commands
     await this.loadAllSongs();
@@ -67,6 +70,7 @@ export class SongScheduler {
   }
 
   public stop() {
+    this.isStarted = false;
     if (this.timer) {
       clearInterval(this.timer);
       this.timer = null;
@@ -93,9 +97,13 @@ export class SongScheduler {
 
 
   private listenForCommands() {
+    if (this.commandListenerUnsubscribe) {
+        console.warn(`[${this.stationId}] Command listener already attached.`);
+        return;
+    }
     const commandsRef = collection(db, 'stationCommands', this.stationId, 'commands');
-    // Listen for commands created in the last minute to avoid processing old ones on startup
-    const q = query(commandsRef, where('createdAt', '>', Timestamp.fromMillis(Date.now() - 60000)));
+    // Listen for any command created after the scheduler has started.
+    const q = query(commandsRef, where('createdAt', '>', Timestamp.now()));
 
     this.commandListenerUnsubscribe = onSnapshot(q, (snapshot) => {
         snapshot.docChanges().forEach((change) => {
