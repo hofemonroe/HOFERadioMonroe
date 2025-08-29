@@ -15,10 +15,8 @@ import { useAuth } from '@/hooks/use-auth';
 import { sendArtistNotification } from '@/ai/flows/send-artist-notification-flow';
 
 
-const ADMIN_EMAIL = "admin@hofe.radio";
-
 export default function AdminNotificationsPage() {
-    const { user, loading: authLoading } = useAuth();
+    const { user, loading: authLoading, isAdmin } = useAuth();
     const router = useRouter();
     const { toast } = useToast();
 
@@ -29,12 +27,12 @@ export default function AdminNotificationsPage() {
 
      useEffect(() => {
         if (!authLoading) {
-            if (!user || user.email !== ADMIN_EMAIL) {
+            if (!isAdmin) {
                 toast({ variant: 'destructive', title: 'Unauthorized', description: 'You do not have permission to access this page.' });
                 router.push('/');
             }
         }
-    }, [user, authLoading, router, toast]);
+    }, [user, authLoading, router, toast, isAdmin]);
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -65,7 +63,7 @@ export default function AdminNotificationsPage() {
         }
     };
     
-    if (authLoading || !user) {
+    if (authLoading || !isAdmin) {
         return (
             <div className="flex justify-center items-center min-h-screen">
                 <Loader2 className="h-8 w-8 animate-spin" />
@@ -134,5 +132,3 @@ export default function AdminNotificationsPage() {
         </div>
     );
 }
-
-    

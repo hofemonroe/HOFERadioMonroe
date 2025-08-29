@@ -21,7 +21,6 @@ import { format } from 'date-fns';
 import { Timestamp } from 'firebase/firestore';
 import Image from 'next/image';
 
-const ADMIN_EMAIL = "admin@hofe.radio";
 
 const EventForm = ({ event, onFormSubmit, isSaving }: { event?: Event | null, onFormSubmit: (formData: FormData) => void, isSaving: boolean }) => {
     const [preview, setPreview] = useState<string | null>(event?.imageUrl || null);
@@ -79,7 +78,7 @@ const EventForm = ({ event, onFormSubmit, isSaving }: { event?: Event | null, on
 };
 
 export default function AdminEventsPage() {
-    const { user, loading: authLoading } = useAuth();
+    const { user, loading: authLoading, isAdmin } = useAuth();
     const router = useRouter();
     const { toast } = useToast();
 
@@ -110,14 +109,14 @@ export default function AdminEventsPage() {
 
     useEffect(() => {
         if (!authLoading) {
-            if (!user || user.email !== ADMIN_EMAIL) {
+            if (!isAdmin) {
                 toast({ variant: 'destructive', title: 'Unauthorized', description: 'You do not have permission to access this page.' });
                 router.push('/');
             } else {
                 fetchEvents();
             }
         }
-    }, [user, authLoading, router, toast, fetchEvents]);
+    }, [user, authLoading, router, toast, fetchEvents, isAdmin]);
 
     const handleCreateSubmit = async (formData: FormData) => {
         const imageFile = formData.get('image') as File;
@@ -189,7 +188,7 @@ export default function AdminEventsPage() {
         }
     }
 
-    if (authLoading || !user || user.email !== ADMIN_EMAIL) {
+    if (authLoading || !isAdmin) {
         return (
             <div className="flex justify-center items-center min-h-screen">
                 <Loader2 className="h-8 w-8 animate-spin" />
@@ -301,5 +300,3 @@ export default function AdminEventsPage() {
         </div>
     );
 }
-
-    

@@ -16,10 +16,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
 import { Athlete, getAthleteOfTheWeek, updateAthleteOfTheWeek, UpdatableAthlete } from '@/services/athlete-service';
 
-const ADMIN_EMAIL = "admin@hofe.radio";
 
 export default function AdminAthletePage() {
-    const { user, loading: authLoading } = useAuth();
+    const { user, loading: authLoading, isAdmin } = useAuth();
     const router = useRouter();
     const { toast } = useToast();
 
@@ -37,14 +36,14 @@ export default function AdminAthletePage() {
 
     useEffect(() => {
         if (!authLoading) {
-            if (!user || user.email !== ADMIN_EMAIL) {
+            if (!isAdmin) {
                 toast({ variant: 'destructive', title: 'Unauthorized', description: 'You do not have permission to access this page.' });
                 router.push('/');
             } else {
                 fetchAthleteData();
             }
         }
-    }, [user, authLoading, router, toast]);
+    }, [user, authLoading, router, toast, isAdmin]);
 
     const fetchAthleteData = async () => {
         setIsLoading(true);
@@ -99,7 +98,7 @@ export default function AdminAthletePage() {
         }
     };
 
-    if (authLoading || isLoading || !user || user.email !== ADMIN_EMAIL) {
+    if (authLoading || isLoading || !isAdmin) {
         return (
             <div className="flex justify-center items-center min-h-screen">
                 <Loader2 className="h-8 w-8 animate-spin" />

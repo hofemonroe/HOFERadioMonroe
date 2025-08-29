@@ -14,7 +14,6 @@ import { onPlayerStateChange, advanceToNextSong, LivePlayerState } from '@/servi
 import { Slider } from '@/components/ui/slider';
 import { Timestamp } from 'firebase/firestore';
 
-const ADMIN_EMAIL = "admin@hofe.radio";
 
 const formatTime = (seconds: number) => {
     if (isNaN(seconds) || seconds < 0) return '0:00';
@@ -25,7 +24,7 @@ const formatTime = (seconds: number) => {
 };
 
 export default function AdminPlayerPage() {
-    const { user, loading: authLoading } = useAuth();
+    const { user, loading: authLoading, isAdmin } = useAuth();
     const router = useRouter();
     const { toast } = useToast();
 
@@ -44,7 +43,7 @@ export default function AdminPlayerPage() {
 
     useEffect(() => {
         if (!authLoading) {
-            if (!user || user.email !== ADMIN_EMAIL) {
+            if (!isAdmin) {
                 toast({ variant: 'destructive', title: 'Unauthorized', description: 'You do not have permission to access this page.' });
                 router.push('/');
             } else {
@@ -79,7 +78,7 @@ export default function AdminPlayerPage() {
                 return () => unsubscribe();
             }
         }
-    }, [user, authLoading, router, toast, isPlaying, playerState]);
+    }, [user, authLoading, router, toast, isPlaying, playerState, isAdmin]);
     
     const handleTimeUpdate = () => {
         const audioElement = audioRef.current;
@@ -141,7 +140,7 @@ export default function AdminPlayerPage() {
     };
 
 
-    if (authLoading || isLoading || !user || user.email !== ADMIN_EMAIL) {
+    if (authLoading || isLoading || !isAdmin) {
         return (
             <div className="flex justify-center items-center min-h-screen">
                 <Loader2 className="h-8 w-8 animate-spin" />

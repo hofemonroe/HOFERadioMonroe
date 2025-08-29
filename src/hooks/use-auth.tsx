@@ -5,11 +5,13 @@ import React, { createContext, useContext, useEffect, useState, ReactNode } from
 import { onAuthStateChanged, signOut as firebaseSignOut, User, Auth } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
+
+const ADMIN_EMAILS = ["admin@hofe.radio", "hofemonroe@gmail.com"];
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
+  isAdmin: boolean;
   signOut: () => Promise<void>;
   auth: Auth | null;
   setUser: React.Dispatch<React.SetStateAction<User | null>>
@@ -18,6 +20,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType>({
   user: null,
   loading: true,
+  isAdmin: false,
   signOut: async () => {},
   auth: null,
   setUser: () => {},
@@ -26,11 +29,13 @@ const AuthContext = createContext<AuthContextType>({
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setUser(user);
+      setIsAdmin(user ? ADMIN_EMAILS.includes(user.email || '') : false);
       setLoading(false);
     });
 
@@ -46,7 +51,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // The loading state is now handled in components that need it.
   
   return (
-    <AuthContext.Provider value={{ user, loading, signOut, auth, setUser }}>
+    <AuthContext.Provider value={{ user, loading, isAdmin, signOut, auth, setUser }}>
       {children}
     </AuthContext.Provider>
   );
@@ -59,5 +64,3 @@ export const useAuth = () => {
   }
   return context;
 };
-
-    

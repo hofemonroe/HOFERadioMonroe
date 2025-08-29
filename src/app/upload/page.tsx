@@ -19,8 +19,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 
 
-const ADMIN_EMAIL = "admin@hofe.radio";
-
 // Component for the upload form
 const UploadForm = ({ onUploadSuccess, isUploading, setIsUploading, uploadProgress, setUploadProgress }: {
     onUploadSuccess: () => void;
@@ -206,7 +204,7 @@ const SongList = ({ songs, isLoading, onSongDeleted }: { songs: SongMetadata[]; 
 };
 
 export default function UploadPage() {
-    const { user, loading: authLoading } = useAuth();
+    const { user, loading: authLoading, isAdmin } = useAuth();
     const router = useRouter();
     const { toast } = useToast();
 
@@ -229,16 +227,18 @@ export default function UploadPage() {
     }, [toast]);
 
     useEffect(() => {
-        if (!authLoading && (!user || user.email !== ADMIN_EMAIL)) {
-            toast({ variant: 'destructive', title: 'Unauthorized', description: 'You do not have permission to access this page.' });
-            router.push('/');
-        } else if (user) {
-            fetchSongs();
+        if (!authLoading) {
+            if (!isAdmin) {
+                toast({ variant: 'destructive', title: 'Unauthorized', description: 'You do not have permission to access this page.' });
+                router.push('/');
+            } else {
+                fetchSongs();
+            }
         }
-    }, [user, authLoading, router, toast, fetchSongs]);
+    }, [user, authLoading, router, toast, fetchSongs, isAdmin]);
     
 
-    if (authLoading || !user || user.email !== ADMIN_EMAIL) {
+    if (authLoading || !isAdmin) {
         return (
             <div className="flex justify-center items-center min-h-screen">
                 <Loader2 className="h-8 w-8 animate-spin" />
@@ -269,5 +269,3 @@ export default function UploadPage() {
         </div>
     );
 }
-
-    
