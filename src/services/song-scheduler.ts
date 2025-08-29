@@ -138,31 +138,32 @@ export class SongScheduler {
         try {
             const state = await getLivePlayerState(this.stationId);
 
-            // Case 1: Station is offline or uninitialized.
+            // Case 1: Station is offline or uninitialized. Start it.
             if (!state || !state.currentSongId || !state.currentSong) {
                 await this.playNextSong("Station is offline or uninitialized. Starting playlist.");
             } else {
                 // Case 2: Check if the current song has finished.
                 const song = state.currentSong;
                 const startedAt = state.startedAt.toMillis();
-                const songHasDuration = song.duration && song.duration > 0;
+                const now = Date.now();
+                const elapsedTimeMs = now - startedAt;
 
                 let shouldAdvance = false;
-
-                if (songHasDuration) {
-                    const durationMs = song.duration! * 1000;
-                    const endTime = startedAt + durationMs;
-                    // Add a 1500ms buffer to account for network latency and client-side seeking delays
-                    if (Date.now() >= endTime + 1500) { 
+                
+                // If song has a valid duration, check if it's over.
+                if (song.duration && song.duration > 0) {
+                    const durationMs = song.duration * 1000;
+                    if (elapsedTimeMs >= durationMs) {
                         shouldAdvance = true;
                     }
-                } else if (Date.now() - startedAt > MAX_SONG_STALE_TIME) {
-                    // Case 3: Song is stale (playing too long, no duration data).
+                } 
+                // Fallback for songs without duration or if they get stuck.
+                else if (elapsedTimeMs > MAX_SONG_STALE_TIME) {
                     shouldAdvance = true;
                 }
 
                 if (shouldAdvance) {
-                    await this.playNextSong(`Song "${song.title}" finished or became stale.`);
+                    await this.playNextSong(`Song "${song.title}" finished.`);
                 }
             }
         } catch (error) {
