@@ -16,6 +16,8 @@ export interface SongMetadata {
   streamCount?: number;
 }
 
+export type CreatableSong = Omit<SongMetadata, 'id' | 'url' | 'artistImageUrl' | 'songPath' | 'artistImagePath'>;
+
 const SONGS_COLLECTION = 'songs';
 const USERS_COLLECTION = 'users';
 const FAVORITES_COLLECTION = 'favorites';
@@ -60,31 +62,24 @@ async function uploadFile(
  * Uploads a song and its optional artist image.
  * @param songFile The audio file to upload.
  * @param artistImageFile The optional image file for the artist.
- * @param metadata The song's metadata (title, artist).
+ * @param metadata The song's metadata (title, artist, duration).
  * @param onProgress A callback function to report song upload progress.
  * @returns A promise that resolves when the upload is complete.
  */
 export async function uploadSongWithArtistImage(
   songFile: File,
   artistImageFile: File | null,
-  metadata: Omit<SongMetadata, 'id' | 'url' | 'artistImageUrl' | 'songPath' | 'artistImagePath'>,
+  metadata: CreatableSong,
   onProgress: (progress: number) => void
 ): Promise<void> {
   const songPath = `${SONGS_COLLECTION}/${songFile.name}_${Date.now()}`;
   const songUrl = await uploadFile(songFile, songPath, onProgress);
 
-  // Get duration from the audio file
-  const audio = new Audio(songUrl);
-  const duration = await new Promise<number>((resolve) => {
-    audio.addEventListener('loadedmetadata', () => {
-        resolve(audio.duration);
-    });
-  });
-
   let artistImageUrl: string | undefined = undefined;
   let artistImagePath: string | undefined = undefined;
   if (artistImageFile) {
     artistImagePath = `artist-images/${artistImageFile.name}_${Date.now()}`;
+    // No progress tracking for the smaller artist image for simplicity
     artistImageUrl = await uploadFile(artistImageFile, artistImagePath);
   }
 
@@ -92,12 +87,9 @@ export async function uploadSongWithArtistImage(
     ...metadata,
     url: songUrl,
     songPath: songPath,
-    duration: duration,
     artistImageUrl: artistImageUrl,
     artistImagePath: artistImagePath,
     fileName: songFile.name,
-    likeCount: 0,
-    streamCount: 0,
   });
 }
 

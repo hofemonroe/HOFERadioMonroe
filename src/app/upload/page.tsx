@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, ChangeEvent } from 'react';
 import { Upload, Music, Loader2, Trash2, AlertTriangle } from 'lucide-react';
 import Header from '@/components/header';
 import { Button } from '@/components/ui/button';
@@ -10,13 +10,26 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
-import { uploadSongWithArtistImage, getSongs, deleteSong, type SongMetadata } from '@/services/music-service';
+import { uploadSongWithArtistImage, getSongs, deleteSong, type SongMetadata, CreatableSong } from '@/services/music-service';
 import { useAuth } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { Separator } from '@/components/ui/separator';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+
+
+// Function to get audio duration from a file on the client-side
+const getAudioDuration = (file: File): Promise<number> => {
+    return new Promise((resolve) => {
+        const audio = document.createElement('audio');
+        audio.src = URL.createObjectURL(file);
+        audio.addEventListener('loadedmetadata', () => {
+            resolve(audio.duration);
+            URL.revokeObjectURL(audio.src);
+        }, { once: true });
+    });
+};
 
 
 // Component for the upload form
@@ -65,9 +78,18 @@ const UploadForm = ({ onUploadSuccess, isUploading, setIsUploading, uploadProgre
 
         setIsUploading(true);
         setUploadProgress(0);
-        const metadata: Omit<SongMetadata, 'id' | 'url' | 'artistImageUrl' | 'songPath' | 'artistImagePath'> = { title, artist };
-
+        
         try {
+            const duration = await getAudioDuration(songFile);
+            
+            const metadata: CreatableSong = { 
+                title, 
+                artist,
+                duration,
+                likeCount: 0,
+                streamCount: 0,
+             };
+
             await uploadSongWithArtistImage(songFile, artistImageFile, metadata, setUploadProgress);
             toast({ title: 'Upload Successful', description: `"${metadata.title}" by ${metadata.artist} has been uploaded.` });
             onUploadSuccess();
