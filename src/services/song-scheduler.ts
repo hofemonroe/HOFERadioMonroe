@@ -5,6 +5,7 @@ import type { SongMetadata } from "./music-service";
 
 const CHECK_INTERVAL = 1000; // Check every second
 const MAX_SONG_STALE_TIME = 10 * 60 * 1000; // 10 minutes, a fallback for songs with no duration
+const SONG_END_BUFFER_MS = 1500; // A buffer to account for delays and ensure song finishes before advancing.
 
 /**
  * A robust shuffling algorithm (Fisher-Yates).
@@ -150,10 +151,10 @@ export class SongScheduler {
 
                 let shouldAdvance = false;
                 
-                // If song has a valid duration, check if it's over.
+                // If song has a valid duration, check if it's over, including the buffer.
                 if (song.duration && song.duration > 0) {
                     const durationMs = song.duration * 1000;
-                    if (elapsedTimeMs >= durationMs) {
+                    if (elapsedTimeMs >= (durationMs + SONG_END_BUFFER_MS)) {
                         shouldAdvance = true;
                     }
                 } 

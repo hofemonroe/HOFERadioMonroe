@@ -195,7 +195,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
     const handleTimeUpdate = () => {
         const audioElement = audioRef.current;
-        if (!audioElement || !audioElement.src || !currentSong || !audioElement.duration) return;
+        if (!audioElement || !audioElement.src || !currentSong || !audioElement.duration || isNaN(audioElement.duration)) return;
         
         let currentTime = audioElement.currentTime;
         let duration = audioElement.duration;
@@ -208,6 +208,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             
             // If client is off by more than 2.5s, resync
             if (Math.abs(elapsed - currentTime) > 2.5 && elapsed < duration) {
+                console.log(`Resyncing audio: Client was at ${currentTime.toFixed(2)}s, Server is at ${elapsed.toFixed(2)}s. Difference is ${Math.abs(elapsed - currentTime).toFixed(2)}s.`);
                 audioElement.currentTime = elapsed;
                 currentTime = elapsed;
             }
