@@ -12,8 +12,5 @@ import { SongScheduler } from '@/services/song-scheduler';
 const stationScheduler = new SongScheduler('monroe');
 stationScheduler.start();
 
-// Import flows that are used by the application, so they are available to the dev server.
-import './flows/skip-song-flow';
-import './flows/send-artist-notification-flow';
-import './flows/send-submission-email-flow';
-import './flows/send-welcome-email';
+// Flows are used by the Next.js application and should not be imported here.
+// This process is ONLY for the scheduler.
