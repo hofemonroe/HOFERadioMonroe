@@ -3,44 +3,44 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // Default deny all
-    match /{document=**} {
-      allow read, write: if false;
+    
+    // Helper function to check for admin privileges
+    function isAdmin() {
+      return request.auth.token.email in ["admin@hofe.radio", "hofemonroe@gmail.com"];
     }
 
-    // Allow public read on songs, player state, events, and athlete data
-    match /songs/{songId} {
-      allow read: if true;
-      allow write: if request.auth != null && request.auth.token.email == "admin@hofe.radio";
-    }
-    
+    // Player state, artist of the week, and events are public-read
     match /playerState/{stationId} {
       allow read: if true;
-      // Writes are handled by the backend scheduler, which uses admin credentials.
-      // For direct calls, you might restrict to an admin user if needed.
-      allow write: if true; // Or restrict to admin if scheduler uses user auth
+      allow write: if isAdmin();
+    }
+    
+    match /artistOfTheWeek/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
 
     match /events/{eventId} {
       allow read: if true;
-      allow write: if request.auth != null && request.auth.token.email == "admin@hofe.radio";
+      allow write: if isAdmin();
     }
     
-    match /athleteOfTheWeek/{docId} {
-        allow read: if true;
-        allow write: if request.auth != null && request.auth.token.email == "admin@hofe.radio";
-    }
-    
-    // User profiles are readable by anyone, but only writable by the user themselves.
-    match /profiles/{userId} {
+    // Songs are public-read, but only admins can create/update/delete
+    match /songs/{songId} {
       allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow write: if isAdmin();
     }
     
-    // Users can manage their own favorites list.
-    match /users/{userId}/favorites/{songId} {
-      allow read, write, delete: if request.auth != null && request.auth.uid == userId;
+    // User profiles are public-read, but only the owner can write
+    match /profiles/{userId} {
+        allow read: if true;
+        allow write: if request.auth.uid == userId;
     }
+
+    // Users can only manage their own favorites list
+    match /users/{userId}/favorites/{songId} {
+      allow read, write, delete: if request.auth.uid == userId;
+    }
+
   }
 }
