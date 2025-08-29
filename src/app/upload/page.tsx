@@ -110,7 +110,7 @@ const UploadForm = ({ onUploadSuccess, isUploading, setIsUploading, uploadProgre
                         </div>
                         <div className="space-y-2 md:col-span-2">
                             <Label htmlFor="audio-file">Audio File (Required)</Label>
-                            <Input id="audio-file" type="file" accept="audio/*" onChange={handleSongFileChange} disabled={isUploading} />
+                            <Input id="audio-file" type="file" accept="audio/mpeg" onChange={handleSongFileChange} disabled={isUploading} />
                         </div>
                         <div className="space-y-2 md:col-span-2">
                             <Label htmlFor="artist-image-file">Artist Image (Optional)</Label>
@@ -290,5 +290,3 @@ export default function UploadPage() {
         </div>
     );
 }
-
-    

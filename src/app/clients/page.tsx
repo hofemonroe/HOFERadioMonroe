@@ -138,7 +138,7 @@ const SubmissionForm = ({ tier, onFormSubmit, isSubmitting, userEmail }: { tier:
                                 id={`track-${index}`}
                                 name={`track-${index}`}
                                 type="file"
-                                accept={tier.isStudio ? "audio/mpeg, audio/wav" : ".zip"}
+                                accept={tier.isStudio ? "audio/mpeg" : ".zip"}
                                 required
                                 disabled={isSubmitting}
                                 onChange={(e) => handleFileChange(e, index)}
@@ -310,7 +310,3 @@ export default function ClientsPage() {
         </Dialog>
     );
 }
-
-    
-
-    
