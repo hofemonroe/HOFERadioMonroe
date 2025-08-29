@@ -5,6 +5,7 @@ config();
 import '@/ai/flows/send-welcome-email.ts';
 import '@/ai/flows/send-submission-email-flow.ts';
 import '@/ai/flows/send-artist-notification-flow.ts';
+import '@/ai/flows/skip-song-flow.ts';
 
 import { SongScheduler } from '@/services/song-scheduler';
 

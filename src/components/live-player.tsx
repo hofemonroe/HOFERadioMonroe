@@ -23,6 +23,8 @@ const PlayerContent = () => {
         toggleLike,
         togglePlay,
         nowPlaying,
+        skipSong,
+        isSkipping,
     } = usePlayer();
 
     
@@ -74,8 +76,8 @@ const PlayerContent = () => {
                 {isPlaying ? <Pause className="h-8 w-8" /> : <Play className="h-8 w-8 -mr-1" />}
              </Button>
 
-            <Button variant="ghost" size="icon" disabled title="Next Song" className="h-16 w-16">
-                <SkipForward className="w-6 h-6 text-muted-foreground" />
+            <Button variant="ghost" size="icon" title="Next Song" className="h-16 w-16" onClick={skipSong} disabled={isSkipping}>
+                {isSkipping ? <Loader2 className="w-6 h-6 animate-spin" /> : <SkipForward className="w-6 h-6 text-muted-foreground" />}
             </Button>
           </div>
       </div>

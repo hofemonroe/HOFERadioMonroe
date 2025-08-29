@@ -6,6 +6,8 @@ import { PlayerState } from '@/services/player-state-service';
 import { onPlayerStateChange } from '@/services/player-state-service.client';
 import { useAuth } from './use-auth';
 import { isSongFavorite, toggleFavoriteSong, SongMetadata } from '@/services/music-service';
+import { skipSong as skipSongFlow } from '@/ai/flows/skip-song-flow';
+import { useToast } from './use-toast';
 
 interface PlayerContextType {
     playerState: PlayerState | null;
@@ -20,12 +22,15 @@ interface PlayerContextType {
     isLiked: boolean;
     toggleLike: () => void;
     upNext: SongMetadata[];
+    skipSong: () => void;
+    isSkipping: boolean;
 }
 
 const PlayerContext = createContext<PlayerContextType | undefined>(undefined);
 
 export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const { user } = useAuth();
+    const { toast } = useToast();
     const [playerState, setPlayerState] = useState<PlayerState | null>(null);
     const [upNext, setUpNext] = useState<SongMetadata[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -33,6 +38,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const [isPlaying, setIsPlaying] = useState(false);
     const [isMuted, setIsMuted] = useState(false);
     const [isLiked, setIsLiked] = useState(false);
+    const [isSkipping, setIsSkipping] = useState(false);
     const hasInteracted = useRef(false);
 
     const audioRef = useRef<HTMLAudioElement>(null);
@@ -50,6 +56,25 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         }
         hasInteracted.current = true;
     }, []);
+
+    const skipSong = useCallback(async () => {
+        setIsSkipping(true);
+        try {
+            await skipSongFlow({ stationId });
+            // The onPlayerStateChange listener will handle the UI update
+        } catch (error) {
+            console.error("Failed to skip song:", error);
+            toast({
+                variant: 'destructive',
+                title: 'Skip Failed',
+                description: 'Could not skip to the next song. Please try again.',
+            });
+        } finally {
+            // Add a small delay to prevent spamming the skip button
+            setTimeout(() => setIsSkipping(false), 1000);
+        }
+    }, [stationId, toast]);
+
 
     const handleInteraction = useCallback(() => {
         if (!hasInteracted.current) {
@@ -167,6 +192,8 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             isLiked,
             toggleLike,
             upNext,
+            skipSong,
+            isSkipping
         }}>
             {children}
             <audio 

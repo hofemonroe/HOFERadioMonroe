@@ -1,12 +1,34 @@
 
-'use server';
-
 import { getAvailableSongs } from './music-service.server';
 import { SongMetadata, incrementStreamCount } from './music-service';
 import { PlayerState, updatePlayerState } from './player-state-service';
 
 const PLAYLIST_PRELOAD_SIZE = 10;
 const STATION_ADVANCE_INTERVAL = 500; // ms to check if song is over
+
+// In-memory store for scheduler instances
+const schedulerInstances = new Map<string, SongScheduler>();
+
+/**
+ * Retrieves the scheduler instance for a given station.
+ * @param stationId The ID of the station.
+ * @returns The SongScheduler instance, or undefined if not found.
+ */
+export function getScheduler(stationId: string): SongScheduler | undefined {
+    return schedulerInstances.get(stationId);
+}
+
+// Fisher-Yates shuffle algorithm
+function shuffle<T>(array: T[]): T[] {
+  let currentIndex = array.length, randomIndex;
+  while (currentIndex !== 0) {
+    randomIndex = Math.floor(Math.random() * currentIndex);
+    currentIndex--;
+    [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+  }
+  return array;
+}
+
 
 export class SongScheduler {
   private stationId: string;
@@ -19,7 +41,8 @@ export class SongScheduler {
 
   constructor(stationId: string) {
     this.stationId = stationId;
-    console.log(`[${stationId}] SongScheduler initialized.`);
+    schedulerInstances.set(stationId, this); // Register instance
+    console.log(`[${stationId}] SongScheduler initialized and registered.`);
   }
 
   public async start() {
@@ -43,10 +66,23 @@ export class SongScheduler {
     }
   }
 
+  /**
+   * Skips the current song and shuffles the remaining playlist.
+   */
+  public skipSong() {
+    console.log(`[${this.stationId}] Executing skip song command.`);
+    // Randomize the current playlist
+    this.playlist = shuffle(this.playlist);
+    console.log(`[${this.stationId}] Playlist shuffled due to skip.`);
+    // Immediately advance to the next song
+    this.advanceToNextSong();
+  }
+
+
   private async loadAllSongs() {
     try {
         this.allSongs = await getAvailableSongs();
-        // Sort songs by title to ensure a consistent order
+        // Sort songs by title to ensure a consistent initial order
         this.allSongs.sort((a, b) => a.title.localeCompare(b.title));
         console.log(`[${this.stationId}] Loaded and sorted ${this.allSongs.length} songs into memory.`);
     } catch(error) {
@@ -82,6 +118,7 @@ export class SongScheduler {
         if (this.playlist.length === 0) {
             console.error(`[${this.stationId}] CRITICAL: Cannot advance, playlist is empty even after refill attempt.`);
             this.state = null; // Stop playback
+            this.broadcastState();
             return;
         }
     }
@@ -126,7 +163,9 @@ export class SongScheduler {
 
   private broadcastState() {
     if (!this.state) {
-        console.warn(`[${this.stationId}] Cannot broadcast state, no current state available.`);
+        console.warn(`[${this.stationId}] Cannot broadcast state, no current state available. Station likely offline.`);
+        // Broadcast a 'stopped' state if possible, though updatePlayerState expects a PlayerState
+        // For simplicity, we'll just not update, the client will eventually time out.
         return;
     }
     const fullState: PlayerState = {
