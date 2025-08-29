@@ -32,6 +32,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const { user } = useAuth();
     const { toast } = useToast();
     const [playerState, setPlayerState] = useState<PlayerState | null>(null);
+    const [nowPlaying, setNowPlaying] = useState<SongMetadata | null>(null);
     const [upNext, setUpNext] = useState<SongMetadata[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -43,54 +44,70 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const audioRef = useRef<HTMLAudioElement>(null);
     const stationId = 'monroe'; // Hardcoded for now
     
-    const nowPlaying = playerState?.currentSong ?? null;
+    const playNextSong = useCallback(() => {
+        if (upNext.length > 0) {
+            const nextSong = upNext[0];
+            const remainingPlaylist = upNext.slice(1);
+            
+            // Promote the nowPlaying song to the end of the new playlist for continuous play
+            const newPlaylist = nowPlaying ? [...remainingPlaylist, nowPlaying] : remainingPlaylist;
+
+            setNowPlaying(nextSong);
+            setUpNext(newPlaylist);
+            
+            if (audioRef.current) {
+                audioRef.current.src = `/api/stream?songPath=${encodeURIComponent(nextSong.songPath)}&t=${Date.now()}`;
+                audioRef.current.load();
+                audioRef.current.play().catch(e => console.warn("Autoplay was prevented:", e));
+            }
+        } else {
+            console.log("End of playlist.");
+            setIsPlaying(false);
+        }
+    }, [upNext, nowPlaying]);
+
+
+    const skipSong = useCallback(async () => {
+        setIsSkipping(true);
+        // Immediately play the next song on the client
+        playNextSong();
+        
+        // Notify the backend asynchronously for logging/analytics
+        try {
+            await skipSongFlow({ stationId });
+        } catch (error) {
+            console.error("Failed to log skip command:", error);
+            // Non-critical error, no need to bother the user with a toast
+        } finally {
+            // Add a small delay to prevent spamming the skip button
+            setTimeout(() => setIsSkipping(false), 1000);
+        }
+    }, [stationId, playNextSong]);
     
+
     const togglePlay = useCallback(() => {
-        if (!audioRef.current) return;
+        if (!audioRef.current || !nowPlaying) return;
         
         if (audioRef.current.paused) {
             audioRef.current.play().catch(e => console.error("Play error:", e));
         } else {
             audioRef.current.pause();
         }
-    }, []);
-
-    const skipSong = useCallback(async () => {
-        setIsSkipping(true);
-        try {
-            await skipSongFlow({ stationId });
-            // The onPlayerStateChange listener will handle the UI update
-        } catch (error) {
-            console.error("Failed to skip song:", error);
-            toast({
-                variant: 'destructive',
-                title: 'Skip Failed',
-                description: 'Could not skip to the next song. Please try again.',
-            });
-        } finally {
-            // Add a small delay to prevent spamming the skip button
-            setTimeout(() => setIsSkipping(false), 1000);
-        }
-    }, [stationId, toast]);
+    }, [nowPlaying]);
 
 
     useEffect(() => {
         const unsubscribe = onPlayerStateChange(stationId, (newState) => {
-            const hasSongChanged = playerState?.currentSong?.id !== newState?.currentSong?.id;
+            if (newState && newState.currentSong) {
+                // This hook now only sets the initial state from Firestore
+                if (!nowPlaying) {
+                    setPlayerState(newState);
+                    setNowPlaying(newState.currentSong);
+                    setUpNext(newState.playlist || []);
 
-            if (newState) {
-                setPlayerState(newState);
-                setUpNext(newState.playlist ? newState.playlist.slice(0, 3) : []);
-                
-                if (hasSongChanged && audioRef.current) {
-                    console.log(`[Player] Song changed to: ${newState.currentSong.title}. Reloading stream.`);
-                    const wasPlaying = !audioRef.current.paused;
-                    // By changing the src with a timestamp, we force the browser to make a new request.
-                    audioRef.current.src = `/api/stream?stationId=${stationId}&t=${Date.now()}`;
-                    audioRef.current.load();
-                    // If the user was already playing, continue playing the new track.
-                    if (wasPlaying) {
-                        audioRef.current.play().catch(e => console.warn("Autoplay was prevented:", e));
+                     if (audioRef.current) {
+                        const initialSongPath = newState.currentSong.songPath;
+                        audioRef.current.src = `/api/stream?songPath=${encodeURIComponent(initialSongPath)}&t=${Date.now()}`;
                     }
                 }
                 setError(null);
@@ -105,7 +122,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         });
 
         return () => unsubscribe();
-    }, [stationId, playerState?.currentSong?.id]);
+    }, [stationId, nowPlaying]); // Rerun only if stationId changes or nowPlaying is initially null
 
 
     // Fetch favorite status
@@ -117,14 +134,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         }
     }, [nowPlaying?.id, user]);
     
-    // Set initial audio source
-    useEffect(() => {
-        if (audioRef.current && !audioRef.current.src) {
-             audioRef.current.src = `/api/stream?stationId=${stationId}`;
-        }
-    }, [stationId]);
-
-
     const toggleLike = useCallback(async () => {
         if (!user) {
             toast({
@@ -175,6 +184,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
               ref={audioRef}
               onPlay={() => setIsPlaying(true)}
               onPause={() => setIsPlaying(false)}
+              onEnded={playNextSong} // Use the ended event to advance the playlist
               onError={(e) => {
                   console.error("Audio Element Error:", e);
                   setError("The audio stream could not be loaded.");
