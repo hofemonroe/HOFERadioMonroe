@@ -56,20 +56,23 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             console.log("Playlist empty, cannot play next song.");
             return;
         }
-        const nextIndex = (currentIndex + 1) % playlist.length;
-        setCurrentIndex(nextIndex);
-    }, [currentIndex, playlist]);
+        setCurrentIndex(prevIndex => (prevIndex + 1) % playlist.length);
+        setIsPlaying(true);
+    }, [playlist]);
     
     useEffect(() => {
-        if (nowPlaying && audioRef.current && audioRef.current.src !== `/api/stream?songPath=${encodeURIComponent(nowPlaying.songPath)}&t=${Date.now()}`) {
+        if (nowPlaying && audioRef.current) {
             const newSrc = `/api/stream?songPath=${encodeURIComponent(nowPlaying.songPath)}&t=${Date.now()}`;
-            audioRef.current.src = newSrc;
-            audioRef.current.load();
-            if (isPlaying) {
-                audioRef.current.play().catch(e => {
-                    console.warn("Autoplay was prevented. User may need to interact first.", e);
-                    setIsPlaying(false);
-                });
+            // Only change src if it's different to avoid re-loading the same track
+            if (audioRef.current.src !== newSrc) {
+               audioRef.current.src = newSrc;
+               audioRef.current.load();
+                if (isPlaying) {
+                    audioRef.current.play().catch(e => {
+                        console.warn("Autoplay was prevented. User may need to interact first.", e);
+                        setIsPlaying(false);
+                    });
+                }
             }
         }
     }, [nowPlaying, isPlaying]);
