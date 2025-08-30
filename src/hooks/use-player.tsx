@@ -30,7 +30,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const { user } = useAuth();
     const { toast } = useToast();
     
-    // Simplified state management with a single playlist and current index
     const [playlist, setPlaylist] = useState<SongMetadata[]>([]);
     const [currentIndex, setCurrentIndex] = useState(0);
     
@@ -51,15 +50,12 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         const nextIndex = currentIndex + 1;
         if (nextIndex < playlist.length) {
             setCurrentIndex(nextIndex);
-            // The useEffect hook will handle playing the new song
         } else {
             console.log("End of playlist. Waiting for scheduler to provide more songs.");
-            // In a real app, you might want to fetch more songs here or loop.
-            // For now, it will wait for the next Firestore update.
+            // The onPlayerStateChange listener will handle getting a new playlist.
         }
     }, [currentIndex, playlist.length]);
     
-    // Effect to play the song when currentIndex changes
     useEffect(() => {
         if (nowPlaying && audioRef.current) {
             audioRef.current.src = `/api/stream?songPath=${encodeURIComponent(nowPlaying.songPath)}&t=${Date.now()}`;
@@ -69,12 +65,12 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
                 setIsPlaying(false);
             });
         }
-    }, [currentIndex, nowPlaying]);
+    }, [nowPlaying]);
 
     const skipSong = useCallback(async () => {
         if (isSkipping) return;
         setIsSkipping(true);
-        playNextSong();
+        playNextSong(); // Immediately play next on client
         
         try {
             await skipSongFlow({ stationId });
@@ -83,7 +79,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         } finally {
             setTimeout(() => setIsSkipping(false), 1000);
         }
-    }, [isSkipping, playNextSong, stationId]);
+    }, [isSkipping, playNextSong]);
 
     const togglePlay = useCallback(() => {
         if (!audioRef.current || !nowPlaying) return;
@@ -94,19 +90,21 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         }
     }, [nowPlaying]);
 
-    // Initial load from Firestore
     useEffect(() => {
         const unsubscribe = onPlayerStateChange(stationId, (newState) => {
             if (newState && newState.currentSong) {
-                // Construct a full playlist from the state only on initial load or if playlist is empty
-                if (playlist.length === 0) {
+                const incomingId = newState.currentSong.id;
+                const currentId = playlist[currentIndex]?.id;
+
+                // Resync if the incoming song is different from the current one
+                if (incomingId !== currentId) {
                     const fullPlaylist = [newState.currentSong, ...(newState.playlist || [])];
                     setPlaylist(fullPlaylist);
                     setCurrentIndex(0);
+                    setError(null);
                 }
-                setError(null);
             } else {
-                setError("Station is currently offline.");
+                 setError("Station is currently offline.");
                  if (audioRef.current) {
                     audioRef.current.pause();
                     audioRef.current.src = '';
@@ -115,9 +113,8 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             setIsLoading(false);
         });
         return () => unsubscribe();
-    }, [stationId, playlist.length]);
+    }, [stationId, playlist, currentIndex]);
 
-    // Fetch favorite status
     useEffect(() => {
         if (nowPlaying?.id && user) {
             isSongFavorite(user.uid, nowPlaying.id).then(setIsLiked);
@@ -163,8 +160,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             isSkipping
         }}>
             {children}
-            {/* Conditionally render audio element to prevent silent failures with undefined src */}
-            {playlist[currentIndex] && (
+            {nowPlaying && (
                  <audio 
                   ref={audioRef}
                   onPlay={() => setIsPlaying(true)}
@@ -172,7 +168,9 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
                   onEnded={playNextSong}
                   onError={(e) => {
                       console.error("Audio Element Error:", e);
-                      setError("The audio stream could not be loaded.");
+                      setError("The audio stream could not be loaded. Skipping to next song.");
+                      // Fallback to next track on error
+                      setTimeout(playNextSong, 1000); 
                   }}
                   crossOrigin="anonymous"
                   preload="auto"
