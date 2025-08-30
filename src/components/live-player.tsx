@@ -39,7 +39,7 @@ export function NextUpList({ songs, onSkip }: { songs: SongMetadata[], onSkip: (
             >
               <div className="flex items-center gap-3">
                  <Avatar className="h-10 w-10 rounded-md">
-                    <AvatarImage src={song.artistImageUrl || `https://picsum.photos/seed/${song.title}/50/50`} alt={song.title} />
+                    <AvatarImage src={song.artistImageUrl || `https://picsum.photos/seed/${song.id}/50/50`} alt={song.title} />
                     <AvatarFallback className="bg-primary text-primary-foreground">
                       {song.title[0]}
                     </AvatarFallback>
@@ -94,7 +94,7 @@ export default function LivePlayer({ upNext, onSkip }: { upNext: SongMetadata[],
             <CardContent className="flex flex-col items-center gap-6 text-center">
                 <div className="relative">
                     <Image 
-                         src={nowPlaying?.artistImageUrl || 'https://picsum.photos/300/300'}
+                         src={nowPlaying?.artistImageUrl || 'https://picsum.photos/seed/hofe-radio/300/300'}
                          alt={nowPlaying?.title || 'HOFE Radio'}
                          width={300}
                          height={300}
