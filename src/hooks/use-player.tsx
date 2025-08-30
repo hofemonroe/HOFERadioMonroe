@@ -39,10 +39,10 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const [isMuted, setIsMuted] = useState(false);
     const [isLiked, setIsLiked] = useState(false);
     const [isSkipping, setIsSkipping] = useState(false);
-    const [isMounted, setIsMounted] = useState(false); // New state to prevent hydration errors
+    const [isMounted, setIsMounted] = useState(false);
     
     const audioRef = useRef<HTMLAudioElement>(null);
-    const stationId = 'monroe'; // Hardcoded for now
+    const stationId = 'monroe'; 
 
     const nowPlaying = playlist[currentIndex] || null;
     const upNext = playlist.slice(currentIndex + 1, currentIndex + 4);
@@ -59,35 +59,46 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         setCurrentIndex(prevIndex => (prevIndex + 1) % playlist.length);
         setIsPlaying(true);
     }, [playlist]);
-    
+
     useEffect(() => {
         if (nowPlaying && audioRef.current) {
             const newSrc = `/api/stream?songPath=${encodeURIComponent(nowPlaying.songPath)}&t=${Date.now()}`;
-            // Only change src if it's different to avoid re-loading the same track
-            if (audioRef.current.src !== newSrc) {
-               audioRef.current.src = newSrc;
-               audioRef.current.load();
-                if (isPlaying) {
+            // Only change src if it's different to avoid re-loading
+            if (decodeURIComponent(audioRef.current.src).includes(nowPlaying.songPath)) {
+                if (isPlaying && audioRef.current.paused) {
                     audioRef.current.play().catch(e => {
-                        console.warn("Autoplay was prevented. User may need to interact first.", e);
-                        setIsPlaying(false);
+                         console.warn("Autoplay was prevented on same track. User may need to interact first.", e);
+                         setIsPlaying(false);
                     });
                 }
+                return;
             }
+
+            audioRef.current.src = newSrc;
+            audioRef.current.load();
+            if (isPlaying) {
+                audioRef.current.play().catch(e => {
+                    console.warn("Autoplay was prevented. User may need to interact first.", e);
+                    setIsPlaying(false);
+                });
+            }
+        } else if (!nowPlaying && audioRef.current) {
+            audioRef.current.pause();
+            audioRef.current.src = '';
         }
     }, [nowPlaying, isPlaying]);
+
 
     const skipSong = useCallback(async () => {
         if (isSkipping) return;
         setIsSkipping(true);
-        playNextSong(); // Immediately play next on client
+        playNextSong(); 
         
         try {
             await skipSongFlow({ stationId });
         } catch (error) {
             console.error("Failed to log skip command:", error);
         } finally {
-            // Give a small buffer before allowing another skip
             setTimeout(() => setIsSkipping(false), 1000);
         }
     }, [isSkipping, playNextSong]);
@@ -110,6 +121,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
     useEffect(() => {
         const unsubscribe = onPlayerStateChange(stationId, (newState) => {
+            setIsLoading(false);
             if (newState && newState.currentSong) {
                 const incomingId = newState.currentSong.id;
                 const currentId = playlist[currentIndex]?.id;
@@ -123,12 +135,13 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
                 }
             } else {
                  setError("Station is currently offline.");
+                 setPlaylist([]);
+                 setCurrentIndex(0);
                  if (audioRef.current) {
                     audioRef.current.pause();
                     audioRef.current.src = '';
                 }
             }
-            setIsLoading(false);
         });
         return () => unsubscribe();
     }, [stationId, playlist, currentIndex]);
