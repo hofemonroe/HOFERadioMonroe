@@ -14,7 +14,9 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const songRef = ref(storage, decodeURIComponent(songPath));
+    const decodedPath = decodeURIComponent(songPath);
+    const songRef = ref(storage, decodedPath);
+    
     // Fetch the song as a Blob (binary data)
     const audioBlob = await getBlob(songRef);
 
@@ -31,6 +33,16 @@ export async function GET(req: NextRequest) {
     
   } catch (error) {
     console.error(`[Stream API] Failed to stream song from path ${songPath}:`, error);
-    return new Response('Error streaming song file.', { status: 500 });
+    let status = 500;
+    let message = 'Error streaming song file.';
+    
+    if (error && typeof error === 'object' && 'code' in error) {
+        if (error.code === 'storage/object-not-found') {
+            status = 404;
+            message = 'Song not found in storage.';
+        }
+    }
+
+    return new Response(message, { status });
   }
 }
