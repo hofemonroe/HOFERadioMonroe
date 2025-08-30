@@ -53,7 +53,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
     const playNextSong = useCallback(() => {
         if (playlist.length === 0) {
-            console.log("Playlist empty, cannot play next song.");
             return;
         }
         setCurrentIndex(prevIndex => (prevIndex + 1) % playlist.length);
@@ -63,24 +62,17 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     useEffect(() => {
         if (nowPlaying && audioRef.current) {
             const newSrc = `/api/stream?songPath=${encodeURIComponent(nowPlaying.songPath)}&t=${Date.now()}`;
-            // Only change src if it's different to avoid re-loading
-            if (decodeURIComponent(audioRef.current.src).includes(nowPlaying.songPath)) {
-                if (isPlaying && audioRef.current.paused) {
-                    audioRef.current.play().catch(e => {
-                         console.warn("Autoplay was prevented on same track. User may need to interact first.", e);
-                         setIsPlaying(false);
-                    });
-                }
-                return;
+            if (audioRef.current.src !== newSrc) {
+                audioRef.current.src = newSrc;
+                audioRef.current.load();
             }
-
-            audioRef.current.src = newSrc;
-            audioRef.current.load();
             if (isPlaying) {
                 audioRef.current.play().catch(e => {
                     console.warn("Autoplay was prevented. User may need to interact first.", e);
                     setIsPlaying(false);
                 });
+            } else {
+                audioRef.current.pause();
             }
         } else if (!nowPlaying && audioRef.current) {
             audioRef.current.pause();
