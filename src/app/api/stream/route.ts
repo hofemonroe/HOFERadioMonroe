@@ -1,7 +1,7 @@
 
 import { storage } from '@/lib/firebase';
-import { ref, getBlob } from 'firebase/storage';
-import { NextRequest, NextResponse } from 'next/server';
+import { ref, getStream } from 'firebase/storage';
+import { NextRequest } from 'next/server';
 
 // Opt out of caching
 export const dynamic = 'force-dynamic';
@@ -17,17 +17,18 @@ export async function GET(req: NextRequest) {
     const decodedPath = decodeURIComponent(songPath);
     const songRef = ref(storage, decodedPath);
     
-    // Fetch the song as a Blob (binary data)
-    const audioBlob = await getBlob(songRef);
+    // Get a readable stream for the file. This is more efficient for streaming.
+    const audioStream = getStream(songRef);
 
-    // Return the Blob data directly to the client.
-    // The browser's <audio> tag can handle this stream.
-    const response = new Response(audioBlob.stream());
-
-    // Set essential headers for audio streaming and CORS
-    response.headers.set('Content-Type', audioBlob.type || 'audio/mpeg');
-    response.headers.set('Cache-Control', 'no-cache, no-store');
-    response.headers.set('Access-Control-Allow-Origin', '*');
+    // Return the stream data directly to the client.
+    const response = new Response(audioStream as any, {
+        headers: {
+            // Set essential headers for audio streaming and CORS
+            'Content-Type': 'audio/mpeg',
+            'Cache-Control': 'no-cache, no-store',
+            'Access-Control-Allow-Origin': '*',
+        },
+    });
 
     return response;
     
@@ -36,6 +37,7 @@ export async function GET(req: NextRequest) {
     let status = 500;
     let message = 'Error streaming song file.';
     
+    // Check for specific Firebase Storage error codes
     if (error && typeof error === 'object' && 'code' in error) {
         if (error.code === 'storage/object-not-found') {
             status = 404;
