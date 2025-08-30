@@ -39,37 +39,40 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const [isMuted, setIsMuted] = useState(false);
     const [isLiked, setIsLiked] = useState(false);
     const [isSkipping, setIsSkipping] = useState(false);
+    const [isMounted, setIsMounted] = useState(false); // New state to prevent hydration errors
     
     const audioRef = useRef<HTMLAudioElement>(null);
     const stationId = 'monroe'; // Hardcoded for now
 
     const nowPlaying = playlist[currentIndex] || null;
     const upNext = playlist.slice(currentIndex + 1, currentIndex + 4);
+    
+    useEffect(() => {
+        setIsMounted(true);
+    }, []);
 
     const playNextSong = useCallback(() => {
         if (playlist.length === 0) {
             console.log("Playlist empty, cannot play next song.");
             return;
         }
-        // Use modulo to loop back to the beginning of the playlist
         const nextIndex = (currentIndex + 1) % playlist.length;
         setCurrentIndex(nextIndex);
     }, [currentIndex, playlist]);
     
     useEffect(() => {
-        if (nowPlaying && audioRef.current) {
+        if (nowPlaying && audioRef.current && audioRef.current.src !== `/api/stream?songPath=${encodeURIComponent(nowPlaying.songPath)}&t=${Date.now()}`) {
             const newSrc = `/api/stream?songPath=${encodeURIComponent(nowPlaying.songPath)}&t=${Date.now()}`;
-            // Only update src if it's different to avoid re-loading the same track
-            if (audioRef.current.src !== newSrc) {
-                audioRef.current.src = newSrc;
-                audioRef.current.load();
+            audioRef.current.src = newSrc;
+            audioRef.current.load();
+            if (isPlaying) {
                 audioRef.current.play().catch(e => {
                     console.warn("Autoplay was prevented. User may need to interact first.", e);
                     setIsPlaying(false);
                 });
             }
         }
-    }, [nowPlaying]);
+    }, [nowPlaying, isPlaying]);
 
     const skipSong = useCallback(async () => {
         if (isSkipping) return;
@@ -88,11 +91,18 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
     const togglePlay = useCallback(() => {
         if (!audioRef.current || !nowPlaying) return;
-        if (audioRef.current.paused) {
-            audioRef.current.play().catch(e => console.error("Play error:", e));
-        } else {
-            audioRef.current.pause();
-        }
+        setIsPlaying(prevIsPlaying => {
+            const shouldPlay = !prevIsPlaying;
+            if (shouldPlay) {
+                audioRef.current?.play().catch(e => {
+                    console.error("Play error:", e)
+                    return false;
+                });
+            } else {
+                audioRef.current?.pause();
+            }
+            return shouldPlay;
+        });
     }, [nowPlaying]);
 
     useEffect(() => {
@@ -170,21 +180,22 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             isSkipping
         }}>
             {children}
-            {/* The audio element is now always present but will only have a valid src when a song is playing */}
-             <audio 
-              ref={audioRef}
-              onPlay={() => setIsPlaying(true)}
-              onPause={() => setIsPlaying(false)}
-              onEnded={playNextSong}
-              onError={(e) => {
-                  console.error("Audio Element Error:", e);
-                  setError("The audio stream could not be loaded. Skipping to next song.");
-                  // Fallback to next track on error after a short delay
-                  setTimeout(playNextSong, 1000); 
-              }}
-              crossOrigin="anonymous"
-              preload="auto"
-            />
+            {isMounted && (
+                 <audio 
+                  ref={audioRef}
+                  onPlay={() => setIsPlaying(true)}
+                  onPause={() => setIsPlaying(false)}
+                  onEnded={playNextSong}
+                  onError={(e) => {
+                      console.error("Audio Element Error:", e);
+                      setError("The audio stream could not be loaded. Skipping to next song.");
+                      // Fallback to next track on error after a short delay
+                      setTimeout(playNextSong, 1000); 
+                  }}
+                  crossOrigin="anonymous"
+                  preload="auto"
+                />
+            )}
         </PlayerContext.Provider>
     );
 };
