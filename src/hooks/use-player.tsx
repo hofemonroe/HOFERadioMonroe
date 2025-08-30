@@ -47,17 +47,17 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const upNext = playlist.slice(currentIndex + 1, currentIndex + 4);
 
     const playNextSong = useCallback(() => {
-        const nextIndex = currentIndex + 1;
-        if (nextIndex < playlist.length) {
+        const nextIndex = (currentIndex + 1) % playlist.length;
+        if (playlist.length > 0) {
             setCurrentIndex(nextIndex);
         } else {
-            console.log("End of playlist. Waiting for scheduler to provide more songs.");
-            // The onPlayerStateChange listener will handle getting a new playlist.
+            console.log("End of playlist or playlist empty. Waiting for scheduler to provide more songs.");
         }
-    }, [currentIndex, playlist.length]);
+    }, [currentIndex, playlist]);
     
     useEffect(() => {
         if (nowPlaying && audioRef.current) {
+            // Use a timestamp to bypass browser caching for the same URL
             audioRef.current.src = `/api/stream?songPath=${encodeURIComponent(nowPlaying.songPath)}&t=${Date.now()}`;
             audioRef.current.load();
             audioRef.current.play().catch(e => {
@@ -77,6 +77,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         } catch (error) {
             console.error("Failed to log skip command:", error);
         } finally {
+            // Give a small buffer before allowing another skip
             setTimeout(() => setIsSkipping(false), 1000);
         }
     }, [isSkipping, playNextSong]);
@@ -96,8 +97,8 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
                 const incomingId = newState.currentSong.id;
                 const currentId = playlist[currentIndex]?.id;
 
-                // Resync if the incoming song is different from the current one
-                if (incomingId !== currentId) {
+                // Resync if the incoming song is different from the current one, OR if the playlist is empty
+                if (incomingId !== currentId || playlist.length === 0) {
                     const fullPlaylist = [newState.currentSong, ...(newState.playlist || [])];
                     setPlaylist(fullPlaylist);
                     setCurrentIndex(0);
@@ -132,10 +133,15 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         try {
             const newLikedState = await toggleFavoriteSong(user.uid, nowPlaying.id);
             setIsLiked(newLikedState);
+            toast({
+                title: newLikedState ? 'Added to Favorites' : 'Removed from Favorites',
+                description: `"${nowPlaying.title}" by ${nowPlaying.artist}`
+            });
         } catch (error) {
             console.error("Failed to toggle like:", error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not update your favorites.' });
         }
-    }, [user, nowPlaying?.id, toast]);
+    }, [user, nowPlaying, toast]);
 
     const toggleMute = () => {
         setIsMuted(prev => {
@@ -169,7 +175,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
                   onError={(e) => {
                       console.error("Audio Element Error:", e);
                       setError("The audio stream could not be loaded. Skipping to next song.");
-                      // Fallback to next track on error
+                      // Fallback to next track on error after a short delay
                       setTimeout(playNextSong, 1000); 
                   }}
                   crossOrigin="anonymous"
