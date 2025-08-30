@@ -20,6 +20,26 @@ type Message = {
   isBroadcaster?: boolean;
 };
 
+// This small component safely renders the timestamp only on the client, preventing hydration errors.
+const FormattedTimestamp: FC<{ timestamp: Date }> = ({ timestamp }) => {
+    const [isMounted, setIsMounted] = useState(false);
+
+    useEffect(() => {
+        setIsMounted(true);
+    }, []);
+
+    if (!isMounted) {
+        return null; // Or a placeholder like <span className="text-xs text-muted-foreground">...</span>
+    }
+
+    return (
+        <span className="text-xs text-muted-foreground">
+            {format(timestamp, 'p')}
+        </span>
+    );
+};
+
+
 const chatRooms: Record<string, {name: string, messages: Message[]}> = {
     southside: { name: 'Southside Monroe', messages: [{ user: "User1", avatar: "https://picsum.photos/id/301/50/50", text: "Replying from the Southside!", timestamp: new Date(Date.now() - 5 * 60000) }] },
     eastside: { name: 'Eastside Monroe', messages: [{ user: "User2", avatar: "https://picsum.photos/id/302/50/50", text: "Eastside in the house.", timestamp: new Date(Date.now() - 4 * 60000) }] },
@@ -42,12 +62,7 @@ const chatRooms: Record<string, {name: string, messages: Message[]}> = {
 const ChatRoom: FC<{ initialMessages: Message[] }> = ({ initialMessages }) => {
     const [messages, setMessages] = useState<Message[]>(initialMessages);
     const [newMessage, setNewMessage] = useState("");
-    const [isClient, setIsClient] = useState(false);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-    useEffect(() => {
-        setIsClient(true);
-    }, []);
 
     const handleSendMessage = (e: React.FormEvent) => {
         e.preventDefault();
@@ -91,9 +106,7 @@ const ChatRoom: FC<{ initialMessages: Message[] }> = ({ initialMessages }) => {
                                 <p className={`text-sm font-semibold ${msg.isBroadcaster ? 'text-primary' : 'text-foreground'}`}>
                                     {msg.user}
                                 </p>
-                                <span className="text-xs text-muted-foreground">
-                                    {isClient ? format(msg.timestamp, 'p') : null}
-                                </span>
+                                <FormattedTimestamp timestamp={msg.timestamp} />
                             </div>
                             <p className="text-sm text-muted-foreground whitespace-pre-wrap">{msg.text}</p>
                         </div>
