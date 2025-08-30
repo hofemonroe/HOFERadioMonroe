@@ -47,12 +47,13 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const upNext = playlist.slice(currentIndex + 1, currentIndex + 4);
 
     const playNextSong = useCallback(() => {
-        const nextIndex = (currentIndex + 1) % playlist.length;
-        if (playlist.length > 0) {
-            setCurrentIndex(nextIndex);
-        } else {
-            console.log("End of playlist or playlist empty. Waiting for scheduler to provide more songs.");
+        if (playlist.length === 0) {
+            console.log("Playlist empty, cannot play next song.");
+            return;
         }
+        // Use modulo to loop back to the beginning of the playlist
+        const nextIndex = (currentIndex + 1) % playlist.length;
+        setCurrentIndex(nextIndex);
     }, [currentIndex, playlist]);
     
     useEffect(() => {
