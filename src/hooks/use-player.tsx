@@ -187,8 +187,6 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
             {isMounted && (
                  <audio 
                   ref={audioRef}
-                  onPlay={() => setIsPlaying(true)}
-                  onPause={() => setIsPlaying(false)}
                   onEnded={playNextSong}
                   onError={(e) => {
                       console.error("Audio Element Error:", e);
