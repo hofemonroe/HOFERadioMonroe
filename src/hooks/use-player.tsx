@@ -58,23 +58,30 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         setCurrentIndex(prevIndex => (prevIndex + 1) % playlist.length);
         setIsPlaying(true);
     }, [playlist]);
-
+    
+    // Effect to handle setting the audio source and playing/pausing
     useEffect(() => {
-        if (nowPlaying && audioRef.current) {
+        if (!audioRef.current) return;
+
+        if (nowPlaying) {
+            // Set new source URL, including a timestamp to prevent caching issues
             const newSrc = `/api/stream?songPath=${encodeURIComponent(nowPlaying.songPath)}&t=${Date.now()}`;
             if (audioRef.current.src !== newSrc) {
                 audioRef.current.src = newSrc;
-                audioRef.current.load();
+                audioRef.current.load(); // Explicitly load the new source
             }
+            
+            // Handle play/pause state
             if (isPlaying) {
                 audioRef.current.play().catch(e => {
-                    console.warn("Autoplay was prevented. User may need to interact first.", e);
-                    setIsPlaying(false);
+                    console.warn("Autoplay was prevented by browser.", e);
+                    setIsPlaying(false); // Update state if play fails
                 });
             } else {
                 audioRef.current.pause();
             }
-        } else if (!nowPlaying && audioRef.current) {
+        } else {
+            // If there's no song, pause and clear the source
             audioRef.current.pause();
             audioRef.current.src = '';
         }
@@ -96,19 +103,8 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     }, [isSkipping, playNextSong]);
 
     const togglePlay = useCallback(() => {
-        if (!audioRef.current || !nowPlaying) return;
-        setIsPlaying(prevIsPlaying => {
-            const shouldPlay = !prevIsPlaying;
-            if (shouldPlay) {
-                audioRef.current?.play().catch(e => {
-                    console.error("Play error:", e)
-                    return false;
-                });
-            } else {
-                audioRef.current?.pause();
-            }
-            return shouldPlay;
-        });
+        if (!nowPlaying) return;
+        setIsPlaying(prevIsPlaying => !prevIsPlaying);
     }, [nowPlaying]);
 
     useEffect(() => {
